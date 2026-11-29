@@ -29,6 +29,11 @@ export OUTNAME="Jubler-$VERSION-$ARCH.AppImage"
 export DESKTOP=/usr/share/applications/com.panayotis.jubler.desktop
 export ICON=/usr/share/icons/hicolor/scalable/apps/com.panayotis.jubler.svg
 
+# The compositor side of Qt Wayland (what a Wayland server embeds) is of no use
+# to a client and pulls Qt Quick and Qml with it; quick-sharun copies every
+# plugins/wayland-* directory, so this one goes first.
+rm -rf /usr/lib/qt6/plugins/wayland-graphics-integration-server
+
 quick-sharun /usr/bin/jubler
 # Qt's GTK 3 theme stays (GNOME and the other GTK desktops get their look and
 # dialogs from it); KDE's theme is not carried, so there the dialogs come
