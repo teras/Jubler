@@ -12,8 +12,8 @@
 #include <QHeaderView>
 #include <QMimeData>
 #include <QScrollBar>
-#include <QUrl>
 
+#include "app/DroppedFiles.h"
 #include "app/ui/SubtitleTableModel.h"
 #include "core/options/AutoSaveOptions.h"
 
@@ -183,9 +183,7 @@ void SubtitleTableView::dragMoveEvent(QDragMoveEvent *e) {
 }
 
 void SubtitleTableView::dropEvent(QDropEvent *e) {
-    QStringList paths;
-    for (const QUrl &u : e->mimeData()->urls())
-        if (u.isLocalFile()) paths.append(u.toLocalFile());
+    const QStringList paths = DroppedFiles::paths(e->mimeData());
     if (!paths.isEmpty()) {
         e->acceptProposedAction();
         emit filesDropped(paths);

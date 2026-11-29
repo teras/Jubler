@@ -51,6 +51,9 @@ public:
     QString getSaveFile() const { return savefile_; }
     QString getStrippedFile() const { return savefileNoext_; }
     void updateFileByType();
+    // The document belongs somewhere: it was read from a file or a media file,
+    // or saved. False only for a new document (Untitled in the default dir).
+    bool hasLocation() const { return located_; }
     // The FPS was chosen by the user (encoding bar reload): a frame rate
     // declared inside the file does not override it.
     void setFPSForced(bool forced) { fpsForced_ = forced; }
@@ -81,4 +84,5 @@ private:
     QString savefileNoext_;
     bool fpsForced_ = false;
     bool frameRateHeader_ = false;
+    bool located_ = false;
 };

@@ -13,6 +13,7 @@
 #include <QtConcurrent>
 #include <atomic>
 
+#include "app/DroppedFiles.h"
 #include "app/ui/MainWindow.h"
 
 #include <QAction>
@@ -1709,9 +1710,7 @@ void MainWindow::dragEnterEvent(QDragEnterEvent *e) {
 }
 
 void MainWindow::dropEvent(QDropEvent *e) {
-    QStringList paths;
-    for (const QUrl &u : e->mimeData()->urls())
-        if (u.isLocalFile()) paths.append(u.toLocalFile());
+    const QStringList paths = DroppedFiles::paths(e->mimeData());
     if (paths.isEmpty()) return;
     e->acceptProposedAction();
     openDroppedFiles(paths);
