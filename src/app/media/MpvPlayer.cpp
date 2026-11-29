@@ -26,8 +26,8 @@
 #include "core/options/Options.h"
 #include "core/os/Debug.h"
 
-#if QT_CONFIG(xcb)
 #include <QGuiApplication>
+#if QT_CONFIG(xcb)
 #include <dlfcn.h>
 #endif
 
@@ -145,7 +145,9 @@ MpvPlayer::MpvPlayer(QWidget *parent) : QWidget(parent) {
     mpv_observe_property(mpv_, 0, "pause", MPV_FORMAT_FLAG);
     mpv_observe_property(mpv_, 0, "eof-reached", MPV_FORMAT_FLAG);
     mpv_observe_property(mpv_, 0, "container-fps", MPV_FORMAT_DOUBLE);
-    mpv_request_log_messages(mpv_, "warn");
+    // Development aid: JUBLER_MPV_LOG=<level> (e.g. "v") logs mpv at that level,
+    // which shows which hardware decoder is tried and why it fails.
+    mpv_request_log_messages(mpv_, qEnvironmentVariableIsSet("JUBLER_MPV_LOG") ? qgetenv("JUBLER_MPV_LOG").constData() : "warn");
     mpv_set_wakeup_callback(mpv_, &MpvPlayer::onWakeup, this);
     if (openGLAvailable()) {
         glView_ = new GLView(this);
@@ -182,10 +184,22 @@ void MpvPlayer::createRenderContext(bool gl) {
     if (!mpv_ || renderCtx_) return;
     mpv_opengl_init_params glInit{getProcAddress, nullptr};
     int advanced = 0;
+    // The window system's display: mpv's VA-API interop opens its VA display on
+    // it, and without it VA-API is never used (only Vulkan or NVDEC, or the CPU).
+    mpv_render_param display{MPV_RENDER_PARAM_INVALID, nullptr};
+#if QT_CONFIG(wayland)
+    if (auto *wayland = qGuiApp->nativeInterface<QNativeInterface::QWaylandApplication>(); wayland && wayland->display())
+        display = {MPV_RENDER_PARAM_WL_DISPLAY, wayland->display()};
+#endif
+#if QT_CONFIG(xcb)
+    if (auto *x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>(); display.type == MPV_RENDER_PARAM_INVALID && x11 && x11->display())
+        display = {MPV_RENDER_PARAM_X11_DISPLAY, x11->display()};
+#endif
     mpv_render_param glParams[]{
         {MPV_RENDER_PARAM_API_TYPE, const_cast<char *>(MPV_RENDER_API_TYPE_OPENGL)},
         {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &glInit},
         {MPV_RENDER_PARAM_ADVANCED_CONTROL, &advanced},
+        display,
         {MPV_RENDER_PARAM_INVALID, nullptr},
     };
     mpv_render_param swParams[]{
