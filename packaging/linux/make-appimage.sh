@@ -15,6 +15,10 @@ export ARCH VERSION
 
 pacman -Syu --noconfirm --needed git base-devel cmake ninja pkgconf python \
     qt6-base qt6-svg qt6-tools qt6-translations qt6-wayland mpv ffmpeg hunspell openssl zlib
+# Arch's mesa links libLLVM (only for the llvmpipe software renderer, and its
+# radeonsi needs recent kernels), which quick-sharun refuses to bundle; the
+# pkgforge mesa has no LLVM and keeps softpipe as the software fallback.
+get-debloated-pkgs --add-opengl
 
 cmake -S . -B build-appimage -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build-appimage
