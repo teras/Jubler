@@ -10,15 +10,19 @@
 #include <QMetaObject>
 #include <QStringList>
 #include <QWidget>
+#include <functional>
 #include <memory>
 
 #include "app/media/AudioPeaks.h"
+#include "core/media/AudioStreams.h"
 #include "core/media/MediaFile.h"
 
 class Subtitles;
 class QLineEdit;
 class QCheckBox;
 class QPushButton;
+class QComboBox;
+class QLabel;
 class AppMediaFile;
 
 // Media file name filters, port of `VideoFileFilter`/`AudioFileFilter`/
@@ -52,10 +56,14 @@ signals:
 
 private:
     QString chooseFile(const QString &current, const QString &filter);
+    void updateStreams();
     AppMediaFile *mfile_ = nullptr;
     QLineEdit *vfName_, *afName_;
     QCheckBox *externalAudio_;
     QPushButton *vBrowse_, *aBrowse_;
+    QLabel *streamLabel_;
+    QComboBox *streamBox_;
+    QList<AudioStreamInfo> shownStreams_;
 };
 
 // The media bundle of a document with the app-side behaviour: guessing the
@@ -86,6 +94,21 @@ public:
     MediaSelector *selector();
     void setSelectorEnabled(bool enabled);
 
+    // The audio streams of the audio source (the video, or the separate audio
+    // file), and of any file; probed once per file version.
+    QList<AudioStreamInfo> audioStreams() const;
+    static QList<AudioStreamInfo> audioStreamsOf(const QString &path);
+    // The stream used (container index, -1: the file's only one); the waveform
+    // follows it and the listener hears of it.
+    void setAudioStream(int stream);
+    void setAudioStreamListener(std::function<void()> fn) { audioStreamChanged_ = std::move(fn); }
+    // For the player: the separate audio file (empty when the video's own audio
+    // is used) and the mpv audio track ("auto" or a number).
+    QString externalAudioPath() const;
+    QString mpvAudioTrack() const;
+    // The stream's position among the audio streams (ffmpeg 0:a:N), 0 when unknown.
+    int audioStreamPosition() const;
+
     // Waveform: start (or join) the analysis of the audio source; true when
     // the peaks are already complete. `listener` follows its progress.
     bool startPeaks(AudioPeaksListener *listener);
@@ -103,4 +126,5 @@ private:
     AudioPeaksListener *listener_ = nullptr;
     QList<QMetaObject::Connection> listenerConnections_;
     std::unique_ptr<MediaSelector> selector_;
+    std::function<void()> audioStreamChanged_;
 };

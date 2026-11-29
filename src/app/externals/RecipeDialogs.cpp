@@ -379,7 +379,7 @@ RecipeEditorDialog::RecipeEditorDialog(QWidget *parent, Recipe &recipe) : QDialo
     form->addRow(QString(), status_);
     command_ = new QLineEdit(recipe.command, this);
     infoRow(__("Command:"), command_,
-            __("The command template. Placeholders: {0}.", QStringLiteral("<br/>%x — ") + __("the executable") + QStringLiteral("<br/>%i — ") + __("the input subtitle file") + QStringLiteral("<br/>%a — ") + __("the audio file") +
+            __("The command template. Placeholders: {0}.", QStringLiteral("<br/>%x — ") + __("the executable") + QStringLiteral("<br/>%i — ") + __("the input subtitle file") + QStringLiteral("<br/>%a — ") + __("the audio file") + QStringLiteral("<br/>%s — ") + __("the number of the audio stream used, among the audio streams of that file, from 0 (ffmpeg -map 0:a:%s)") +
                                                                QStringLiteral("<br/>%v — ") + __("the video file") + QStringLiteral("<br/>%w — ") + __("the audio as a 16 kHz mono WAV") + QStringLiteral("<br/>%o — ") + __("the output") +
                                                                QStringLiteral("<br/>%&lt;key&gt; — ") + __("each parameter")));
     outputFolder_ = new QCheckBox(__("%o is a folder the tool writes into"), this);
@@ -953,13 +953,16 @@ void runRecipe(MainWindow *window, const Recipe &recipe) {
     run.recipe = recipe;
     run.current = window->getSubtitles();
     if (const AppMediaFile *m = window->getMediaFile()) {
-        if (m->getAudioFile()) run.audioPath = m->getAudioFile()->getPath();
+        if (m->getAudioFile()) {
+            run.audioPath = m->getAudioFile()->getPath();
+            run.audioStream = m->audioStreamPosition();
+        }
         if (m->getVideoFile()) run.videoPath = m->getVideoFile()->getPath();
         if (m->getAudioFile() && QFileInfo::exists(m->getAudioFile()->getPath()))
-            run.makeWav = [audio = m->getAudioFile()->getPath()](const QString &dst, const std::atomic<bool> &cancel,
-                                                                 const std::function<void(float)> &progress, QString *error) {
-                // 16 kHz mono: what speech recognisers (whisper.cpp) expect.
-                return AudioDecoder::writeWav(audio, dst, 16000, 1, cancel, progress, error);
+            run.makeWav = [audio = m->getAudioFile()->getPath(), stream = m->getAudioFile()->getStream()](
+                              const QString &dst, const std::atomic<bool> &cancel, const std::function<void(float)> &progress, QString *error) {
+                // 16 kHz mono: what speech recognisers (whisper.cpp) expect; the stream the preview plays.
+                return AudioDecoder::writeWav(audio, stream, dst, 16000, 1, cancel, progress, error);
             };
     }
     if (!RecipeRunDialog::needsPrompt(recipe, window)) {

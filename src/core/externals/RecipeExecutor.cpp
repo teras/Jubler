@@ -101,6 +101,14 @@ QStringList RecipeExecutor::tokenize(const QString &text) {
     return out;
 }
 
+// Whether the command has the placeholder %<c> itself, not a parameter that starts with it (%speed).
+static bool usesSingle(const QString &command, QChar c) {
+    auto it = PLACEHOLDER.globalMatch(command);
+    while (it.hasNext())
+        if (it.next().captured(1) == QString(c)) return true;
+    return false;
+}
+
 QStringList RecipeExecutor::buildCommandLine(const QString &templ, const Recipe &recipe, const QMap<QString, QString> &values, const QMap<QChar, QString> &singles) {
     auto paramOf = [&](const QString &key) -> const RecipeParam * {
         for (const RecipeParam &p : recipe.params)
@@ -246,22 +254,29 @@ void RecipeExecutor::start(const RecipeRun &run) {
         values.insert(p.key, path);
     }
 
-    // %a %v %w
-    if (recipe.command.contains(QLatin1String("%a"))) {
+    // %a %s %v %w
+    if (usesSingle(recipe.command, QLatin1Char('a'))) {
         if (run_.audioPath.isEmpty() || !QFileInfo::exists(run_.audioPath)) {
             fail(__("This recipe needs audio (%a) but no media file is attached."));
             return;
         }
         singles.insert(QLatin1Char('a'), run_.audioPath);
     }
-    if (recipe.command.contains(QLatin1String("%v"))) {
+    if (usesSingle(recipe.command, QLatin1Char('s'))) {
+        if (run_.audioPath.isEmpty() || !QFileInfo::exists(run_.audioPath)) {
+            fail(__("This recipe needs audio (%s) but no media file is attached."));
+            return;
+        }
+        singles.insert(QLatin1Char('s'), QString::number(run_.audioStream));
+    }
+    if (usesSingle(recipe.command, QLatin1Char('v'))) {
         if (run_.videoPath.isEmpty() || !QFileInfo::exists(run_.videoPath)) {
             fail(__("This recipe needs video (%v) but no media file is attached."));
             return;
         }
         singles.insert(QLatin1Char('v'), run_.videoPath);
     }
-    if (recipe.command.contains(QLatin1String("%w"))) {
+    if (usesSingle(recipe.command, QLatin1Char('w'))) {
         if (!run_.makeWav) {
             fail(__("This recipe needs audio (%w) but no media file is attached."));
             return;

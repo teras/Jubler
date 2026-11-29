@@ -21,6 +21,7 @@
 
 #include "app/Theme.h"
 #include "app/media/AppMediaFile.h"
+#include "app/media/AudioStreamChooser.h"
 #include "app/media/MpvPlayer.h"
 #include "app/media/PreviewControls.h"
 #include "app/media/WavePreview.h"
@@ -326,17 +327,43 @@ void SubPreview::updateMediaFile(AppMediaFile *mfile) {
     // The same media is in hand only if the player managed to open it: after a
     // failed load (an unplugged share) the same file is tried again.
     const bool playerLost = player_ && player_->isValid() && !video.isEmpty() && !player_->holds(video);
-    if (lastMediaKey_ && *lastMediaKey_ == key && !playerLost) return;
+    const QString track = mfile ? mfile->mpvAudioTrack() : QString();
+    const QString peaksKey = mfile && mfile->getAudioFile() ? AudioPeaks::identityOf(mfile->getAudioFile()->getPath(), mfile->getAudioFile()->getStream()) : QString();
+    if (lastMediaKey_ && *lastMediaKey_ == key && !playerLost) {
+        // The same files, another audio stream: heard and analysed, nothing reloaded.
+        if (track != lastAudioTrack_ && player_ && player_->isValid()) player_->setAudioTrack(track);
+        lastAudioTrack_ = track;
+        if (peaksKey != lastPeaksKey_) {
+            lastPeaksKey_ = peaksKey;
+            updateAudioStreams();
+            wave_->updateMediaFile(mfile);
+            startPeaks();
+        }
+        return;
+    }
     lastMediaKey_ = key;
+    lastAudioTrack_ = track;
+    lastPeaksKey_ = peaksKey;
+    updateAudioStreams();
     cancelPipette();   // it was aimed at the media that is going
     wave_->updateMediaFile(mfile);
     startPeaks();   // of the new audio: every media change comes through here
     if (player_ && player_->isValid() && mfile && mfile->getVideoFile() && mfile->getVideoFile()->exists()) {
         const SubEntryPtr sel = parent_->getSelectedRow();
-        player_->loadMedia(mfile->getVideoFile()->getPath(), sel ? sel->getStartTime().getMillis() : 0);
+        player_->loadMedia(mfile->getVideoFile()->getPath(), sel ? sel->getStartTime().getMillis() : 0, mfile->externalAudioPath(), track);
     }
     refreshSubtitles();
     mediaDurationChanged();
+}
+
+// The preview's audio stream button: the streams of the media's audio source.
+void SubPreview::updateAudioStreams() {
+    if (!controls_) return;
+    const AudioFile *a = mfile_ ? mfile_->getAudioFile() : nullptr;
+    const QPointer<SubPreview> self(this);
+    controls_->setAudioStreams(mfile_ ? mfile_->audioStreams() : QList<AudioStreamInfo>(), a ? a->getStream() : -1, [self](const AudioStreamInfo &s) {
+        if (self && self->mfile_) AudioStreamChooser::choose(self->mfile_, s);
+    });
 }
 
 // The analysis runs while the preview is on and a media is in hand: either of

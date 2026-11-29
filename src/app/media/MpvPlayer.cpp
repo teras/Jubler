@@ -448,9 +448,25 @@ void MpvPlayer::setOption(const char *name, const QString &value) {
     mpv_set_property_async(mpv_, 0, name, MPV_FORMAT_STRING, &data);
 }
 
-void MpvPlayer::loadMedia(const QString &path, qint64 startMs) {
+void MpvPlayer::loadMedia(const QString &path, qint64 startMs, const QString &audioFile, const QString &audioTrack) {
     dropRange();
     path_ = path;
+    audioFile_ = audioFile;
+    audioTrack_ = audioTrack;
+    // Options, so they hold for every load of this file (Play after the end
+    // opens it again). A list node: a path may hold the list separators.
+    if (mpv_ && !released_) {
+        QByteArray file = audioFile_.toUtf8();
+        mpv_node item;
+        item.format = MPV_FORMAT_STRING;
+        item.u.string = file.data();
+        mpv_node_list list{audioFile_.isEmpty() ? 0 : 1, &item, nullptr};
+        mpv_node node;
+        node.format = MPV_FORMAT_NODE_ARRAY;
+        node.u.list = &list;
+        mpv_set_property_async(mpv_, 0, "audio-files", MPV_FORMAT_NODE, &node);
+    }
+    setOption("aid", audioTrack_);
     loaded_ = false;
     durationMs_ = 0;
     timeMs_ = std::max<qint64>(0, startMs);
@@ -486,6 +502,11 @@ void MpvPlayer::loadMedia(const QString &path, qint64 startMs) {
     }
     loading_ = true;
     command({QStringLiteral("loadfile"), path, QStringLiteral("replace")});
+}
+
+void MpvPlayer::setAudioTrack(const QString &audioTrack) {
+    audioTrack_ = audioTrack;
+    setOption("aid", audioTrack_);
 }
 
 void MpvPlayer::play() {

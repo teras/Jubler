@@ -10,6 +10,8 @@
 #include <QString>
 #include <memory>
 
+#include "core/media/AudioStreams.h"
+
 class VideoFile;
 class QWidget;
 
@@ -30,6 +32,7 @@ struct MediaInfo {
     double duration = 0;   // seconds
     double fps = 0;
     QList<SubtitleStreamInfo> subtitleStreams;
+    QList<AudioStreamInfo> audioStreams;
 };
 
 namespace MediaProbe {
@@ -44,4 +47,6 @@ void start(const std::shared_ptr<VideoFile> &video);
 void await(VideoFile *video, int timeoutMs, QWidget *parent);
 // Embedded subtitle streams; never throws, empty when unknown.
 QList<SubtitleStreamInfo> subtitleStreams(const QString &path);
+// Audio streams, in their container order; never throws, empty when unknown.
+QList<AudioStreamInfo> audioStreams(const QString &path);
 }  // namespace MediaProbe

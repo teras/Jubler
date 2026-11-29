@@ -6,6 +6,8 @@
 
 #include "app/media/PreviewControls.h"
 
+#include <QActionGroup>
+
 #include <QCursor>
 #include <QEvent>
 #include <QToolTip>
@@ -150,6 +152,15 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
         connect(btn, &QToolButton::clicked, this, [this, b, m]() { showSliderPopup(b, m); });
     };
     popup(volumeB_, volumePopup_, volumeS_, volumeL_, QStringLiteral("audio"), 10, 10, 5);
+    // Beside the volume: which audio stream is heard, for a file with several.
+    streamB_ = new QToolButton(bar_);
+    streamB_->setAutoRaise(true);
+    streamB_->setFocusPolicy(Qt::NoFocus);
+    streamB_->setPopupMode(QToolButton::InstantPopup);
+    streamB_->setMenu(new QMenu(streamB_));
+    streamAction_ = bar_->addWidget(streamB_);
+    streamAction_->setVisible(false);
+    transport_.append(streamB_);
     popup(speedB_, speedPopup_, speedS_, speedL_, QStringLiteral("speed"), 6, 3, 3);
     // Their tooltips show at once on hover (they carry the current value).
     volumeB_->installEventFilter(this);
@@ -321,6 +332,24 @@ void PreviewControls::showSliderPopup(QToolButton *button, QMenu *popup) {
 
 
 void PreviewControls::setPipetteVisible(bool visible) { pipetteB_->setVisible(visible); }
+
+void PreviewControls::setAudioStreams(const QList<AudioStreamInfo> &streams, int current, std::function<void(const AudioStreamInfo &)> pick) {
+    QMenu *menu = streamB_->menu();
+    menu->clear();
+    auto *group = new QActionGroup(menu);
+    for (const AudioStreamInfo &st : streams) {
+        QAction *a = menu->addAction(st.label());
+        a->setCheckable(true);
+        a->setChecked(st.id == current);
+        group->addAction(a);
+        if (st.id == current) {
+            streamB_->setText(QStringLiteral("#%1").arg(st.index + 1) + (st.language.isEmpty() ? QString() : QLatin1Char(' ') + st.language));
+            streamB_->setToolTip(__("Audio stream: {0}", st.label()));
+        }
+        connect(a, &QAction::triggered, this, [pick, st]() { if (pick) pick(st); });
+    }
+    streamAction_->setVisible(streams.size() > 1);
+}
 
 void PreviewControls::setPipetteState(PipetteState s) {
     switch (s) {

@@ -101,6 +101,7 @@ public:
     void rebuildRecentMenu();
     void applyShortcuts();
     void mediaChanged();
+    void resolveAudioStream();
     void updateToolsAvailability();
     void rebuildExternalsMenu();
 

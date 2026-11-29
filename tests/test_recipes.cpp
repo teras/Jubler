@@ -112,6 +112,15 @@ static void testCommandLine() {
                                                             {{QLatin1Char('x'), QStringLiteral("whisper-cli")}, {QLatin1Char('w'), QStringLiteral("/tmp/run/A Movie.wav")}, {QLatin1Char('o'), QStringLiteral("/tmp/out")}});
     CHECK_EQ(a3.join(QLatin1Char('|')), QStringLiteral("whisper-cli|-m|/models/ggml-small.bin|-f|/tmp/run/A Movie.wav|-osrt|-of|/tmp/out/subs"), "wav placeholder stays one argument");
 
+    // %s: the audio stream among the audio streams; a parameter starting with s stays a parameter.
+    Recipe sp(QStringLiteral("sp"));
+    RecipeParam speed;
+    speed.key = QStringLiteral("speed");
+    sp.params = {speed};
+    const QStringList a4 = RecipeExecutor::buildCommandLine(QStringLiteral("%x -i %a -map 0:a:%s -af atempo=%speed %o"), sp, {{QStringLiteral("speed"), QStringLiteral("1.5")}},
+                                                            {{QLatin1Char('x'), QStringLiteral("ffmpeg")}, {QLatin1Char('a'), QStringLiteral("/m/film.mkv")}, {QLatin1Char('s'), QStringLiteral("1")}, {QLatin1Char('o'), QStringLiteral("/tmp/o.wav")}});
+    CHECK_EQ(a4.join(QLatin1Char('|')), QStringLiteral("ffmpeg|-i|/m/film.mkv|-map|0:a:1|-af|atempo=1.5|/tmp/o.wav"), "audio stream placeholder");
+
     Recipe c(QStringLiteral("c"));
     RecipeParam flags;
     flags.key = QStringLiteral("flags");

@@ -57,7 +57,7 @@ private:
 
 }  // namespace
 
-bool decode(const QString &path, int rate, int channels, const std::atomic<bool> &cancel, const Callbacks &cb, QString *error) {
+bool decode(const QString &path, int stream, int rate, int channels, const std::atomic<bool> &cancel, const Callbacks &cb, QString *error) {
     auto fail = [error](const QString &msg) {
         if (error) *error = msg;
         return false;
@@ -69,8 +69,18 @@ bool decode(const QString &path, int rate, int channels, const std::atomic<bool>
     if (!fmt) return fail(err);
     AVFormatContext *ctx = fmt.get();
     const AVCodec *codec = nullptr;
-    const int si = av_find_best_stream(ctx, AVMEDIA_TYPE_AUDIO, -1, -1, &codec, 0);
-    if (si < 0 || !codec) return fail(__("No audio stream"));
+    int si = -1;
+    if (stream >= 0) {
+        // The chosen one: gone from the file means the file is another one.
+        if (unsigned(stream) >= ctx->nb_streams || ctx->streams[stream]->codecpar->codec_type != AVMEDIA_TYPE_AUDIO)
+            return fail(__("No audio stream"));
+        si = stream;
+        codec = avcodec_find_decoder(ctx->streams[si]->codecpar->codec_id);
+        if (!codec) return fail(__("Unsupported audio stream"));
+    } else {
+        si = av_find_best_stream(ctx, AVMEDIA_TYPE_AUDIO, -1, -1, &codec, 0);
+        if (si < 0 || !codec) return fail(__("No audio stream"));
+    }
     int vi = -1;   // the video stream whose key frames are reported
     if (cb.keyframe) {
         vi = av_find_best_stream(ctx, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
@@ -197,7 +207,7 @@ QByteArray wavHeader(int rate, int channels, quint32 dataBytes) {
 }
 }  // namespace
 
-bool writeWav(const QString &path, const QString &dst, int rate, int channels, const std::atomic<bool> &cancel,
+bool writeWav(const QString &path, int stream, const QString &dst, int rate, int channels, const std::atomic<bool> &cancel,
               const std::function<void(float)> &progress, QString *error) {
     QFile out(dst);
     if (!out.open(QIODevice::WriteOnly)) {
@@ -230,7 +240,7 @@ bool writeWav(const QString &path, const QString &dst, int rate, int channels, c
     };
     cb.progress = progress;
     QString err;
-    bool ok = decode(path, rate, channels, cancel, cb, &err);
+    bool ok = decode(path, stream, rate, channels, cancel, cb, &err);
     const qint64 dataBytes = written * qint64(fmt.channels) * 2;
     if (ok && (ioError || dataBytes > 0xFFFFFFFFLL - 36)) {
         ok = false;

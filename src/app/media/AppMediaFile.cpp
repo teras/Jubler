@@ -7,11 +7,17 @@
 #include "app/media/AppMediaFile.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
+#include <QApplication>
+#include <QEventLoop>
 #include <QFileInfo>
+#include <QFutureWatcher>
+#include <QHash>
+#include <QtConcurrent/QtConcurrentRun>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -19,6 +25,7 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include "app/media/AudioStreamChooser.h"
 #include "app/media/MediaProbe.h"
 #include "core/media/MediaCache.h"
 #include "core/i18n/I18N.h"
@@ -39,7 +46,7 @@ const QStringList &videoExtensions() {
 
 const QStringList &audioExtensions() {
     static const QStringList l{QStringLiteral(".wav"), QStringLiteral(".mp3"), QStringLiteral(".ogg"), QStringLiteral(".ac3"), QStringLiteral(".m4a"),
-                               QStringLiteral(".flac"), QStringLiteral(".aac"), QStringLiteral(".opus")};
+                               QStringLiteral(".flac"), QStringLiteral(".aac"), QStringLiteral(".opus"), QStringLiteral(".mka")};
     return l;
 }
 
@@ -90,6 +97,18 @@ MediaSelector::MediaSelector(QWidget *parent) : QWidget(parent) {
     externalAudio_->setToolTip(__("Use an audio stream outside from this video file.\n(E.g. a WAV or MP3 file)"));
     lay->addWidget(externalAudio_);
     row(afName_, aBrowse_, __("Filename of the external audio file. Use the \"Browse\" button to change it."), __("Change the external audio filename"));
+    // Shown only when the audio source has more than one audio stream.
+    auto *sh = new QHBoxLayout();
+    streamLabel_ = new QLabel(__("Audio stream:"), this);
+    streamBox_ = new QComboBox(this);
+    streamBox_->setToolTip(__("The audio stream that is heard, shown as the waveform and given to the external tools"));
+    sh->addWidget(streamLabel_);
+    sh->addWidget(streamBox_, 1);
+    lay->addLayout(sh);
+    connect(streamBox_, &QComboBox::activated, this, [this](int i) {
+        if (!mfile_ || i < 0 || i >= shownStreams_.size()) return;
+        AudioStreamChooser::choose(mfile_, shownStreams_.at(i));
+    });
 
     connect(vBrowse_, &QPushButton::clicked, this, [this]() {
         if (!mfile_) return;
@@ -153,7 +172,23 @@ void MediaSelector::updateFiles() {
         externalAudio_->setChecked(true);
         aBrowse_->setEnabled(true);
     }
+    updateStreams();
     emit selectionChanged();
+}
+
+void MediaSelector::updateStreams() {
+    shownStreams_ = mfile_ ? mfile_->audioStreams() : QList<AudioStreamInfo>();
+    const AudioFile *a = mfile_ ? mfile_->getAudioFile() : nullptr;
+    // Not chosen yet: what the question will preselect.
+    const int current = a && a->isStreamResolved() ? a->getStream() : AudioStreamChoice::preselect(shownStreams_);
+    streamBox_->clear();
+    for (const AudioStreamInfo &st : shownStreams_) {
+        streamBox_->addItem(st.label());
+        if (st.id == current) streamBox_->setCurrentIndex(streamBox_->count() - 1);
+    }
+    const bool several = shownStreams_.size() > 1;
+    streamLabel_->setVisible(several);
+    streamBox_->setVisible(several);
 }
 
 bool MediaSelector::isValidSelection() const {
@@ -295,6 +330,64 @@ void AppMediaFile::setAudioFileUnused() {
     audioChanged();
 }
 
+QList<AudioStreamInfo> AppMediaFile::audioStreamsOf(const QString &path) {
+    // Probed once per version of a file: the media dialogs and the preview ask often.
+    static QHash<QString, QList<AudioStreamInfo>> known;   // GUI thread only
+    if (path.isEmpty() || !QFileInfo::exists(path)) return {};
+    const QString id = MediaCache::identity(path);
+    auto it = known.constFind(id);
+    if (it != known.constEnd()) return *it;
+    // Off the GUI thread (a slow share), the window kept painted meanwhile.
+    QFutureWatcher<QList<AudioStreamInfo>> probe;
+    QEventLoop wait;
+    QObject::connect(&probe, &QFutureWatcher<QList<AudioStreamInfo>>::finished, &wait, &QEventLoop::quit);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    probe.setFuture(QtConcurrent::run([path]() { return MediaProbe::audioStreams(path); }));
+    if (!probe.isFinished()) wait.exec(QEventLoop::ExcludeUserInputEvents);
+    QApplication::restoreOverrideCursor();
+    const QList<AudioStreamInfo> streams = probe.result();
+    known.insert(id, streams);
+    return streams;
+}
+
+QList<AudioStreamInfo> AppMediaFile::audioStreams() const {
+    return audio_ ? audioStreamsOf(audio_->getPath()) : QList<AudioStreamInfo>();
+}
+
+void AppMediaFile::setAudioStream(int stream) {
+    if (!audio_) return;
+    if (audio_->isStreamResolved() && audio_->getStream() == stream) return;
+    // A copy: a cloned document shares the old object and keeps its own choice.
+    auto a = std::make_shared<AudioFile>(*audio_);
+    a->setStream(stream);
+    audio_ = std::move(a);
+    audioChanged();
+    if (audioStreamChanged_) audioStreamChanged_();
+}
+
+QString AppMediaFile::externalAudioPath() const {
+    return audio_ && !audio_->isSameAsVideo() ? audio_->getPath() : QString();
+}
+
+// mpv numbers the audio tracks from 1 in their order in the file, the video's
+// own first and then those of an added audio file.
+QString AppMediaFile::mpvAudioTrack() const {
+    if (!audio_) return QStringLiteral("auto");
+    const bool external = !audio_->isSameAsVideo();
+    const int before = external && video_ ? int(audioStreamsOf(video_->getPath()).size()) : 0;
+    for (const AudioStreamInfo &s : audioStreams())
+        if (s.id == audio_->getStream()) return QString::number(before + s.index + 1);
+    // No choice made (a single stream): mpv's own pick, but an added audio file is what was asked for.
+    return external ? QString::number(before + 1) : QStringLiteral("auto");
+}
+
+int AppMediaFile::audioStreamPosition() const {
+    if (!audio_) return 0;
+    for (const AudioStreamInfo &s : audioStreams())
+        if (s.id == audio_->getStream()) return s.index;
+    return 0;
+}
+
 void AppMediaFile::setNewVideoFile(const QString &path) {
     if (path.isEmpty() || !QFileInfo::exists(path)) return;
     video_ = std::make_shared<VideoFile>(path);
@@ -306,7 +399,7 @@ void AppMediaFile::setNewVideoFile(const QString &path) {
 // their analysis stops if nobody else uses them). The same file changed on
 // disk is another media.
 void AppMediaFile::audioChanged() {
-    if (peaks_ && audio_ && peaks_->identity() == MediaCache::identity(audio_->getPath())) return;
+    if (peaks_ && audio_ && peaks_->identity() == AudioPeaks::identityOf(audio_->getPath(), audio_->getStream())) return;
     disconnectListener();
     peaks_.reset();
 }
@@ -324,8 +417,8 @@ bool AppMediaFile::startPeaks(AudioPeaksListener *listener) {
     disconnectListener();
     if (!audio_) return false;
     // Kept since the preview was last on, but the file has changed since.
-    if (peaks_ && peaks_->identity() != MediaCache::identity(audio_->getPath())) peaks_.reset();
-    if (!peaks_) peaks_ = AudioPeaks::forFile(audio_->getPath());
+    if (peaks_ && peaks_->identity() != AudioPeaks::identityOf(audio_->getPath(), audio_->getStream())) peaks_.reset();
+    if (!peaks_) peaks_ = AudioPeaks::forFile(audio_->getPath(), audio_->getStream());
     listener_ = listener;
     if (listener) {
         AudioPeaks *p = peaks_.get();

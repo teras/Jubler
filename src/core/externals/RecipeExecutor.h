@@ -27,6 +27,7 @@ struct RecipeRun {
     std::optional<QList<SubEntryPtr>> scope;        // nullopt = the whole document
     QMap<QString, const Subtitles *> windows;       // WINDOW params → the chosen document
     QString audioPath, videoPath;                   // %a %v (empty when unavailable)
+    int audioStream = 0;                            // %s: the audio stream used, among those of audioPath
     // %w: writes the audio of the media as a 16 kHz mono 16-bit WAV to `dst`
     // (run on a worker thread; `progress` 0..1 or -1). Null when no media.
     std::function<bool(const QString &dst, const std::atomic<bool> &cancel, const std::function<void(float)> &progress, QString *error)> makeWav;

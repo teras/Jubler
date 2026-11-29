@@ -35,14 +35,16 @@ struct Callbacks {
     std::function<void(double)> keyframe;
 };
 
-// `rate`/`channels` 0 keep the source rate / min(source channels, 2); more
-// than two source channels are downmixed. False (and `error`) on failure or
-// when `cancel` becomes true.
-bool decode(const QString &path, int rate, int channels, const std::atomic<bool> &cancel, const Callbacks &cb, QString *error = nullptr);
+// `stream` is the audio stream's index in the container (-1: the best one, for
+// a file with a single audio stream). `rate`/`channels` 0 keep the source rate
+// / min(source channels, 2); more than two source channels are downmixed.
+// False (and `error`) on failure or when `cancel` becomes true.
+bool decode(const QString &path, int stream, int rate, int channels, const std::atomic<bool> &cancel, const Callbacks &cb, QString *error = nullptr);
 
-// The audio of `path` as a 16-bit PCM WAV file `dst` (gaps in the stream are
-// filled with silence, so file time = media time). `dst` is removed on failure.
-bool writeWav(const QString &path, const QString &dst, int rate, int channels, const std::atomic<bool> &cancel,
+// The audio stream `stream` of `path` as a 16-bit PCM WAV file `dst` (gaps in
+// the stream are filled with silence, so file time = media time). `dst` is
+// removed on failure.
+bool writeWav(const QString &path, int stream, const QString &dst, int rate, int channels, const std::atomic<bool> &cancel,
               const std::function<void(float)> &progress, QString *error = nullptr);
 
 }  // namespace AudioDecoder

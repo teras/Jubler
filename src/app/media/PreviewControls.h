@@ -6,8 +6,11 @@
 
 #pragma once
 
+#include <QList>
 #include <QWidget>
 #include <functional>
+
+#include "core/media/AudioStreams.h"
 
 class MpvPlayer;
 class QSlider;
@@ -29,6 +32,9 @@ public:
     void setPipetteState(PipetteState s);
     void setPipetteListener(std::function<void()> fn) { pipette_ = std::move(fn); }
     void setPipetteVisible(bool visible);
+    // The audio streams of the media (the button shows only with more than
+    // one), `current` the container index used; `pick` gets the user's choice.
+    void setAudioStreams(const QList<AudioStreamInfo> &streams, int current, std::function<void(const AudioStreamInfo &)> pick);
     // (timeMs, playing) on every time tick.
     void setPlaybackObserver(std::function<void(qint64, bool)> fn) { observer_ = std::move(fn); }
 
@@ -57,7 +63,8 @@ private:
     QSlider *seek_;
     QLabel *timeLabel_;
     QToolBar *bar_;
-    QToolButton *playPause_, *volumeB_, *speedB_, *pipetteB_;
+    QToolButton *playPause_, *volumeB_, *speedB_, *pipetteB_, *streamB_;
+    QAction *streamAction_;
     QList<QWidget *> transport_;
     QMenu *volumePopup_, *speedPopup_;
     QSlider *volumeS_, *speedS_;
