@@ -542,10 +542,6 @@ Todos los subtítulos que lo estén usando pasarán a tener el estilo por defect
         <translation>Caracteres por segundo</translation>
     </message>
     <message>
-        <source>Check for new versions at startup</source>
-        <translation>Buscar nuevas versiones al iniciar</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <translation>Corrección ortográfica</translation>
     </message>

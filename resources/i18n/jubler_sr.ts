@@ -542,10 +542,6 @@ Svi subtitlovi koji koriste ovaj stil ce biti vraceni na fabricki podesno</trans
         <translation>Znakova po sekundi</translation>
     </message>
     <message>
-        <source>Check for new versions at startup</source>
-        <translation>Proveri nove verzije pri pokretanju</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <translation>Provera pravopisa</translation>
     </message>

@@ -542,10 +542,6 @@ All subtitles having this style will fall back to default</source>
         <translation>Saniye başına karakter</translation>
     </message>
     <message>
-        <source>Check for new versions at startup</source>
-        <translation>Başlangıçta yeni sürümleri denetle</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <translation>Yazım denetimi</translation>
     </message>

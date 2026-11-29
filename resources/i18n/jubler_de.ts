@@ -542,10 +542,6 @@ Alle Untertitel mit diesem Stil werden auf den Standardstil gesetzt</translation
         <translation>Zeichen pro Sekunde</translation>
     </message>
     <message>
-        <source>Check for new versions at startup</source>
-        <translation>Beim Start nach neuen Versionen suchen</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <translation>Rechtschreibprüfung</translation>
     </message>

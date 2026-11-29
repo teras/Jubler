@@ -542,10 +542,6 @@ Všechny titulky s tímto stylem se vrátí do stylu výchozího (default)</tran
         <translation>Znaků za sekundu</translation>
     </message>
     <message>
-        <source>Check for new versions at startup</source>
-        <translation>Kontrolovat nové verze při spuštění</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <translation>Kontrola pravopisu</translation>
     </message>

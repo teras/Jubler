@@ -542,10 +542,6 @@ All subtitles having this style will fall back to default</source>
         <translation>Χαρακτήρες ανά δευτερόλεπτο</translation>
     </message>
     <message>
-        <source>Check for new versions at startup</source>
-        <translation>Έλεγχος για νέες εκδόσεις κατά την εκκίνηση</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <translation>Έλεγχος ορθογραφίας</translation>
     </message>

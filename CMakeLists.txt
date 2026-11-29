@@ -36,16 +36,20 @@ option(JUBLER_BUILD_APP "Build the GUI application" ON)
 if(JUBLER_BUILD_APP)
 file(GLOB_RECURSE JUBLER_APP_SOURCES CONFIGURE_DEPENDS src/app/*.cpp)
 add_executable(jubler-qt ${JUBLER_APP_SOURCES} resources/jubler.qrc)
-# The version is the latest "v<version>" tag (as the Gradle build did).
-set(JUBLER_VERSION_STRING "0.0.0-SNAPSHOT")
-find_package(Git QUIET)
-if(GIT_FOUND)
-    execute_process(COMMAND "${GIT_EXECUTABLE}" describe --tags --abbrev=0 --match "v[0-9]*"
-                    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-                    OUTPUT_VARIABLE _jubler_tag OUTPUT_STRIP_TRAILING_WHITESPACE
-                    RESULT_VARIABLE _jubler_tag_rc ERROR_QUIET TIMEOUT 5)
-    if(_jubler_tag_rc EQUAL 0 AND _jubler_tag MATCHES "^[vV](.+)$")
-        set(JUBLER_VERSION_STRING "${CMAKE_MATCH_1}")
+# The version is the latest "v<version>" tag (as the Gradle build did). A build
+# without the git history (source tarball, Flathub) gives it with
+# -DJUBLER_VERSION_STRING=<version>.
+if(NOT JUBLER_VERSION_STRING)
+    set(JUBLER_VERSION_STRING "0.0.0-SNAPSHOT")
+    find_package(Git QUIET)
+    if(GIT_FOUND)
+        execute_process(COMMAND "${GIT_EXECUTABLE}" describe --tags --abbrev=0 --match "v[0-9]*"
+                        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                        OUTPUT_VARIABLE _jubler_tag OUTPUT_STRIP_TRAILING_WHITESPACE
+                        RESULT_VARIABLE _jubler_tag_rc ERROR_QUIET TIMEOUT 5)
+        if(_jubler_tag_rc EQUAL 0 AND _jubler_tag MATCHES "^[vV](.+)$")
+            set(JUBLER_VERSION_STRING "${CMAKE_MATCH_1}")
+        endif()
     endif()
 endif()
 message(STATUS "Jubler version: ${JUBLER_VERSION_STRING}")

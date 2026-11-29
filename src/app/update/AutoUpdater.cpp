@@ -37,7 +37,6 @@
 namespace AutoUpdater {
 void attachWindow(MainWindow *w);
 namespace {
-const QString ENABLED_KEY = QStringLiteral("autoupdate.enabled");
 const QString LAST_KEY = QStringLiteral("autoupdate.lastcheck");
 const QString URL = QStringLiteral("https://api.github.com/repos/teras/jubler/releases");
 QList<ReleaseInfo> g_releases;
@@ -62,8 +61,6 @@ void showDialog(QWidget *parent) {
 }
 }  // namespace
 
-bool isEnabled() { return Prefs::getBoolean(ENABLED_KEY, true); }
-void setEnabled(bool enabled) { Prefs::set(ENABLED_KEY, enabled); }
 const QList<ReleaseInfo> &newerReleases() { return g_releases; }
 
 void attachWindow(MainWindow *w) {
@@ -71,7 +68,7 @@ void attachWindow(MainWindow *w) {
 }
 
 void checkAtStartup() {
-    if (SystemDependent::isFlatpak() || Version::isDistributionBased() || !isEnabled()) return;
+    if (SystemDependent::isFlatpak() || Version::isDistributionBased()) return;
     const QString today = QDate::currentDate().toString(Qt::ISODate);
     if (Prefs::getString(LAST_KEY, QString()) == today) {
         QFile cached(cacheFile());

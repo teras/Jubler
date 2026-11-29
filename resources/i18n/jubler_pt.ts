@@ -542,10 +542,6 @@ Todas as legendas contendo este estilo voltarão para o padrão</translation>
         <translation>Caracteres por segundo</translation>
     </message>
     <message>
-        <source>Check for new versions at startup</source>
-        <translation>Verificar novas versões ao iniciar</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <translation>Verificação ortográfica</translation>
     </message>

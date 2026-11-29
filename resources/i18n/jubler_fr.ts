@@ -542,10 +542,6 @@ Tous les sous-titres qui utilisent ce style reprendront le style par défaut</tr
         <translation>Caractères par seconde</translation>
     </message>
     <message>
-        <source>Check for new versions at startup</source>
-        <translation>Rechercher de nouvelles versions au démarrage</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <translation>Vérification orthographique</translation>
     </message>

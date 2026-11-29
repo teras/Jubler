@@ -542,10 +542,6 @@ Alle ondertitels met deze stijl vallen terug naar standaard waarde</translation>
         <translation>Karakters per seconde</translation>
     </message>
     <message>
-        <source>Check for new versions at startup</source>
-        <translation>Bij opstarten op nieuwe versies controleren</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <translation>Spellingcontrole</translation>
     </message>

@@ -42,7 +42,6 @@
 #include "app/AppContext.h"
 #include "app/externals/RecipeDialogs.h"
 #include "app/subdownload/PluginRegistry.h"
-#include "app/update/AutoUpdater.h"
 #include <QScrollArea>
 #include "core/externals/Recipe.h"
 #include <QDesktopServices>
@@ -295,9 +294,6 @@ public:
         tooltips_ = new QCheckBox(__("Disable timestamp tooltips"), this);
         lay->addWidget(tooltips_);
         lay->addSpacing(16);
-        updates_ = new QCheckBox(__("Check for new versions at startup"), this);
-        lay->addWidget(updates_);
-        lay->addSpacing(16);
         auto *tr = new QHBoxLayout();
         tr->addWidget(new QLabel(__("Theme variation"), this));
         theme_ = new QComboBox(this);
@@ -329,7 +325,6 @@ public:
         oldScaling_ = std::round(Options::getScaling() * 100) / 100.0f;
         if (scaling_) scaling_->setText(Prefs::floatString(oldScaling_));   // "1.0" as the Java
         tooltips_->setChecked(Options::isTimestampTooltipsDisabled());
-        updates_->setChecked(AutoUpdater::isEnabled());
         theme_->setCurrentIndex(int(Options::getThemeVariation()));
         const int idx = language_->findData(Options::getLanguage());
         language_->setCurrentIndex(idx >= 0 ? idx : 0);
@@ -348,7 +343,6 @@ public:
             Options::setTimestampTooltipsDisabled(tooltips_->isChecked());
             restart = true;
         }
-        AutoUpdater::setEnabled(updates_->isChecked());
         if (ThemeVariation(theme_->currentIndex()) != Options::getThemeVariation()) {
             Options::setThemeVariation(ThemeVariation(theme_->currentIndex()));
             restart = true;
@@ -363,7 +357,7 @@ public:
 
 private:
     QLineEdit *scaling_ = nullptr;
-    QCheckBox *tooltips_, *updates_;
+    QCheckBox *tooltips_;
     QComboBox *theme_, *language_;
     float oldScaling_ = 1;
 };

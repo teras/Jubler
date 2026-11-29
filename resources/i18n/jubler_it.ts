@@ -542,10 +542,6 @@ I sottotitoli interessati torneranno allo stile predefinito.</translation>
         <translation>Caratteri al secondo</translation>
     </message>
     <message>
-        <source>Check for new versions at startup</source>
-        <translation>Controlla nuove versioni all'avvio</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <translation>Controllo ortografico</translation>
     </message>

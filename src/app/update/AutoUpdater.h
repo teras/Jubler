@@ -15,12 +15,10 @@ class MainWindow;
 
 // Startup check of the GitHub releases; a newer release lights the "New
 // version!" toolbar button of every window. Port of `AutoUpdater`/
-// `UIUpdater`, with an opt-out preference and at most one check per day.
+// `UIUpdater`, at most one check per day.
 namespace AutoUpdater {
-bool isEnabled();                 // "autoupdate.enabled", default true
-void setEnabled(bool enabled);
-// Run the check (asynchronously) when enabled, not Flatpak, not packaged
-// and not already checked today.
+// Run the check (asynchronously) when not Flatpak, not packaged and not
+// already checked today.
 void checkAtStartup();
 const QList<ReleaseInfo> &newerReleases();
 // Give a window the callback when releases are already known.
