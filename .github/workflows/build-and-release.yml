@@ -200,6 +200,9 @@ jobs:
     needs: [prepare, windows]
     runs-on: ubuntu-latest
     environment: test
+    # The signing request waits for a person to approve it in SignPath: half
+    # an hour, not the action's ten minutes.
+    timeout-minutes: 40
     steps:
       - name: Find the installer artifact
         id: artifact
@@ -220,6 +223,7 @@ jobs:
           artifact-configuration-slug: jubler-exe-in-zip
           github-artifact-id: ${{ steps.artifact.outputs.id }}
           wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
           output-artifact-directory: signed
       - uses: actions/upload-artifact@v7
         with:
