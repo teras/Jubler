@@ -72,6 +72,18 @@
   </screenshots>
 
   <releases>
+    <release version="11.0.0" date="2026-12-01">
+      <description>
+        <p>
+          Jubler is rewritten in C++ with Qt 6 and no longer needs a Java runtime. Video preview,
+          audio waveform and key frames run on libmpv with hardware decoding and native Wayland
+          support. Subtitles can be searched and downloaded from OpenSubtitles, SubDL and
+          SubSource, text subtitles embedded in video files can be imported, and a Hunspell spell
+          checker replaces aspell. After every load a bar shows the detected encoding, frame rate
+          and format, and is the single place to change them.
+        </p>
+      </description>
+    </release>
     <release version="10.0.0" date="2026-07-01">
       <description>
         <p>
