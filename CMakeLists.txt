@@ -89,6 +89,12 @@ if(APPLE)
         MACOSX_BUNDLE ON
         MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_BINARY_DIR}/Info.plist)
 endif()
+# Linux/BSD: the FileTransfer portal (files dropped into the Flatpak).
+if(UNIX AND NOT APPLE)
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_link_libraries(jubler-qt PRIVATE Qt6::DBus)
+    target_compile_definitions(jubler-qt PRIVATE JUBLER_HAS_DBUS)
+endif()
 target_link_libraries(jubler-qt PRIVATE
     jubler-core
     Qt6::Widgets

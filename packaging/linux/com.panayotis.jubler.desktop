@@ -8,4 +8,4 @@ Icon=com.panayotis.jubler
 Terminal=false
 StartupNotify=true
 StartupWMClass=Jubler
-MimeType=application/x-subrip;text/vtt;text/x-ass;text/x-ssa;application/ttml+xml;application/ttaf+xml;text/plain;text/x-microdvd;application/x-ebu-stl;application/xml;text/x-subviewer;text/x-sbv;text/x-spruce-stl;
+MimeType=application/x-subrip;text/vtt;text/x-ass;text/x-ssa;application/ttml+xml;application/ttaf+xml;text/plain;text/x-microdvd;application/x-ebu-stl;application/xml;text/x-subviewer;text/x-sbv;text/x-spruce-stl;video/vnd.avi;video/x-msvideo;video/mpeg;video/quicktime;video/matroska;video/x-matroska;video/x-ogm+ogg;video/x-ms-wmv;video/x-flv;video/mp4;video/webm;

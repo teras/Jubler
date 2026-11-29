@@ -11,22 +11,54 @@
 #include <QFileInfo>
 #include <QMessageBox>
 
+#include "app/media/AppMediaFile.h"
 #include "core/formats/SubFormat.h"
 #include "core/i18n/I18N.h"
 #include "core/os/FileCommunicator.h"
+#include "core/options/Prefs.h"
+#include "core/os/Debug.h"
 #include "core/os/SystemDependent.h"
 #include "core/subs/Subtitles.h"
 
 namespace {
 
+// The folder of a file as the user's system names it. Under Flatpak a file
+// the user gave comes through the document portal, as
+// /run/user/<uid>/doc/<id>/<name>; the portal records the real path, and a
+// document named after such a file (its subtitles, not written yet) lies in
+// the same portal folder as the file it came from.
+QString hostFolder(const QString &path) {
+    if (!SystemDependent::isFlatpak()) {
+        const QString dir = QFileInfo(path).path();
+        return QFileInfo(dir).isDir() ? dir : QString();
+    }
+    QString host = SystemDependent::hostPath(path);
+    if (host.isNull()) {
+        const QDir dir = QFileInfo(path).dir();
+        for (const QString &f : dir.entryList(QDir::Files)) {
+            host = SystemDependent::hostPath(dir.filePath(f));
+            if (!host.isNull()) break;
+        }
+    }
+    return host.isNull() ? QString() : QFileInfo(host).path();
+}
+
 QString startDir() {
     const QString d = FileCommunicator::getDefaultDirPath();
+    // Under Flatpak the remembered folder is the user's, outside the sandbox:
+    // only the portal's dialog sees it.
+    if (SystemDependent::isFlatpak()) return d;
     const QFileInfo fi(d);
     return fi.isDir() && fi.isReadable() ? d : QDir::homePath();
 }
 
 void rememberDir(const QString &file) {
     const QFileInfo fi(file);
+    if (SystemDependent::isFlatpak()) {
+        const QString host = hostFolder(file);
+        if (!host.isEmpty()) Prefs::set(QStringLiteral("system.lastdirpath"), host + QLatin1Char('/'));
+        return;
+    }
     FileCommunicator::setDefaultDir(fi.isDir() ? fi.filePath() : fi.path());
 }
 
@@ -43,7 +75,8 @@ std::optional<SubFile> getLoadFile(QWidget *parent, AppMediaFile *) {
     }
     filters.prepend(__("All subtitle files") + QStringLiteral(" (") + all.join(QLatin1Char(' ')) + QLatin1Char(')'));
     filters.append(__("All files") + QStringLiteral(" (*)"));
-    QFileDialog dlg(parent, __("Load Subtitles"), startDir());
+    QFileDialog dlg(parent, __("Load Subtitles"));
+    dlg.setDirectory(startDir());   // apart, as in getSaveFile
     dlg.setAcceptMode(QFileDialog::AcceptOpen);
     dlg.setFileMode(QFileDialog::ExistingFile);
     dlg.setNameFilters(filters);
@@ -54,16 +87,37 @@ std::optional<SubFile> getLoadFile(QWidget *parent, AppMediaFile *) {
     return SubFile(file, SubFile::EXTENSION_GIVEN);
 }
 
-std::optional<SubFile> getSaveFile(QWidget *parent, Subtitles *subs, AppMediaFile *) {
+std::optional<SubFile> getSaveFile(QWidget *parent, Subtitles *subs, AppMediaFile *media) {
     if (!subs) return std::nullopt;
     const SubFile &current = subs->getSubFile();
     const SubFormatPtr fmt = current.getFormat();
     const QString ext = fmt ? fmt->getExtension() : QStringLiteral("srt");
     const QString filter = (fmt ? fmt->getName() : __("Subtitles")) + QStringLiteral(" (*.") + ext + QLatin1Char(')');
-    // The last dialog directory with the document's name (Java behaviour).
-    QString suggested = startDir() + QLatin1Char('/') + QFileInfo(current.getStrippedFile()).fileName() + QLatin1Char('.') + ext;
+    // Where the document belongs: its own folder and name (a file it was read
+    // from or saved to, or the video it was made from); a new document takes
+    // the folder and name of the video it was given, if any; only with neither
+    // the last dialog folder (the Java's choice for every document).
+    QString folder;
+    QString name = QFileInfo(current.getStrippedFile()).fileName();
+    if (current.hasLocation()) folder = hostFolder(current.getSaveFile());
+    const VideoFile *video = media ? media->getVideoFile() : nullptr;
+    if (folder.isEmpty() && !current.hasLocation() && video && video->exists()) {
+        folder = hostFolder(video->getPath());
+        if (!folder.isEmpty()) name = QFileInfo(video->getPath()).completeBaseName();
+    }
+    Debug::debug(QStringLiteral("Save dialog: document %1 (located %2), video %3, folder %4")
+                     .arg(current.getSaveFile(), current.hasLocation() ? QStringLiteral("yes") : QStringLiteral("no"),
+                          video ? video->getPath() : QString(), folder.isEmpty() ? QStringLiteral("(last)") : folder));
+    if (folder.isEmpty()) folder = startDir();
+    if (folder.endsWith(QLatin1Char('/'))) folder.chop(1);
+    QString suggested = folder + QLatin1Char('/') + name + QLatin1Char('.') + ext;
     while (true) {
-        QFileDialog dlg(parent, __("Save Subtitles"), suggested, filter);
+        // Folder and name are given apart: from a single path Qt keeps the folder
+        // only if this process sees it, and under Flatpak the user's folders are
+        // outside the sandbox (only the portal's dialog sees them).
+        QFileDialog dlg(parent, __("Save Subtitles"), QString(), filter);
+        dlg.setDirectory(QFileInfo(suggested).path());
+        dlg.selectFile(QFileInfo(suggested).fileName());
         dlg.setAcceptMode(QFileDialog::AcceptSave);
         dlg.setFileMode(QFileDialog::AnyFile);
         dlg.setLabelText(QFileDialog::Accept, __("Save Subtitles"));

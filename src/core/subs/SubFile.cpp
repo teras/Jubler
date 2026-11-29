@@ -132,15 +132,19 @@ void SubFile::setFile(const QString &f) {
     }
     savefile_ = f;
     savefileNoext_ = FileCommunicator::stripFileFromSubExtension(savefile_);
+    located_ = true;
 }
 
 void SubFile::setStrippedFile(const QString &f) {
     savefileNoext_ = f.isNull() ? FileCommunicator::getDefaultDirPath() + __("Untitled") : f;
+    located_ = !f.isNull();
     savefile_ = savefileNoext_ + QLatin1Char('.') + (format_ ? format_->getExtension() : QStringLiteral("ass"));
 }
 
 void SubFile::appendToFilename(const QString &append) {
+    const bool located = located_;
     setStrippedFile(savefileNoext_ + append);
+    located_ = located;
 }
 
 void SubFile::updateFileByType() {

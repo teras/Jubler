@@ -87,7 +87,9 @@ void openFiles(const QStringList &paths) {
     for (const QString &p : paths) {
         const QFileInfo fi(p);
         if (!fi.exists() || !fi.isFile() || !fi.isReadable()) continue;
-        first->loadFile(SubFile(fi.absoluteFilePath(), SubFile::EXTENSION_GIVEN), false);
+        // A video (command line, "Open with", the Finder) starts a document for it, as File > New > From video file.
+        if (AppMediaFile::isVideoFile(p)) first->newFromVideo(fi.absoluteFilePath());
+        else first->loadFile(SubFile(fi.absoluteFilePath(), SubFile::EXTENSION_GIVEN), false);
     }
 }
 
