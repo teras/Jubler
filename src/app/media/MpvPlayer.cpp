@@ -26,10 +26,52 @@
 #include "core/options/Options.h"
 #include "core/os/Debug.h"
 
+#if QT_CONFIG(xcb)
+#include <QGuiApplication>
+#include <dlfcn.h>
+#endif
+
 namespace {
 void *getProcAddress(void *, const char *name) {
     QOpenGLContext *gl = QOpenGLContext::currentContext();
     return gl ? reinterpret_cast<void *>(gl->getProcAddress(name)) : nullptr;
+}
+
+// On X11 Qt ends the process (qFatal "Could not initialize GLX") when GLX
+// offers no frame buffer configuration, as on a system with the GLVND
+// libraries but no GLX driver: the OpenGL probe below would never return. So
+// on X11 GLX itself is asked first, with the same libraries Qt would load.
+bool glxUsable() {
+#if QT_CONFIG(xcb)
+    auto *x11 = qGuiApp ? qGuiApp->nativeInterface<QNativeInterface::QX11Application>() : nullptr;
+    Display *display = x11 ? x11->display() : nullptr;
+    if (!display) return true;   // not X11: Qt's probe fails without ending the process
+    const QByteArray integration = qgetenv("QT_XCB_GL_INTEGRATION");
+    if (!integration.isEmpty() && integration != "xcb_glx") return true;   // EGL, or none: no GLX involved
+    void *gl = dlopen("libGL.so.1", RTLD_LAZY | RTLD_LOCAL);
+    if (!gl) gl = dlopen("libGLX.so.0", RTLD_LAZY | RTLD_LOCAL);
+    if (!gl) return false;
+    // Left loaded: Qt loads the same library next, and GLVND does not unload cleanly.
+    using QueryExtension = int (*)(Display *, int *, int *);
+    using ChooseFBConfig = void **(*)(Display *, int, const int *, int *);
+    using DefaultScreen = int (*)(Display *);
+    using Free = int (*)(void *);
+    const auto query = reinterpret_cast<QueryExtension>(dlsym(gl, "glXQueryExtension"));
+    const auto choose = reinterpret_cast<ChooseFBConfig>(dlsym(gl, "glXChooseFBConfig"));
+    const auto screen = reinterpret_cast<DefaultScreen>(dlsym(RTLD_DEFAULT, "XDefaultScreen"));
+    const auto xfree = reinterpret_cast<Free>(dlsym(RTLD_DEFAULT, "XFree"));
+    int errorBase = 0;
+    int eventBase = 0;
+    if (!query || !choose || !query(display, &errorBase, &eventBase)) return false;
+    // GLX_RENDER_TYPE = GLX_RGBA_BIT, GLX_DRAWABLE_TYPE = GLX_WINDOW_BIT, None
+    const int attributes[]{0x8011, 0x1, 0x8010, 0x1, 0};
+    int count = 0;
+    void **configs = choose(display, screen ? screen(display) : 0, attributes, &count);
+    if (configs && xfree) xfree(configs);
+    return configs && count > 0;
+#else
+    return true;
+#endif
 }
 }  // namespace
 
@@ -51,6 +93,10 @@ private:
 
 bool MpvPlayer::openGLAvailable() {
     static const bool available = []() {
+        if (!glxUsable()) {
+            Debug::debug(QStringLiteral("OpenGL: GLX has no usable configuration"));
+            return false;
+        }
         QOpenGLContext gl;
         QOffscreenSurface surface;
         if (gl.create()) {
@@ -212,6 +258,13 @@ void MpvPlayer::paintEvent(QPaintEvent *) {
     if (mpv_render_context_render(renderCtx_, params) < 0) {
         p.fillRect(rect(), Qt::black);
         return;
+    }
+    // mpv leaves the fourth byte undefined (often 0), Format_RGBX8888 requires 255,
+    // and a compositor takes it for the window's alpha: the video would be clear.
+    const quint32 opaque = QSysInfo::ByteOrder == QSysInfo::LittleEndian ? 0xFF000000u : 0x000000FFu;
+    for (int y = 0; y < size.height(); ++y) {
+        quint32 *line = reinterpret_cast<quint32 *>(frame_.scanLine(y));
+        for (int x = 0; x < size.width(); ++x) line[x] |= opaque;
     }
     frame_.setDevicePixelRatio(dpr);
     p.drawImage(0, 0, frame_);
