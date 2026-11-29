@@ -6,6 +6,7 @@
 
 // The recent-file records of media (packed SubFile) and the cache of data
 // derived from a media file (waveform peaks, embedded subtitles).
+#include "core/media/AudioStreams.h"
 #include "TestSupport.h"
 
 #include <QDateTime>
@@ -161,6 +162,55 @@ static void testMediaCachePrune() {
     QDir(dir).removeRecursively();
 }
 
+static AudioStreamInfo stream(int index, int id, const QString &lang, const QString &title = QString(), bool def = false) {
+    AudioStreamInfo s;
+    s.index = index;
+    s.id = id;
+    s.language = lang;
+    s.title = title;
+    s.isDefault = def;
+    return s;
+}
+
+static void testAudioStreamPreselect() {
+    const QList<AudioStreamInfo> streams{stream(0, 1, QStringLiteral("eng"), QStringLiteral("Atmos"), true),
+                                         stream(1, 2, QStringLiteral("gre")),
+                                         stream(2, 3, QStringLiteral("eng"), QStringLiteral("Commentary"))};
+    CHECK_EQ(AudioStreamChoice::preselect(streams, QStringLiteral("gre"), QString()), 2, "the last language");
+    CHECK_EQ(AudioStreamChoice::preselect(streams, QStringLiteral("GRE"), QString()), 2, "language case does not matter");
+    CHECK_EQ(AudioStreamChoice::preselect(streams, QStringLiteral("eng"), QStringLiteral("Commentary")), 3, "the last title among the language");
+    CHECK_EQ(AudioStreamChoice::preselect(streams, QStringLiteral("eng"), QStringLiteral("Stereo")), 1, "the first of the language without the title");
+    CHECK_EQ(AudioStreamChoice::preselect(streams, QStringLiteral("fre"), QString()), 1, "the default without the language");
+    const QList<AudioStreamInfo> noDefault{stream(0, 4, QStringLiteral("ita")), stream(1, 5, QStringLiteral("spa"))};
+    CHECK_EQ(AudioStreamChoice::preselect(noDefault, QString(), QString()), 4, "the first without language or default");
+    CHECK_EQ(AudioStreamChoice::preselect(QList<AudioStreamInfo>(), QStringLiteral("eng"), QString()), -1, "no streams");
+    CHECK_EQ(stream(1, 2, QStringLiteral("gre"), QStringLiteral("Dub")).label(), QStringLiteral("#2 — gre — Dub"), "label");
+}
+
+static void testAudioStreamMemory() {
+    QTemporaryDir tmp;
+    AudioStreamChoice::setStoreFile(tmp.filePath(QStringLiteral("audiostreams.json")));
+    const QString media = tmp.filePath(QStringLiteral("movie.mkv"));
+    QFile f(media);
+    CHECK(f.open(QIODevice::WriteOnly), "media file");
+    f.write(QByteArray(100, 'x'));
+    f.close();
+    const QList<AudioStreamInfo> streams{stream(0, 1, QStringLiteral("eng"), QString(), true), stream(1, 2, QStringLiteral("gre"))};
+    CHECK(!AudioStreamChoice::recall(media, streams).has_value(), "nothing chosen yet");
+    AudioStreamChoice::remember(media, streams.at(1));
+    CHECK_EQ(AudioStreamChoice::recall(media, streams).value_or(-1), 2, "the same file: its choice");
+    CHECK_EQ(AudioStreamChoice::preselect(streams), 2, "the language of the last choice");
+    const QList<AudioStreamInfo> other{stream(0, 1, QStringLiteral("eng"))};
+    CHECK(!AudioStreamChoice::recall(media, other).has_value(), "a choice that is no longer in the file");
+    // The same name, another file: asked again.
+    CHECK(f.open(QIODevice::WriteOnly), "media file rewritten");
+    f.write(QByteArray(200, 'y'));
+    f.close();
+    CHECK(!AudioStreamChoice::recall(media, streams).has_value(), "a changed file is a new one");
+    CHECK_EQ(AudioStreamChoice::preselect(streams), 2, "but the language is still preselected");
+    AudioStreamChoice::setStoreFile(QString());
+}
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     testInitPrefs();
@@ -169,5 +219,7 @@ int main(int argc, char **argv) {
     testPackEmbedded();
     testMediaCache();
     testMediaCachePrune();
+    testAudioStreamPreselect();
+    testAudioStreamMemory();
     return testFinish("test_media");
 }

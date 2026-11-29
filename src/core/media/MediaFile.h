@@ -49,10 +49,21 @@ public:
     AudioFile(const QString &path, const VideoFile &video) : path_(path), sameAsVideo_(path == video.getPath()) {}
     QString getPath() const { return path_; }
     bool isSameAsVideo() const { return sameAsVideo_; }
+    // The audio stream used (its index in the container), -1 for the file's
+    // only one or none. Resolved once the file's streams were looked at (and,
+    // with several, the user chose).
+    int getStream() const { return stream_; }
+    bool isStreamResolved() const { return streamResolved_; }
+    void setStream(int stream) {
+        stream_ = stream;
+        streamResolved_ = true;
+    }
 
 private:
     QString path_;
     bool sameAsVideo_ = false;
+    int stream_ = -1;
+    bool streamResolved_ = false;
 };
 
 class MediaFile {

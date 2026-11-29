@@ -35,7 +35,11 @@ public:
     static bool openGLAvailable();
 
     // Load a media file; playback starts paused at `startMs`.
-    void loadMedia(const QString &path, qint64 startMs);
+    // `audioFile`: a separate audio file played instead of the video's own
+    // sound (empty: none); `audioTrack`: mpv's audio track ("auto" or the number).
+    void loadMedia(const QString &path, qint64 startMs, const QString &audioFile = QString(), const QString &audioTrack = QStringLiteral("auto"));
+    // Another audio track of the file that is open (no reload).
+    void setAudioTrack(const QString &audioTrack);
     bool hasMedia() const { return !path_.isEmpty(); }
     QString mediaPath() const { return path_; }
     // `path` is open, being opened or waiting for the render context — not a
@@ -125,6 +129,7 @@ private:
     QOpenGLWidget *glView_ = nullptr;   // the picture with OpenGL; without it this widget paints `frame_`
     QImage frame_;
     QString path_, subPath_;
+    QString audioFile_, audioTrack_ = QStringLiteral("auto");
     bool playing_ = false;
     // The pause flag we last set: our intention only. mpv's reports of the flag
     // drive `playing_`, never this — a report of an older setting arriving

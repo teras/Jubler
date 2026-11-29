@@ -103,6 +103,8 @@ private:
     QTimer *refreshTimer_;
     AppMediaFile *mfile_ = nullptr;
     std::optional<QString> lastMediaKey_;
+    QString lastAudioTrack_, lastPeaksKey_;   // of the media in lastMediaKey_
+    void updateAudioStreams();
     QString subFilePath_;
     QByteArray lastExported_;
     bool enabled_ = false;

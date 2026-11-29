@@ -56,6 +56,7 @@
 #include "app/media/EmbeddedSubtitles.h"
 #include "app/media/MediaProbe.h"
 #include "app/media/AppMediaFile.h"
+#include "app/media/AudioStreamChooser.h"
 #include "app/media/SubPreview.h"
 #include "app/options/PreferencesDialog.h"
 #include "app/tools/ToolRunner.h"
@@ -856,6 +857,7 @@ void MainWindow::updateToolsAvailability() {
 }
 
 void MainWindow::mediaChanged() {
+    resolveAudioStream();
     updateToolsAvailability();
     // The encoding bar's "FPS from video" and the preview hold the media
     // pointer: re-point them at the current object.
@@ -863,6 +865,18 @@ void MainWindow::mediaChanged() {
         encodingBar_->showFor(subs_->getSubFile().getEncoding(), mfile_.get(), subs_.get());
     if (preview_->isPreviewEnabled())
         preview_->updateMediaFile(mfile_.get());
+}
+
+// Which audio stream of the media is used: asked when its audio source has
+// several and none is chosen for it yet. A later change (the media selector,
+// the preview) reaches the preview through the listener.
+void MainWindow::resolveAudioStream() {
+    if (!mfile_) return;
+    const QPointer<MainWindow> self(this);
+    mfile_->setAudioStreamListener([self]() {
+        if (self && self->preview_->isPreviewEnabled()) self->preview_->updateMediaFile(self->mfile_.get());
+    });
+    AudioStreamChooser::resolve(mfile_.get(), this);
 }
 
 void MainWindow::rebuildExternalsMenu() {
@@ -1586,6 +1600,8 @@ void MainWindow::enablePreview(bool status) {
     if (!self) return;
     visualsUpdate(status);
     if (status) {
+        resolveAudioStream();
+        if (!self) return;
         preview_->updateMediaFile(mfile_.get());   // starts the analysis of its audio
         preview_->setPreviewEnabled(true);
         mfile_->setSelectorEnabled(false);

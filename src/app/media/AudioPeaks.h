@@ -54,14 +54,17 @@ public:
 class AudioPeaks : public QObject {
     Q_OBJECT
 public:
-    // The instance of `path` as it is now on disk (MediaCache::identity),
-    // shared while anyone holds it: a file changed under the same name is
-    // another instance, analysed again.
-    static std::shared_ptr<AudioPeaks> forFile(const QString &path);
+    // The instance of audio stream `stream` (container index, -1: the file's
+    // only one) of `path` as it is now on disk, shared while anyone holds it: a
+    // file changed under the same name, or another stream, is another
+    // instance, analysed again.
+    static std::shared_ptr<AudioPeaks> forFile(const QString &path, int stream);
+    // The identity forFile gives these peaks: the file's version and the stream.
+    static QString identityOf(const QString &path, int stream);
     ~AudioPeaks() override;
 
     QString path() const { return path_; }
-    // The version of the file these peaks are of.
+    // The version of the file, and the stream, these peaks are of.
     QString identity() const { return identity_; }
     // Starts the analysis unless it is done or running; true when ready.
     bool start();
@@ -80,7 +83,7 @@ signals:
     void finished(bool success);
 
 private:
-    AudioPeaks(const QString &path, const QString &identity);
+    AudioPeaks(const QString &path, int stream, const QString &identity);
     // The deleter of the shared instances: never waits for a worker stuck in
     // I/O (a stale network mount) on the GUI thread — a running worker is
     // cancelled and deletes the object itself when it ends.
@@ -93,6 +96,7 @@ private:
 
     static constexpr int COARSE = 64;   // fine bins per coarse bin
     QString path_, identity_;
+    int stream_ = -1;
     QString cacheFile_;   // named after the version analysed, not the one on disk later
     std::atomic<bool> running_{false}, ready_{false}, cancel_{false};
     std::mutex lifeMutex_;   // running_ ↔ orphaned_ hand-over

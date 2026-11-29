@@ -79,21 +79,28 @@ const QString CACHE_KIND = QStringLiteral("peaks");
 const QString CACHE_SUFFIX = QStringLiteral(".jacache");
 
 QString cacheDir() { return MediaCache::dir(CACHE_KIND); }
-QString cacheFile(const QString &media) { return MediaCache::file(CACHE_KIND, media, QString(), CACHE_VERSION, CACHE_SUFFIX); }
+// The file's only audio stream keeps the name of the caches written before a stream could be chosen.
+QString cacheFile(const QString &media, int stream) {
+    return MediaCache::file(CACHE_KIND, media, stream < 0 ? QString() : QStringLiteral("a") + QString::number(stream), CACHE_VERSION, CACHE_SUFFIX);
+}
 
 }  // namespace
 
-std::shared_ptr<AudioPeaks> AudioPeaks::forFile(const QString &path) {
+QString AudioPeaks::identityOf(const QString &path, int stream) {
+    return MediaCache::identity(path) + QLatin1Char('#') + QString::number(stream);
+}
+
+std::shared_ptr<AudioPeaks> AudioPeaks::forFile(const QString &path, int stream) {
     static QHash<QString, std::weak_ptr<AudioPeaks>> registry;   // GUI thread only
-    const QString id = MediaCache::identity(path);
+    const QString id = identityOf(path, stream);
     if (auto existing = registry.value(id).lock()) return existing;
-    std::shared_ptr<AudioPeaks> p(new AudioPeaks(path, id), &AudioPeaks::release);
+    std::shared_ptr<AudioPeaks> p(new AudioPeaks(path, stream, id), &AudioPeaks::release);
     registry.insert(id, p);
     return p;
 }
 
-AudioPeaks::AudioPeaks(const QString &path, const QString &identity)
-    : path_(path), identity_(identity), cacheFile_(cacheFile(path)) {}
+AudioPeaks::AudioPeaks(const QString &path, int stream, const QString &identity)
+    : path_(path), identity_(identity), stream_(stream), cacheFile_(cacheFile(path, stream)) {}
 
 AudioPeaks::~AudioPeaks() {
     cancel_ = true;
@@ -179,7 +186,7 @@ bool AudioPeaks::analyse() {
     QString err;
     bool ok = false;
     try {
-        ok = AudioDecoder::decode(path_, 0, 0, cancel_, cb, &err);
+        ok = AudioDecoder::decode(path_, stream_, 0, 0, cancel_, cb, &err);
     } catch (const std::bad_alloc &) {   // never let the worker take the application down
         err = QStringLiteral("Out of memory");
     }

@@ -91,6 +91,23 @@ MediaInfo probe(const QString &path, int timeoutMs) {
         s.extractable = desc && (desc->props & AV_CODEC_PROP_TEXT_SUB);
         info.subtitleStreams.append(s);
     }
+    int audioIndex = 0;
+    for (unsigned i = 0; i < ctx->nb_streams; ++i) {
+        const AVStream *st = ctx->streams[i];
+        if (st->codecpar->codec_type != AVMEDIA_TYPE_AUDIO) continue;
+        AudioStreamInfo a;
+        a.index = audioIndex++;
+        a.id = st->index;
+        a.language = metadata(st->metadata, "language");
+        if (a.language == QLatin1String("und")) a.language.clear();
+        a.title = metadata(st->metadata, "title");
+        a.codecDescription = QString::fromUtf8(avcodec_get_name(st->codecpar->codec_id)).toUpper();
+        char layout[64] = {};
+        if (st->codecpar->ch_layout.nb_channels > 0 && av_channel_layout_describe(&st->codecpar->ch_layout, layout, sizeof(layout)) > 0)
+            a.channels = QString::fromUtf8(layout);
+        a.isDefault = st->disposition & AV_DISPOSITION_DEFAULT;
+        info.audioStreams.append(a);
+    }
     return info;
 }
 
@@ -165,6 +182,10 @@ void await(VideoFile *video, int timeoutMs, QWidget *parent) {
 
 QList<SubtitleStreamInfo> subtitleStreams(const QString &path) {
     return probe(path, 15000).subtitleStreams;
+}
+
+QList<AudioStreamInfo> audioStreams(const QString &path) {
+    return probe(path, 15000).audioStreams;
 }
 
 }  // namespace MediaProbe
