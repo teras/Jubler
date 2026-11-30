@@ -126,7 +126,7 @@ public:
     // Preview closed: an unfinished analysis stops, finished peaks are kept.
     void stopPeaks();
     void cancelPeaks();
-    std::unique_ptr<AudioPreviewData> getAudioPreview(double from, double to) const;
+    std::unique_ptr<AudioPreviewData> getAudioPreview(const WaveGrid &grid) const;
     // Video key frames (seconds) within [from,to], known once the audio source was analysed.
     QVector<double> keyframes(double from, double to) const;
 

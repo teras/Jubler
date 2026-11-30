@@ -25,29 +25,35 @@
 AudioPreviewData AudioPreviewData::demo() {
     AudioPreviewData d;
     d.channels = 1;
-    d.data = QVector<float>(LENGTH * 2, 0.5f);
+    d.length = 1;
+    d.data = QVector<float>(2, 0.5f);
     return d;
 }
 
-void AudioPreviewData::normalize() {
-    for (int ch = 0; ch < channels; ++ch) {
-        float max = 0, min = 1;
-        for (int b = 0; b < LENGTH; ++b) {
-            max = std::max(max, maxOf(ch, b));
-            min = std::min(min, minOf(ch, b));
-        }
-        min = 0.5f - min;
-        max = max - 0.5f;
-        float factor = 0.5f / std::max(min, max);
-        if (!std::isfinite(factor) || factor > 254.5f) factor = 0;   // flat window: keep it flat
-        const float adder = (1 - factor) * 0.5f;
-        for (int b = 0; b < LENGTH; ++b) {
-            float &mx = data[(b * channels + ch) * 2];
-            float &mn = data[(b * channels + ch) * 2 + 1];
-            mx = factor * mx + adder;
-            mn = factor * mn + adder;
-        }
+float AudioPreviewData::maximizeFactor(int channel) const {
+    float max = 0, min = 1;
+    for (int b = 0; b < length; ++b) {
+        max = std::max(max, maxOf(channel, b));
+        min = std::min(min, minOf(channel, b));
     }
+    const float factor = 0.5f / std::max(0.5f - min, max - 0.5f);
+    return !std::isfinite(factor) || factor > 254.5f ? 0 : factor;
+}
+
+// ---- WaveGrid -------------------------------------------------------------------------------
+
+bool WaveGrid::update(double start, double end, int columns) {
+    const WaveGrid old = *this;
+    count = columns;
+    const double wanted = columns > 0 ? (end - start) / columns : 0;
+    if (!(wanted > 0)) {
+        step = 0;
+        return old.step != 0;
+    }
+    // Far below the finest zoom, far above the rounding of hours in seconds.
+    if (std::abs(wanted - step) > step * 1e-8) step = wanted;
+    first = std::llround(start / step);
+    return step != old.step || count != old.count;
 }
 
 // ---- AudioPeaks -----------------------------------------------------------------------------
@@ -233,32 +239,39 @@ QVector<double> AudioPeaks::keyframes(double from, double to) const {
     return QVector<double>(a, b);
 }
 
-std::unique_ptr<AudioPreviewData> AudioPeaks::getAudioPreview(double from, double to) const {
+std::unique_ptr<AudioPreviewData> AudioPeaks::getAudioPreview(const WaveGrid &grid) const {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (bins_ <= 0 || channels_ <= 0 || to <= from) return nullptr;
+    if (bins_ <= 0 || channels_ <= 0 || grid.count <= 0 || !(grid.step > 0)) return nullptr;
     const int ch = channels_;
-    const double binsPerSecond = double(rate_) / binFrames_;
+    const double binsPerColumn = grid.step * rate_ / binFrames_;
     auto out = std::make_unique<AudioPreviewData>();
     out->channels = ch;
-    out->data = QVector<float>(AudioPreviewData::LENGTH * ch * 2, 0.5f);
-    const double span = to - from;
-    for (int b = 0; b < AudioPreviewData::LENGTH; ++b) {
-        qint64 f0 = qint64(std::floor((from + span * b / AudioPreviewData::LENGTH) * binsPerSecond));
-        qint64 f1 = qint64(std::floor((from + span * (b + 1) / AudioPreviewData::LENGTH) * binsPerSecond));
+    out->length = grid.count;
+    out->data = QVector<float>(grid.count * ch * 2, 0.5f);
+    for (int b = 0; b < grid.count; ++b) {
+        qint64 f0 = qint64(std::floor(double(grid.first + b) * binsPerColumn));
+        qint64 f1 = qint64(std::floor(double(grid.first + b + 1) * binsPerColumn));
         f1 = std::max(f1, f0 + 1);
         f0 = std::max<qint64>(f0, 0);
         f1 = std::min(f1, bins_);
         if (f0 >= f1) continue;   // outside the media: silence
-        // Wide buckets read the coarse level (bucket edges rounded to it).
-        const bool coarse = f1 - f0 >= 4 * COARSE;
-        const std::vector<qint16> &v = coarse ? coarse_ : fine_;
-        const qint64 i0 = coarse ? f0 / COARSE : f0;
-        const qint64 i1 = coarse ? (f1 + COARSE - 1) / COARSE : f1;
+        // The coarse bins that are whole inside the column, the fine ones
+        // around them: exactly the peaks of the column, read faster.
+        const qint64 c0 = (f0 + COARSE - 1) / COARSE, c1 = f1 / COARSE;
         for (int c = 0; c < ch; ++c) {
             int mx = EMPTY_MAX, mn = EMPTY_MIN;
-            for (qint64 i = i0; i < i1; ++i) {
-                mx = std::max<int>(mx, v[size_t(i) * ch * 2 + c * 2]);
-                mn = std::min<int>(mn, v[size_t(i) * ch * 2 + c * 2 + 1]);
+            auto read = [&](const std::vector<qint16> &v, qint64 i0, qint64 i1) {
+                for (qint64 i = i0; i < i1; ++i) {
+                    mx = std::max<int>(mx, v[size_t(i) * ch * 2 + c * 2]);
+                    mn = std::min<int>(mn, v[size_t(i) * ch * 2 + c * 2 + 1]);
+                }
+            };
+            if (c0 < c1) {
+                read(fine_, f0, c0 * COARSE);
+                read(coarse_, c0, c1);
+                read(fine_, c1 * COARSE, f1);
+            } else {
+                read(fine_, f0, f1);
             }
             if (mn > mx) continue;   // no samples: silence
             out->data[(b * ch + c) * 2] = float(mx + 32768) / 65535.0f;

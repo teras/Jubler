@@ -441,8 +441,8 @@ void AppMediaFile::cancelPeaks() {
     peaks_->cancel();
 }
 
-std::unique_ptr<AudioPreviewData> AppMediaFile::getAudioPreview(double from, double to) const {
-    return peaks_ ? peaks_->getAudioPreview(from, to) : nullptr;
+std::unique_ptr<AudioPreviewData> AppMediaFile::getAudioPreview(const WaveGrid &grid) const {
+    return peaks_ ? peaks_->getAudioPreview(grid) : nullptr;
 }
 
 QVector<double> AppMediaFile::keyframes(double from, double to) const {

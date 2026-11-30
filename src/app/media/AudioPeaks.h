@@ -15,21 +15,34 @@
 #include <thread>
 #include <vector>
 
-// The waveform window data: per channel 1000 buckets, each with the maximum
-// and minimum sample mapped to 0..1 (0.5 = silence). Port of
+// The columns of the waveform, one per device pixel, on a grid fixed in the
+// media's time: column k is always [k·step, (k+1)·step) seconds, so scrolling
+// moves the columns and changes none of them (a grid starting at the edge of
+// the window regroups the samples on every move, and the picture flickers).
+struct WaveGrid {
+    double step = 0;     // seconds per column
+    qint64 first = 0;    // the column at the left edge, the nearest one
+    int count = 0;
+    // For the window [start, end] drawn in `columns` pixels. The step changes
+    // with the zoom and the width only: a window merely moved has the same
+    // duration but for the rounding of its edges. True when it changed.
+    bool update(double start, double end, int columns);
+};
+
+// The waveform window data: per channel `length` columns, each with the
+// maximum and minimum sample mapped to 0..1 (0.5 = silence). Port of
 // `AudioPreviewData`.
 struct AudioPreviewData {
-    static constexpr int LENGTH = 1000;
-    int channels = 0;
+    int channels = 0, length = 0;
     // bucket-major: data[(bucket * channels + channel) * 2 + {0: max, 1: min}]
     QVector<float> data;
 
     static AudioPreviewData demo();   // one silent channel
     float maxOf(int channel, int bucket) const { return data[(bucket * channels + channel) * 2]; }
     float minOf(int channel, int bucket) const { return data[(bucket * channels + channel) * 2 + 1]; }
-    // "Maximize waveform": scale every channel around 0.5 so its loudest
-    // peak touches 0 or 1; a flat window stays flat.
-    void normalize();
+    // "Maximize waveform": the scale around 0.5 with which the loudest peak of
+    // the channel touches 0 or 1; 0 for a flat window, which stays flat.
+    float maximizeFactor(int channel) const;
 };
 
 // Progress callbacks of the waveform analysis (the waveform panel), port of
@@ -78,9 +91,9 @@ public:
     // Decoding the audio (not only reading the cache).
     bool isAnalysing() const { return analysing_; }
     void cancel() { cancel_ = true; }
-    // Peaks of [from,to] seconds (the part decoded so far while running), or
+    // Peaks of the grid's columns (the part decoded so far while running), or
     // null before the first samples.
-    std::unique_ptr<AudioPreviewData> getAudioPreview(double from, double to) const;
+    std::unique_ptr<AudioPreviewData> getAudioPreview(const WaveGrid &grid) const;
     // The video key frames (seconds) within [from,to], sorted.
     QVector<double> keyframes(double from, double to) const;
 
