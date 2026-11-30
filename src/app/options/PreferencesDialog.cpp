@@ -260,25 +260,6 @@ private:
     std::shared_ptr<jubler::PreferencesPage> page_;
 };
 
-// ---- Preview page ---------------------------------------------------------------------------------
-
-class PreviewPage : public OptionsPage {
-public:
-    explicit PreviewPage(QWidget *parent = nullptr) : OptionsPage(parent) {
-        auto *lay = new QFormLayout(this);
-        hardware_ = new QCheckBox(__("Use hardware acceleration for the video preview"), this);
-        lay->addRow(hardware_);
-    }
-    QString pageName() const override { return __("Preview"); }
-    QString iconName() const override { return QStringLiteral("waveform"); }
-    QString pageTooltip() const override { return __("Configure audio/video preview parameters"); }
-    void loadPreferences() override { hardware_->setChecked(Options::isVideoPreviewHardware()); }
-    void savePreferences() override { Options::setVideoPreviewHardware(hardware_->isChecked()); }
-
-private:
-    QCheckBox *hardware_;
-};
-
 // ---- UI options page ------------------------------------------------------------------------------
 
 class UiOptionsPage : public OptionsPage {
@@ -297,6 +278,9 @@ public:
         lay->addSpacing(16);
         updates_ = new QCheckBox(__("Check for new versions at startup"), this);
         lay->addWidget(updates_);
+        lay->addSpacing(16);
+        hardware_ = new QCheckBox(__("Use hardware acceleration for the video preview"), this);
+        lay->addWidget(hardware_);
         lay->addSpacing(16);
         auto *tr = new QHBoxLayout();
         tr->addWidget(new QLabel(__("Theme variation"), this));
@@ -330,6 +314,7 @@ public:
         if (scaling_) scaling_->setText(Prefs::floatString(oldScaling_));   // "1.0" as the Java
         tooltips_->setChecked(Options::isTimestampTooltipsDisabled());
         updates_->setChecked(AutoUpdater::isEnabled());
+        hardware_->setChecked(Options::isVideoPreviewHardware());
         theme_->setCurrentIndex(int(Options::getThemeVariation()));
         const int idx = language_->findData(Options::getLanguage());
         language_->setCurrentIndex(idx >= 0 ? idx : 0);
@@ -349,6 +334,10 @@ public:
             restart = true;
         }
         AutoUpdater::setEnabled(updates_->isChecked());
+        if (hardware_->isChecked() != Options::isVideoPreviewHardware()) {
+            Options::setVideoPreviewHardware(hardware_->isChecked());
+            restart = true;
+        }
         if (ThemeVariation(theme_->currentIndex()) != Options::getThemeVariation()) {
             Options::setThemeVariation(ThemeVariation(theme_->currentIndex()));
             restart = true;
@@ -363,7 +352,7 @@ public:
 
 private:
     QLineEdit *scaling_ = nullptr;
-    QCheckBox *tooltips_, *updates_;
+    QCheckBox *tooltips_, *updates_, *hardware_;
     QComboBox *theme_, *language_;
     float oldScaling_ = 1;
 };
@@ -636,7 +625,6 @@ public:
         group_ = new QButtonGroup(this);
         addPage(shortcuts_ = new ShortcutsPage(bar));
         if (!SystemDependent::isFlatpak()) addPage(new ExternalsPage());
-        addPage(new PreviewPage());
         addPage(new PluginsPage());
         addPage(new UiOptionsPage());
         for (const auto &p : PluginHost::preferencesPages()) addPage(new PluginPage(p));

@@ -122,8 +122,13 @@ MpvPlayer::MpvPlayer(QWidget *parent) : QWidget(parent) {
     }
     mpv_set_option_string(mpv_, "vo", "libmpv");
     mpv_set_option_string(mpv_, "hr-seek", "yes");
-    // Hardware decoding is opt-in (preference "videopreview.hardware").
-    mpv_set_option_string(mpv_, "hwdec", Options::isVideoPreviewHardware() ? "auto-safe" : "no");
+    // Hardware decoding is opt-in (preference "videopreview.hardware"). Without
+    // it the interops stay out too: libmpv would load them all, whatever hwdec
+    // says, and they probe VA-API and CUDA. They load with the render context,
+    // so neither is changed later.
+    const bool hardware = Options::isVideoPreviewHardware();
+    mpv_set_option_string(mpv_, "hwdec", hardware ? "auto-safe" : "no");
+    mpv_set_option_string(mpv_, "gpu-hwdec-interop", hardware ? "auto" : "no");
     mpv_set_option_string(mpv_, "keep-open", "yes");
     mpv_set_option_string(mpv_, "idle", "yes");
     mpv_set_option_string(mpv_, "pause", "yes");
@@ -483,8 +488,6 @@ void MpvPlayer::loadMedia(const QString &path, qint64 startMs, const QString &au
     // has not applied yet is a pause already.
     pauseRequested_ = pauseRequested_ || wasAtEof || path.isEmpty();
     setOption("pause", pauseRequested_ ? QStringLiteral("yes") : QStringLiteral("no"));
-    // The hardware-decoding preference applies from the next media load on.
-    setOption("hwdec", Options::isVideoPreviewHardware() ? QStringLiteral("auto-safe") : QStringLiteral("no"));
     // mpv opens the file at the position we want (hr-seek): no seek of our own
     // after it loads, so the first frame shown is already the right one.
     loadStartMs_ = timeMs_;
