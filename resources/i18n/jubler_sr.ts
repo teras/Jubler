@@ -198,6 +198,10 @@ Molimo zatvorite Jubler i ponovo ga pokrenite da biste primenili promene.</trans
         <translation>Svi titlovi</translation>
     </message>
     <message>
+        <source>All supported files</source>
+        <translation>Svi podržani fajlovi</translation>
+    </message>
+    <message>
         <source>Alpha Channel</source>
         <translation>Alfa kanal</translation>
     </message>
@@ -230,6 +234,14 @@ Please check the log file for details.</source>
 {0}
 
 Proverite dnevnik za detalje.</translation>
+    </message>
+    <message>
+        <source>Analyse audio</source>
+        <translation>Analiziraj zvuk</translation>
+    </message>
+    <message>
+        <source>Analyse audio (waveform and key frames)</source>
+        <translation>Analiziraj zvuk (talasni oblik i ključni kadrovi)</translation>
     </message>
     <message>
         <source>Angle</source>
@@ -272,6 +284,18 @@ Svi subtitlovi koji koriste ovaj stil ce biti vraceni na fabricki podesno</trans
     <message>
         <source>Attach a video to this document first, then search for its subtitles.</source>
         <translation>Prvo priložite video ovom dokumentu, pa onda potražite njegove titlove.</translation>
+    </message>
+    <message>
+        <source>Audio stream</source>
+        <translation>Audio zapis</translation>
+    </message>
+    <message>
+        <source>Audio stream:</source>
+        <translation>Audio zapis:</translation>
+    </message>
+    <message>
+        <source>Audio stream: {0}</source>
+        <translation>Audio zapis: {0}</translation>
     </message>
     <message>
         <source>Audio too long for a WAV file</source>
@@ -676,10 +700,6 @@ Svi subtitlovi koji koriste ovaj stil ce biti vraceni na fabricki podesno</trans
     <message>
         <source>Configure UI related parameters</source>
         <translation>Podešavanje parametara interfejsa</translation>
-    </message>
-    <message>
-        <source>Configure audio/video preview parameters</source>
-        <translation>Podešavanje parametara pregleda zvuka/videa</translation>
     </message>
     <message>
         <source>Configure external tools</source>
@@ -1410,14 +1430,6 @@ Startuj od pocetka.</translation>
         <translation>Od</translation>
     </message>
     <message>
-        <source>From embedded subtitles</source>
-        <translation>Iz ugrađenih titlova</translation>
-    </message>
-    <message>
-        <source>From video file</source>
-        <translation>Iz video fajla</translation>
-    </message>
-    <message>
         <source>Galician</source>
         <translation>Galicijski</translation>
     </message>
@@ -1572,6 +1584,10 @@ Startuj od pocetka.</translation>
     <message>
         <source>Import from Java Jubler</source>
         <translation>Uvezi iz Java Jublera</translation>
+    </message>
+    <message>
+        <source>Import from video</source>
+        <translation>Uvezi iz videa</translation>
     </message>
     <message>
         <source>Import preferences</source>
@@ -1818,10 +1834,6 @@ Startuj od pocetka.</translation>
         <translation>Ucitaj</translation>
     </message>
     <message>
-        <source>Load Subtitles</source>
-        <translation>Ucitaj subtitlove</translation>
-    </message>
-    <message>
         <source>Load recipe</source>
         <translation>Učitaj recept</translation>
     </message>
@@ -1876,6 +1888,10 @@ Startuj od pocetka.</translation>
     <message>
         <source>Match by video hash</source>
         <translation>Poveži po otisku videa</translation>
+    </message>
+    <message>
+        <source>Maximize video</source>
+        <translation>Maksimizuj video</translation>
     </message>
     <message>
         <source>Maximize waveform visualization</source>
@@ -2002,10 +2018,6 @@ Startuj od pocetka.</translation>
         <translation>Novi UI elementi će biti primenjeni nakon ponovnog pokretanja Jublera</translation>
     </message>
     <message>
-        <source>New from video file</source>
-        <translation>Novi iz video fajla</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Pronađeni novi dodaci</translation>
     </message>
@@ -2018,8 +2030,8 @@ Startuj od pocetka.</translation>
         <translation>Novi recept</translation>
     </message>
     <message>
-        <source>New subtitle after current one</source>
-        <translation>Novi titl posle trenutnog</translation>
+        <source>New subtitle at the video position</source>
+        <translation>Novi titl na poziciji videa</translation>
     </message>
     <message>
         <source>New version is available</source>
@@ -2052,6 +2064,10 @@ Startuj od pocetka.</translation>
     <message>
         <source>No Jubler preferences found</source>
         <translation>Nisu pronađena podešavanja Jublera</translation>
+    </message>
+    <message>
+        <source>No audio</source>
+        <translation>Nema zvuka</translation>
     </message>
     <message>
         <source>No audio stream</source>
@@ -3102,10 +3118,6 @@ Da li želite da ih koristite u ovoj verziji?</translation>
         <translation>Tok titla</translation>
     </message>
     <message>
-        <source>Subtitle stream:</source>
-        <translation>Tok titla:</translation>
-    </message>
-    <message>
         <source>Subtitle time changes</source>
         <translation>Vremenske izmene titlova</translation>
     </message>
@@ -3190,6 +3202,10 @@ Da li stvarno zelite da zatvorite prozor?</translation>
     <message>
         <source>The amount of time in order to shift the subtitles</source>
         <translation>Vreme kako bi ste prebacili subtitlove</translation>
+    </message>
+    <message>
+        <source>The audio stream that is heard, shown as the waveform and given to the external tools</source>
+        <translation>Audio zapis koji se čuje, prikazuje kao talasni oblik i daje spoljnim alatima</translation>
     </message>
     <message>
         <source>The autosaved file was kept in {0}</source>
@@ -3342,10 +3358,6 @@ Please provide a valid file name.</source>
 Molimo unesite ispravno ime fajla.</translation>
     </message>
     <message>
-        <source>This file has no subtitle streams.</source>
-        <translation>Ovaj fajl nema tokove titlova.</translation>
-    </message>
-    <message>
         <source>This file has only image-based subtitles, which cannot be imported as text.</source>
         <translation>Ovaj fajl ima samo titlove zasnovane na slikama, koji se ne mogu uvesti kao tekst.</translation>
     </message>
@@ -3360,6 +3372,10 @@ Molimo unesite ispravno ime fajla.</translation>
     <message>
         <source>This recipe needs audio (%a) but no media file is attached.</source>
         <translation>Ovaj recept zahteva zvuk (%a), ali nije priložen medijski fajl.</translation>
+    </message>
+    <message>
+        <source>This recipe needs audio (%s) but no media file is attached.</source>
+        <translation>Ovaj recept zahteva zvuk (%s), ali nijedan medijski fajl nije povezan.</translation>
     </message>
     <message>
         <source>This recipe needs audio (%w) but no media file is attached.</source>
@@ -3818,6 +3834,10 @@ Molimo idite u konfiguraciju Azure prevođenja i unesite ponovo vaš ključ.</tr
         <translation>ulazni fajl titla</translation>
     </message>
     <message>
+        <source>the number of the audio stream used, among the audio streams of that file, from 0 (ffmpeg -map 0:a:%s)</source>
+        <translation>broj korišćenog audio zapisa među audio zapisima tog fajla, od 0 (ffmpeg -map 0:a:%s)</translation>
+    </message>
+    <message>
         <source>the output</source>
         <translation>izlaz</translation>
     </message>
@@ -3832,6 +3852,10 @@ Molimo idite u konfiguraciju Azure prevođenja i unesite ponovo vaš ključ.</tr
     <message>
         <source>unknown</source>
         <translation>nepoznato</translation>
+    </message>
+    <message>
+        <source>{0} has several audio streams. Which one is heard and shown as the waveform?</source>
+        <translation>{0} ima nekoliko audio zapisa. Koji se čuje i prikazuje kao talasni oblik?</translation>
     </message>
     <message>
         <source>{0} is not available</source>

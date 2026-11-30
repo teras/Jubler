@@ -109,9 +109,20 @@ public:
     // The stream's position among the audio streams (ffmpeg 0:a:N), 0 when unknown.
     int audioStreamPosition() const;
 
-    // Waveform: start (or join) the analysis of the audio source; true when
-    // the peaks are already complete. `listener` follows its progress.
-    bool startPeaks(AudioPeaksListener *listener);
+    // Waveform: the peaks of the audio source, from the cache of an earlier
+    // analysis, or (`analyse`: the user asked) decoded now; an analysis under
+    // way (another window's) is joined. True when the peaks are complete.
+    // `listener` follows the progress.
+    bool startPeaks(AudioPeaksListener *listener, bool analyse);
+    enum class PeaksState {
+        NONE,        // no audio source
+        NO_AUDIO,    // the source has no audio stream
+        CHECKING,    // the cache is being read
+        MISSING,     // never analysed (or the analysis failed or was cancelled)
+        ANALYSING,
+        READY
+    };
+    PeaksState peaksState() const;
     // Preview closed: an unfinished analysis stops, finished peaks are kept.
     void stopPeaks();
     void cancelPeaks();

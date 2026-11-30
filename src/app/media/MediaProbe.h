@@ -8,22 +8,16 @@
 
 #include <QList>
 #include <QString>
+#include <functional>
 #include <memory>
+#include <optional>
 
 #include "core/media/AudioStreams.h"
+#include "core/media/SubtitleStreams.h"
 
 class VideoFile;
+class QObject;
 class QWidget;
-
-// One embedded subtitle stream of a media file, port of `SubtitleStreamInfo`
-// (consumed by the external-tool recipes).
-struct SubtitleStreamInfo {
-    int index = 0;        // position among the subtitle streams (ffmpeg 0:s:N)
-    int id = 0;           // container track id (mkvextract)
-    QString language, codecName, codecDescription, title;
-    bool extractable = false;   // text based, convertible to SRT
-    QString getField(const QString &field) const;
-};
 
 // Media metadata as read by libavformat.
 struct MediaInfo {
@@ -45,8 +39,17 @@ void start(const std::shared_ptr<VideoFile> &video);
 // Wait (with a small modal progress dialog, shown after 400 ms) up to `timeoutMs` for the probe
 // of `video` to finish. No-op when there is nothing to wait for.
 void await(VideoFile *video, int timeoutMs, QWidget *parent);
-// Embedded subtitle streams; never throws, empty when unknown.
-QList<SubtitleStreamInfo> subtitleStreams(const QString &path);
-// Audio streams, in their container order; never throws, empty when unknown.
-QList<AudioStreamInfo> audioStreams(const QString &path);
+
+// The information of a file as it is now on disk, read once per version
+// (path, size, modification time) and shared by everything that asks: the
+// video's size and rate, the audio streams, the embedded subtitles. GUI
+// thread only. A failed probe (a stale share) is not kept: asked again later.
+//
+// Known already: no waiting.
+std::optional<MediaInfo> known(const QString &path);
+// Off the GUI thread; `done` runs on the GUI thread (at once when known),
+// unless `context` is gone by then.
+void info(const QString &path, QObject *context, std::function<void(const MediaInfo &)> done);
+// The same, waiting for it with the window painted (user input held back).
+MediaInfo infoNow(const QString &path);
 }  // namespace MediaProbe

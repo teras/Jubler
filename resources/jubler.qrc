@@ -2,6 +2,7 @@
 <qresource prefix="/">
   <file alias="icons/attach.svg">icons/attach.svg</file>
   <file alias="icons/audio.svg">icons/audio.svg</file>
+  <file alias="icons/audiostream.svg">icons/audiostream.svg</file>
   <file alias="icons/bbmovie.svg">icons/bbmovie.svg</file>
   <file alias="icons/bmovie.svg">icons/bmovie.svg</file>
   <file alias="icons/bold.svg">icons/bold.svg</file>

@@ -198,6 +198,10 @@ Por favor, saia do Jubler e reinicie-o para aplicar as alterações.</translatio
         <translation>Todas as legendas</translation>
     </message>
     <message>
+        <source>All supported files</source>
+        <translation>Todos os arquivos suportados</translation>
+    </message>
+    <message>
         <source>Alpha Channel</source>
         <translation>Canal Alfa</translation>
     </message>
@@ -230,6 +234,14 @@ Please check the log file for details.</source>
 {0}
 
 Consulte o arquivo de registro para mais detalhes.</translation>
+    </message>
+    <message>
+        <source>Analyse audio</source>
+        <translation>Analisar o áudio</translation>
+    </message>
+    <message>
+        <source>Analyse audio (waveform and key frames)</source>
+        <translation>Analisar o áudio (forma de onda e quadros-chave)</translation>
     </message>
     <message>
         <source>Angle</source>
@@ -272,6 +284,18 @@ Todas as legendas contendo este estilo voltarão para o padrão</translation>
     <message>
         <source>Attach a video to this document first, then search for its subtitles.</source>
         <translation>Anexe primeiro um vídeo a este documento e depois procure as legendas dele.</translation>
+    </message>
+    <message>
+        <source>Audio stream</source>
+        <translation>Fluxo de áudio</translation>
+    </message>
+    <message>
+        <source>Audio stream:</source>
+        <translation>Fluxo de áudio:</translation>
+    </message>
+    <message>
+        <source>Audio stream: {0}</source>
+        <translation>Fluxo de áudio: {0}</translation>
     </message>
     <message>
         <source>Audio too long for a WAV file</source>
@@ -676,10 +700,6 @@ Todas as legendas contendo este estilo voltarão para o padrão</translation>
     <message>
         <source>Configure UI related parameters</source>
         <translation>Configurar parâmetros da interface</translation>
-    </message>
-    <message>
-        <source>Configure audio/video preview parameters</source>
-        <translation>Configurar parâmetros de pré-visualização de áudio/vídeo</translation>
     </message>
     <message>
         <source>Configure external tools</source>
@@ -1410,14 +1430,6 @@ Iniciar do começo.</translation>
         <translation>De</translation>
     </message>
     <message>
-        <source>From embedded subtitles</source>
-        <translation>De legendas incorporadas</translation>
-    </message>
-    <message>
-        <source>From video file</source>
-        <translation>De arquivo de vídeo</translation>
-    </message>
-    <message>
         <source>Galician</source>
         <translation>Galego</translation>
     </message>
@@ -1572,6 +1584,10 @@ Iniciar do começo.</translation>
     <message>
         <source>Import from Java Jubler</source>
         <translation>Importar do Jubler Java</translation>
+    </message>
+    <message>
+        <source>Import from video</source>
+        <translation>Importar do vídeo</translation>
     </message>
     <message>
         <source>Import preferences</source>
@@ -1818,10 +1834,6 @@ Iniciar do começo.</translation>
         <translation>Carregar</translation>
     </message>
     <message>
-        <source>Load Subtitles</source>
-        <translation>Carregar Legendas</translation>
-    </message>
-    <message>
         <source>Load recipe</source>
         <translation>Carregar receita</translation>
     </message>
@@ -1876,6 +1888,10 @@ Iniciar do começo.</translation>
     <message>
         <source>Match by video hash</source>
         <translation>Associar por impressão digital do vídeo</translation>
+    </message>
+    <message>
+        <source>Maximize video</source>
+        <translation>Maximizar o vídeo</translation>
     </message>
     <message>
         <source>Maximize waveform visualization</source>
@@ -2002,10 +2018,6 @@ Iniciar do começo.</translation>
         <translation>Os novos elementos da interface serão aplicados após você reiniciar o Jubler</translation>
     </message>
     <message>
-        <source>New from video file</source>
-        <translation>Novo de arquivo de vídeo</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Novos plugins encontrados</translation>
     </message>
@@ -2018,8 +2030,8 @@ Iniciar do começo.</translation>
         <translation>Nova receita</translation>
     </message>
     <message>
-        <source>New subtitle after current one</source>
-        <translation>Nova legenda após a atual</translation>
+        <source>New subtitle at the video position</source>
+        <translation>Nova legenda na posição do vídeo</translation>
     </message>
     <message>
         <source>New version is available</source>
@@ -2052,6 +2064,10 @@ Iniciar do começo.</translation>
     <message>
         <source>No Jubler preferences found</source>
         <translation>Nenhuma preferência do Jubler encontrada</translation>
+    </message>
+    <message>
+        <source>No audio</source>
+        <translation>Sem áudio</translation>
     </message>
     <message>
         <source>No audio stream</source>
@@ -3102,10 +3118,6 @@ Deseja usá-las nesta versão?</translation>
         <translation>Faixa de legendas</translation>
     </message>
     <message>
-        <source>Subtitle stream:</source>
-        <translation>Faixa de legendas:</translation>
-    </message>
-    <message>
         <source>Subtitle time changes</source>
         <translation>Alterações de tempo das legendas</translation>
     </message>
@@ -3190,6 +3202,10 @@ Tem certeza que deseja fechar essa janela?</translation>
     <message>
         <source>The amount of time in order to shift the subtitles</source>
         <translation>A quantidade de tempo para deslocar as legendas</translation>
+    </message>
+    <message>
+        <source>The audio stream that is heard, shown as the waveform and given to the external tools</source>
+        <translation>O fluxo de áudio que é ouvido, mostrado como forma de onda e passado às ferramentas externas</translation>
     </message>
     <message>
         <source>The autosaved file was kept in {0}</source>
@@ -3342,10 +3358,6 @@ Please provide a valid file name.</source>
 Por favor forneça um nome de arquivo válido.</translation>
     </message>
     <message>
-        <source>This file has no subtitle streams.</source>
-        <translation>Este arquivo não tem faixas de legendas.</translation>
-    </message>
-    <message>
         <source>This file has only image-based subtitles, which cannot be imported as text.</source>
         <translation>Este arquivo tem apenas legendas baseadas em imagens, que não podem ser importadas como texto.</translation>
     </message>
@@ -3360,6 +3372,10 @@ Por favor forneça um nome de arquivo válido.</translation>
     <message>
         <source>This recipe needs audio (%a) but no media file is attached.</source>
         <translation>Esta receita precisa de áudio (%a), mas nenhum arquivo de mídia está anexado.</translation>
+    </message>
+    <message>
+        <source>This recipe needs audio (%s) but no media file is attached.</source>
+        <translation>Esta receita precisa de áudio (%s), mas nenhum arquivo de mídia está associado.</translation>
     </message>
     <message>
         <source>This recipe needs audio (%w) but no media file is attached.</source>
@@ -3818,6 +3834,10 @@ Por favor, vá para a configuração de tradução Azure e insira sua chave nova
         <translation>o arquivo de legenda de entrada</translation>
     </message>
     <message>
+        <source>the number of the audio stream used, among the audio streams of that file, from 0 (ffmpeg -map 0:a:%s)</source>
+        <translation>o número do fluxo de áudio usado, entre os fluxos de áudio desse arquivo, a partir de 0 (ffmpeg -map 0:a:%s)</translation>
+    </message>
+    <message>
         <source>the output</source>
         <translation>a saída</translation>
     </message>
@@ -3832,6 +3852,10 @@ Por favor, vá para a configuração de tradução Azure e insira sua chave nova
     <message>
         <source>unknown</source>
         <translation>desconhecido</translation>
+    </message>
+    <message>
+        <source>{0} has several audio streams. Which one is heard and shown as the waveform?</source>
+        <translation>{0} tem vários fluxos de áudio. Qual é ouvido e mostrado como forma de onda?</translation>
     </message>
     <message>
         <source>{0} is not available</source>

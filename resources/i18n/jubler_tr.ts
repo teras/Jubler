@@ -198,6 +198,10 @@ Lütfen değişiklikleri uygulamak için Jubler'i kapatın ve yeniden başlatın
         <translation>Tüm altyazılar</translation>
     </message>
     <message>
+        <source>All supported files</source>
+        <translation>Desteklenen tüm dosyalar</translation>
+    </message>
+    <message>
         <source>Alpha Channel</source>
         <translation>Alfa Kanalı</translation>
     </message>
@@ -230,6 +234,14 @@ Please check the log file for details.</source>
 {0}
 
 Ayrıntılar için günlük dosyasını kontrol edin.</translation>
+    </message>
+    <message>
+        <source>Analyse audio</source>
+        <translation>Sesi çözümle</translation>
+    </message>
+    <message>
+        <source>Analyse audio (waveform and key frames)</source>
+        <translation>Sesi çözümle (dalga biçimi ve anahtar kareler)</translation>
     </message>
     <message>
         <source>Angle</source>
@@ -272,6 +284,18 @@ All subtitles having this style will fall back to default</source>
     <message>
         <source>Attach a video to this document first, then search for its subtitles.</source>
         <translation>Önce bu belgeye bir video ekleyin, sonra altyazılarını arayın.</translation>
+    </message>
+    <message>
+        <source>Audio stream</source>
+        <translation>Ses akımı</translation>
+    </message>
+    <message>
+        <source>Audio stream:</source>
+        <translation>Ses akımı:</translation>
+    </message>
+    <message>
+        <source>Audio stream: {0}</source>
+        <translation>Ses akımı: {0}</translation>
     </message>
     <message>
         <source>Audio too long for a WAV file</source>
@@ -676,10 +700,6 @@ All subtitles having this style will fall back to default</source>
     <message>
         <source>Configure UI related parameters</source>
         <translation>Arayüzle ilgili parametreleri yapılandır</translation>
-    </message>
-    <message>
-        <source>Configure audio/video preview parameters</source>
-        <translation>Ses/video önizleme parametrelerini yapılandır</translation>
     </message>
     <message>
         <source>Configure external tools</source>
@@ -1410,14 +1430,6 @@ Baştan başla.</translation>
         <translation>Kaynak</translation>
     </message>
     <message>
-        <source>From embedded subtitles</source>
-        <translation>Gömülü altyazılardan</translation>
-    </message>
-    <message>
-        <source>From video file</source>
-        <translation>Video dosyasından</translation>
-    </message>
-    <message>
         <source>Galician</source>
         <translation>Galiçyaca</translation>
     </message>
@@ -1572,6 +1584,10 @@ Baştan başla.</translation>
     <message>
         <source>Import from Java Jubler</source>
         <translation>Java Jubler'dan içe aktar</translation>
+    </message>
+    <message>
+        <source>Import from video</source>
+        <translation>Videodan içe aktar</translation>
     </message>
     <message>
         <source>Import preferences</source>
@@ -1818,10 +1834,6 @@ Baştan başla.</translation>
         <translation>Yükle</translation>
     </message>
     <message>
-        <source>Load Subtitles</source>
-        <translation>Altyazıları yükle</translation>
-    </message>
-    <message>
         <source>Load recipe</source>
         <translation>Tarif yükle</translation>
     </message>
@@ -1876,6 +1888,10 @@ Baştan başla.</translation>
     <message>
         <source>Match by video hash</source>
         <translation>Video parmak iziyle eşleştir</translation>
+    </message>
+    <message>
+        <source>Maximize video</source>
+        <translation>Videoyu büyüt</translation>
     </message>
     <message>
         <source>Maximize waveform visualization</source>
@@ -2002,10 +2018,6 @@ Baştan başla.</translation>
         <translation>Yeni UI öğeleri Jubler'ı yeniden başlattıktan sonra uygulanacak</translation>
     </message>
     <message>
-        <source>New from video file</source>
-        <translation>Video dosyasından yeni</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Yeni eklentiler bulundu</translation>
     </message>
@@ -2018,8 +2030,8 @@ Baştan başla.</translation>
         <translation>Yeni tarif</translation>
     </message>
     <message>
-        <source>New subtitle after current one</source>
-        <translation>Şuankinden sonra yeni altyazı</translation>
+        <source>New subtitle at the video position</source>
+        <translation>Video konumunda yeni altyazı</translation>
     </message>
     <message>
         <source>New version is available</source>
@@ -2052,6 +2064,10 @@ Baştan başla.</translation>
     <message>
         <source>No Jubler preferences found</source>
         <translation>Jubler tercihleri bulunamadı</translation>
+    </message>
+    <message>
+        <source>No audio</source>
+        <translation>Ses yok</translation>
     </message>
     <message>
         <source>No audio stream</source>
@@ -3102,10 +3118,6 @@ Bunları bu sürümde kullanmak ister misiniz?</translation>
         <translation>Altyazı akışı</translation>
     </message>
     <message>
-        <source>Subtitle stream:</source>
-        <translation>Altyazı akışı:</translation>
-    </message>
-    <message>
         <source>Subtitle time changes</source>
         <translation>Altyazı zaman değişiklikleri</translation>
     </message>
@@ -3190,6 +3202,10 @@ Gerçekten pencereyi kapatmak istiyor musunuz?</translation>
     <message>
         <source>The amount of time in order to shift the subtitles</source>
         <translation>Altyazıları kaydırmak için gerekli zaman miktarı</translation>
+    </message>
+    <message>
+        <source>The audio stream that is heard, shown as the waveform and given to the external tools</source>
+        <translation>Duyulan, dalga biçimi olarak gösterilen ve dış araçlara verilen ses akımı</translation>
     </message>
     <message>
         <source>The autosaved file was kept in {0}</source>
@@ -3342,10 +3358,6 @@ Please provide a valid file name.</source>
 Lütfen geçerli bir dosya ismi girin.</translation>
     </message>
     <message>
-        <source>This file has no subtitle streams.</source>
-        <translation>Bu dosyada altyazı akışı yok.</translation>
-    </message>
-    <message>
         <source>This file has only image-based subtitles, which cannot be imported as text.</source>
         <translation>Bu dosyada yalnızca görüntü tabanlı altyazılar var; bunlar metin olarak içe aktarılamaz.</translation>
     </message>
@@ -3360,6 +3372,10 @@ Lütfen geçerli bir dosya ismi girin.</translation>
     <message>
         <source>This recipe needs audio (%a) but no media file is attached.</source>
         <translation>Bu tarif ses (%a) gerektirir ancak ekli bir medya dosyası yok.</translation>
+    </message>
+    <message>
+        <source>This recipe needs audio (%s) but no media file is attached.</source>
+        <translation>Bu tarif ses (%s) gerektiriyor ancak bağlı bir medya dosyası yok.</translation>
     </message>
     <message>
         <source>This recipe needs audio (%w) but no media file is attached.</source>
@@ -3818,6 +3834,10 @@ Lütfen Azure çeviri yapılandırmasına gidin ve anahtarınızı tekrar girin.
         <translation>girdi altyazı dosyası</translation>
     </message>
     <message>
+        <source>the number of the audio stream used, among the audio streams of that file, from 0 (ffmpeg -map 0:a:%s)</source>
+        <translation>kullanılan ses akımının o dosyanın ses akımları arasındaki numarası, 0'dan başlayarak (ffmpeg -map 0:a:%s)</translation>
+    </message>
+    <message>
         <source>the output</source>
         <translation>çıktı</translation>
     </message>
@@ -3832,6 +3852,10 @@ Lütfen Azure çeviri yapılandırmasına gidin ve anahtarınızı tekrar girin.
     <message>
         <source>unknown</source>
         <translation>bilinmiyor</translation>
+    </message>
+    <message>
+        <source>{0} has several audio streams. Which one is heard and shown as the waveform?</source>
+        <translation>{0} birden fazla ses akımı içeriyor. Hangisi duyulsun ve dalga biçimi olarak gösterilsin?</translation>
     </message>
     <message>
         <source>{0} is not available</source>

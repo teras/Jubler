@@ -169,4 +169,12 @@ foreach(test_src ${JUBLER_TEST_SOURCES})
     add_test(NAME ${test_name} COMMAND ${test_name} ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures)
 endforeach()
 add_dependencies(test_plugins exampleplugin)
+# The waveform analysis (app code, with the FFmpeg libraries).
+if(JUBLER_BUILD_APP)
+    add_executable(test_peaks tests/app_peaks.cpp tests/TestSupport.h
+                   src/app/media/AudioPeaks.cpp src/app/media/AudioDecoder.cpp src/app/media/LibAv.cpp)
+    target_link_libraries(test_peaks PRIVATE jubler-core PkgConfig::LIBAV)
+    target_include_directories(test_peaks PRIVATE tests)
+    add_test(NAME test_peaks COMMAND test_peaks ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures)
+endif()
 target_compile_definitions(test_plugins PRIVATE JUBLER_EXAMPLE_PLUGIN="$<TARGET_FILE:exampleplugin>")

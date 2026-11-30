@@ -198,6 +198,10 @@ Sluit Jubler af en start het opnieuw om de wijzigingen toe te passen.</translati
         <translation>Alle ondertitels</translation>
     </message>
     <message>
+        <source>All supported files</source>
+        <translation>Alle ondersteunde bestanden</translation>
+    </message>
+    <message>
         <source>Alpha Channel</source>
         <translation>Alpha Kanaal</translation>
     </message>
@@ -230,6 +234,14 @@ Please check the log file for details.</source>
 {0}
 
 Raadpleeg het logbestand voor details.</translation>
+    </message>
+    <message>
+        <source>Analyse audio</source>
+        <translation>Audio analyseren</translation>
+    </message>
+    <message>
+        <source>Analyse audio (waveform and key frames)</source>
+        <translation>Audio analyseren (golfvorm en sleutelbeelden)</translation>
     </message>
     <message>
         <source>Angle</source>
@@ -272,6 +284,18 @@ Alle ondertitels met deze stijl vallen terug naar standaard waarde</translation>
     <message>
         <source>Attach a video to this document first, then search for its subtitles.</source>
         <translation>Koppel eerst een video aan dit document en zoek dan naar de ondertitels ervan.</translation>
+    </message>
+    <message>
+        <source>Audio stream</source>
+        <translation>Audiostroom</translation>
+    </message>
+    <message>
+        <source>Audio stream:</source>
+        <translation>Audiostroom:</translation>
+    </message>
+    <message>
+        <source>Audio stream: {0}</source>
+        <translation>Audiostroom: {0}</translation>
     </message>
     <message>
         <source>Audio too long for a WAV file</source>
@@ -676,10 +700,6 @@ Alle ondertitels met deze stijl vallen terug naar standaard waarde</translation>
     <message>
         <source>Configure UI related parameters</source>
         <translation>UI-gerelateerde parameters configureren</translation>
-    </message>
-    <message>
-        <source>Configure audio/video preview parameters</source>
-        <translation>Parameters voor audio-/videovoorbeeld configureren</translation>
     </message>
     <message>
         <source>Configure external tools</source>
@@ -1410,14 +1430,6 @@ Start zoeken vanaf begin?</translation>
         <translation>Van</translation>
     </message>
     <message>
-        <source>From embedded subtitles</source>
-        <translation>Uit ingesloten ondertitels</translation>
-    </message>
-    <message>
-        <source>From video file</source>
-        <translation>Van videobestand</translation>
-    </message>
-    <message>
         <source>Galician</source>
         <translation>Galicisch</translation>
     </message>
@@ -1572,6 +1584,10 @@ Start zoeken vanaf begin?</translation>
     <message>
         <source>Import from Java Jubler</source>
         <translation>Importeren uit Java Jubler</translation>
+    </message>
+    <message>
+        <source>Import from video</source>
+        <translation>Importeren uit de video</translation>
     </message>
     <message>
         <source>Import preferences</source>
@@ -1818,10 +1834,6 @@ Start zoeken vanaf begin?</translation>
         <translation>Laden</translation>
     </message>
     <message>
-        <source>Load Subtitles</source>
-        <translation>Laden ondertitel</translation>
-    </message>
-    <message>
         <source>Load recipe</source>
         <translation>Recept laden</translation>
     </message>
@@ -1876,6 +1888,10 @@ Start zoeken vanaf begin?</translation>
     <message>
         <source>Match by video hash</source>
         <translation>Koppelen op videovingerafdruk</translation>
+    </message>
+    <message>
+        <source>Maximize video</source>
+        <translation>Video maximaliseren</translation>
     </message>
     <message>
         <source>Maximize waveform visualization</source>
@@ -2002,10 +2018,6 @@ Start zoeken vanaf begin?</translation>
         <translation>Nieuwe UI-elementen worden toegepast nadat u Jubler opnieuw hebt opgestart</translation>
     </message>
     <message>
-        <source>New from video file</source>
-        <translation>Nieuw van videobestand</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Nieuwe plug-ins gevonden</translation>
     </message>
@@ -2018,8 +2030,8 @@ Start zoeken vanaf begin?</translation>
         <translation>Nieuw recept</translation>
     </message>
     <message>
-        <source>New subtitle after current one</source>
-        <translation>Nieuwe ondertitel na huidige</translation>
+        <source>New subtitle at the video position</source>
+        <translation>Nieuwe ondertitel op de videopositie</translation>
     </message>
     <message>
         <source>New version is available</source>
@@ -2052,6 +2064,10 @@ Start zoeken vanaf begin?</translation>
     <message>
         <source>No Jubler preferences found</source>
         <translation>Geen Jubler-voorkeuren gevonden</translation>
+    </message>
+    <message>
+        <source>No audio</source>
+        <translation>Geen audio</translation>
     </message>
     <message>
         <source>No audio stream</source>
@@ -3102,10 +3118,6 @@ Wilt u ze in deze versie gebruiken?</translation>
         <translation>Ondertitelspoor</translation>
     </message>
     <message>
-        <source>Subtitle stream:</source>
-        <translation>Ondertitelspoor:</translation>
-    </message>
-    <message>
         <source>Subtitle time changes</source>
         <translation>Tijdswijzigingen van ondertitels</translation>
     </message>
@@ -3190,6 +3202,10 @@ Wil je het scherm echt sluiten?</translation>
     <message>
         <source>The amount of time in order to shift the subtitles</source>
         <translation>De hoeveelheid van de te verschuiven tijd</translation>
+    </message>
+    <message>
+        <source>The audio stream that is heard, shown as the waveform and given to the external tools</source>
+        <translation>De audiostroom die te horen is, als golfvorm getoond en aan de externe hulpmiddelen gegeven wordt</translation>
     </message>
     <message>
         <source>The autosaved file was kept in {0}</source>
@@ -3342,10 +3358,6 @@ Please provide a valid file name.</source>
 Geef een geldige naam op.</translation>
     </message>
     <message>
-        <source>This file has no subtitle streams.</source>
-        <translation>Dit bestand heeft geen ondertitelsporen.</translation>
-    </message>
-    <message>
         <source>This file has only image-based subtitles, which cannot be imported as text.</source>
         <translation>Dit bestand heeft alleen op afbeeldingen gebaseerde ondertitels, die niet als tekst kunnen worden geïmporteerd.</translation>
     </message>
@@ -3360,6 +3372,10 @@ Geef een geldige naam op.</translation>
     <message>
         <source>This recipe needs audio (%a) but no media file is attached.</source>
         <translation>Dit recept heeft audio (%a) nodig, maar er is geen mediabestand gekoppeld.</translation>
+    </message>
+    <message>
+        <source>This recipe needs audio (%s) but no media file is attached.</source>
+        <translation>Dit recept heeft audio nodig (%s) maar er is geen mediabestand gekoppeld.</translation>
     </message>
     <message>
         <source>This recipe needs audio (%w) but no media file is attached.</source>
@@ -3818,6 +3834,10 @@ Ga naar de Azure-vertaalconfiguratie en voer uw sleutel opnieuw in.</translation
         <translation>het invoerondertitelbestand</translation>
     </message>
     <message>
+        <source>the number of the audio stream used, among the audio streams of that file, from 0 (ffmpeg -map 0:a:%s)</source>
+        <translation>het nummer van de gebruikte audiostroom, tussen de audiostromen van dat bestand, vanaf 0 (ffmpeg -map 0:a:%s)</translation>
+    </message>
+    <message>
         <source>the output</source>
         <translation>de uitvoer</translation>
     </message>
@@ -3832,6 +3852,10 @@ Ga naar de Azure-vertaalconfiguratie en voer uw sleutel opnieuw in.</translation
     <message>
         <source>unknown</source>
         <translation>onbekend</translation>
+    </message>
+    <message>
+        <source>{0} has several audio streams. Which one is heard and shown as the waveform?</source>
+        <translation>{0} heeft meerdere audiostromen. Welke is te horen en wordt als golfvorm getoond?</translation>
     </message>
     <message>
         <source>{0} is not available</source>

@@ -7,6 +7,7 @@
 #include "app/externals/RecipeDialogs.h"
 
 #include <QPointer>
+#include <QTimer>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -14,11 +15,9 @@
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
-#include <QEventLoop>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
-#include <QFutureWatcher>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -37,7 +36,6 @@
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
-#include <QtConcurrent>
 #include <algorithm>
 
 #include "app/AppContext.h"
@@ -976,16 +974,8 @@ void runRecipe(MainWindow *window, const Recipe &recipe) {
     bool wantsStreams = false;
     for (const RecipeParam &p : recipe.params) wantsStreams |= p.type == RecipeParam::Type::VIDEO_SUBTITLE;
     if (wantsStreams && !run.videoPath.isEmpty() && QFileInfo::exists(run.videoPath)) {
-        QApplication::setOverrideCursor(Qt::WaitCursor);
-        const QString video = run.videoPath;
-        QFutureWatcher<QList<SubtitleStreamInfo>> watcher;
-        QEventLoop loop;
-        QObject::connect(&watcher, &QFutureWatcher<QList<SubtitleStreamInfo>>::finished, &loop, &QEventLoop::quit);
-        watcher.setFuture(QtConcurrent::run([video]() { return MediaProbe::subtitleStreams(video); }));
         const QPointer<MainWindow> alive(window);
-        loop.exec(QEventLoop::ExcludeUserInputEvents);
-        streams = watcher.result();
-        QApplication::restoreOverrideCursor();
+        streams = MediaProbe::infoNow(run.videoPath).subtitleStreams;   // probed once per file version
         if (!alive) return;
     }
     RecipeRunDialog dlg(window, recipe, streams);

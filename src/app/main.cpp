@@ -31,7 +31,6 @@
 #include "app/AppContext.h"
 #include "app/DesktopIntegration.h"
 #include "app/Theme.h"
-#include "app/media/AppMediaFile.h"
 #include "app/tools/TranslateDialogs.h"
 #include "app/externals/RecipeDialogs.h"
 #include "core/externals/Recipe.h"
@@ -46,6 +45,7 @@
 #include "core/os/AutoSaver.h"
 #include "core/os/Debug.h"
 #include "core/os/SystemDependent.h"
+#include "app/media/AppMediaFile.h"
 #include "core/subs/SubFile.h"
 #include "core/subs/Subtitles.h"
 
@@ -83,14 +83,14 @@ void openFiles(const QStringList &paths) {
         g_pendingFiles += paths;   // opened once the first window is up
         return;
     }
-    MainWindow *first = AppContext::windows().first();
+    QStringList files;
     for (const QString &p : paths) {
         const QFileInfo fi(p);
-        if (!fi.exists() || !fi.isFile() || !fi.isReadable()) continue;
-        // A video (command line, "Open with", the Finder) starts a document for it, as File > New > From video file.
-        if (AppMediaFile::isVideoFile(p)) first->newFromVideo(fi.absoluteFilePath());
-        else first->loadFile(SubFile(fi.absoluteFilePath(), SubFile::EXTENSION_GIVEN), false);
+        if (fi.exists() && fi.isFile() && fi.isReadable()) files.append(fi.absoluteFilePath());
     }
+    // A video (command line, "Open with", the Finder) starts a document for it,
+    // or becomes the video of the subtitles given with it.
+    AppContext::windows().first()->openFiles(files, false);
 }
 
 void raiseCurrent() {

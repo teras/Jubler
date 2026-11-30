@@ -24,6 +24,10 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidgetAction>
+#include <QHash>
+#include <QIconEngine>
+#include <QPainter>
+#include <QSvgRenderer>
 
 #include "app/Theme.h"
 #include "app/media/MpvPlayer.h"
@@ -31,6 +35,53 @@
 
 namespace {
 const double SPEEDS[] = {0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0};
+
+// The audio stream button: a flag with the number of the stream heard, drawn
+// over the picture at the size asked for (sharp at any scale). A drawn size
+// is kept until the icon (a new number) is replaced.
+class StreamIconEngine : public QIconEngine {
+public:
+    explicit StreamIconEngine(const QString &number) : number_(number) {}
+    QIconEngine *clone() const override { return new StreamIconEngine(number_); }
+    void paint(QPainter *p, const QRect &rect, QIcon::Mode mode, QIcon::State) override {
+        p->save();
+        if (mode == QIcon::Disabled) p->setOpacity(0.4);
+        static QSvgRenderer flag(QStringLiteral(":/icons/audiostream.svg"));
+        flag.render(p, rect);
+        // The cloth of the 48×48 picture: x 3…47, y 8…40.
+        const double u = rect.height() / 48.0;
+        const QRectF cloth(rect.x() + 3 * u, rect.y() + 8 * u, 44 * u, 32 * u);
+        QFont f = p->font();
+        f.setBold(true);
+        f.setPixelSize(std::max(1, int(std::lround((number_.size() > 1 ? 16 : 22) * u))));
+        p->setFont(f);
+        p->setPen(Qt::white);
+        p->drawText(cloth, Qt::AlignCenter, number_);
+        p->restore();
+    }
+    QPixmap pixmap(const QSize &size, QIcon::Mode mode, QIcon::State state) override {
+        return scaledPixmap(size, mode, state, 1.0);
+    }
+    QPixmap scaledPixmap(const QSize &size, QIcon::Mode mode, QIcon::State state, qreal scale) override {
+        const QString key = QStringLiteral("%1x%2@%3/%4").arg(size.width()).arg(size.height()).arg(scale).arg(int(mode));
+        if (const auto it = cache_.constFind(key); it != cache_.constEnd()) return *it;
+        QPixmap pm(size * scale);
+        pm.fill(Qt::transparent);
+        {
+            QPainter p(&pm);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setRenderHint(QPainter::TextAntialiasing);
+            paint(&p, QRect(QPoint(0, 0), pm.size()), mode, state);
+        }
+        pm.setDevicePixelRatio(scale);
+        cache_.insert(key, pm);
+        return pm;
+    }
+
+private:
+    QString number_;
+    QHash<QString, QPixmap> cache_;
+};
 }
 
 namespace {
@@ -158,6 +209,8 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
     streamB_->setFocusPolicy(Qt::NoFocus);
     streamB_->setPopupMode(QToolButton::InstantPopup);
     streamB_->setMenu(new QMenu(streamB_));
+    streamB_->setIconSize(Theme::naturalSize(QStringLiteral("audio"), 0.5));   // as the volume beside it
+    streamB_->setStyleSheet(QStringLiteral("QToolButton::menu-indicator { image: none; width: 0; }"));
     streamAction_ = bar_->addWidget(streamB_);
     streamAction_->setVisible(false);
     transport_.append(streamB_);
@@ -343,7 +396,10 @@ void PreviewControls::setAudioStreams(const QList<AudioStreamInfo> &streams, int
         a->setChecked(st.id == current);
         group->addAction(a);
         if (st.id == current) {
-            streamB_->setText(QStringLiteral("#%1").arg(st.index + 1) + (st.language.isEmpty() ? QString() : QLatin1Char(' ') + st.language));
+            if (streamNumber_ != st.index + 1) {   // the picture only changes with the number
+                streamNumber_ = st.index + 1;
+                streamB_->setIcon(QIcon(new StreamIconEngine(QString::number(streamNumber_))));
+            }
             streamB_->setToolTip(__("Audio stream: {0}", st.label()));
         }
         connect(a, &QAction::triggered, this, [pick, st]() { if (pick) pick(st); });

@@ -119,27 +119,50 @@ void AudioPeaks::release(AudioPeaks *p) {
     delete p;
 }
 
-bool AudioPeaks::start() {
+bool AudioPeaks::start(bool analyse) {
     if (ready_) return true;
-    if (running_ || path_.isEmpty()) return false;
+    if (path_.isEmpty()) return false;
+    {
+        std::lock_guard<std::mutex> lock(lifeMutex_);
+        if (analyse) analyse_ = true;   // a worker still reading the cache sees it too
+        if (running_) return false;
+        running_ = true;
+    }
     if (worker_.joinable()) worker_.join();
-    running_ = true;
     cancel_ = false;
     worker_ = std::thread([this]() { run(); });
     return false;
 }
 
 void AudioPeaks::run() {
-    const bool ok = loadCache() || analyse();
-    ready_ = ok;
-    emit finished(ok);
-    std::lock_guard<std::mutex> lock(lifeMutex_);
-    running_ = false;
-    if (orphaned_)   // nobody holds it any more: delete it on the GUI thread
-        QMetaObject::invokeMethod(qApp, [this]() { delete this; }, Qt::QueuedConnection);
+    bool ok = loadCache();
+    bool analysed = false;
+    for (;;) {
+        bool wanted;
+        {
+            std::lock_guard<std::mutex> lock(lifeMutex_);
+            wanted = analyse_ && !orphaned_;
+        }
+        if (!ok && !analysed && wanted) {
+            analysed = true;
+            ok = analyse();
+        }
+        // The decision to stop and the end of the run under one lock: an
+        // analysis asked for in between is not lost.
+        std::lock_guard<std::mutex> lock(lifeMutex_);
+        if (!ok && !analysed && analyse_ && !orphaned_) continue;
+        analyse_ = false;   // a failed or cancelled analysis waits for the next request
+        ready_ = ok;
+        running_ = false;   // before the news: its receivers see the run over
+        emit finished(ok);   // queued to the GUI thread: nothing runs under the lock
+        if (orphaned_)   // nobody holds it any more: delete it on the GUI thread
+            QMetaObject::invokeMethod(qApp, [this]() { delete this; }, Qt::QueuedConnection);
+        return;
+    }
 }
 
 bool AudioPeaks::analyse() {
+    analysing_ = true;
     emit started();
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -192,6 +215,14 @@ bool AudioPeaks::analyse() {
     }
     if (!ok && !cancel_) Debug::debug(QStringLiteral("Waveform of %1 unavailable: %2").arg(path_, err));
     if (ok) saveCache();
+    else {   // cancelled or failed: half a waveform is not left on the screen
+        std::lock_guard<std::mutex> lock(mutex_);
+        fine_.clear();
+        coarse_.clear();
+        keyframes_.clear();
+        bins_ = 0;
+    }
+    analysing_ = false;
     return ok;
 }
 

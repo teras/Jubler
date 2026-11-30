@@ -7,6 +7,7 @@
 // The recent-file records of media (packed SubFile) and the cache of data
 // derived from a media file (waveform peaks, embedded subtitles).
 #include "core/media/AudioStreams.h"
+#include "core/media/SubtitleStreams.h"
 #include "TestSupport.h"
 
 #include <QDateTime>
@@ -211,6 +212,61 @@ static void testAudioStreamMemory() {
     AudioStreamChoice::setStoreFile(QString());
 }
 
+static SubtitleStreamInfo subStream(int index, int id, const QString &lang, const QString &title = QString(), bool def = false) {
+    SubtitleStreamInfo s;
+    s.index = index;
+    s.id = id;
+    s.language = lang;
+    s.title = title;
+    s.isDefault = def;
+    s.extractable = true;
+    s.codecDescription = QStringLiteral("SubRip subtitle");
+    return s;
+}
+
+// The subtitle stream offered first on the bar: its own memory, apart from the audio's.
+static void testSubtitleStreamPreselect() {
+    const QList<SubtitleStreamInfo> streams{subStream(0, 2, QStringLiteral("eng"), QString(), true), subStream(1, 3, QStringLiteral("gre")),
+                                            subStream(2, 4, QStringLiteral("gre"), QStringLiteral("Forced"))};
+    CHECK_EQ(SubtitleStreamChoice::preselect(streams, QStringLiteral("gre"), QString()), 3, "the last language");
+    CHECK_EQ(SubtitleStreamChoice::preselect(streams, QStringLiteral("gre"), QStringLiteral("Forced")), 4, "the last title among the language");
+    CHECK_EQ(SubtitleStreamChoice::preselect(streams, QStringLiteral("fre"), QString()), 2, "the default without the language");
+    const QList<SubtitleStreamInfo> noDefault{subStream(0, 5, QStringLiteral("ita")), subStream(1, 6, QStringLiteral("spa"))};
+    CHECK_EQ(SubtitleStreamChoice::preselect(noDefault, QString(), QString()), 5, "the first without language or default");
+    CHECK_EQ(SubtitleStreamChoice::preselect(QList<SubtitleStreamInfo>(), QStringLiteral("eng"), QString()), -1, "no streams");
+    SubtitleStreamChoice::remember(streams.at(2));
+    CHECK_EQ(SubtitleStreamChoice::preselect(streams), 4, "the remembered language and title");
+    QTemporaryDir tmp;
+    AudioStreamChoice::setStoreFile(tmp.filePath(QStringLiteral("audiostreams.json")));
+    const QString media = tmp.filePath(QStringLiteral("movie.mkv"));
+    QFile f(media);
+    CHECK(f.open(QIODevice::WriteOnly), "media file");
+    f.write("x");
+    f.close();
+    AudioStreamChoice::remember(media, stream(0, 1, QStringLiteral("eng")));
+    CHECK_EQ(SubtitleStreamChoice::preselect(streams), 4, "the audio's language is another memory");
+    AudioStreamChoice::setStoreFile(QString());
+    CHECK_EQ(subStream(1, 3, QStringLiteral("gre"), QStringLiteral("Forced")).label(), QStringLiteral("#2 — gre — Forced (SubRip subtitle)"), "label");
+}
+
+// One recent entry per video: the bare video until a stream is imported,
+// then the video with the stream in its place.
+static void testRecentVideoEntries() {
+    QList<SubFile> recents;
+    const SubFile bare(QStringLiteral("/m/film.mkv"), SubFile::EXTENSION_GIVEN);
+    recents.append(bare);
+    SubFile imported(QStringLiteral("/m/film.mkv"), SubFile::EXTENSION_GIVEN);
+    imported.setEmbedded(3, QStringLiteral("gre"));
+    CHECK(!(bare == imported), "the bare video and its stream are different entries");
+    recents.removeAll(SubFile(QStringLiteral("/m/film.mkv"), SubFile::EXTENSION_GIVEN));
+    recents.removeAll(imported);
+    recents.append(imported);
+    CHECK_EQ(int(recents.size()), 1, "one entry after the import");
+    CHECK(recents.first().getPacked().startsWith(QLatin1String("E;")), "the entry names the stream");
+    SubFile back;
+    CHECK(SubFile::unpack(recents.first().getPacked(), back) && back == imported, "read back as the same entry");
+}
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     testInitPrefs();
@@ -221,5 +277,7 @@ int main(int argc, char **argv) {
     testMediaCachePrune();
     testAudioStreamPreselect();
     testAudioStreamMemory();
+    testSubtitleStreamPreselect();
+    testRecentVideoEntries();
     return testFinish("test_media");
 }

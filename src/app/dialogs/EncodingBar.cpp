@@ -9,6 +9,8 @@
 #include <QPointer>
 #include <QComboBox>
 #include <QHBoxLayout>
+#include <QPushButton>
+#include <QVBoxLayout>
 #include <QLabel>
 #include <QMenu>
 #include <QLineEdit>
@@ -224,9 +226,12 @@ EncodingBar::EncodingBar(QWidget *parent) : QWidget(parent) {
     QPalette pal = palette();
     pal.setColor(QPalette::Window, Theme::isDark() ? QColor(0x2C, 0x3E, 0x57) : QColor(0xD3, 0xE6, 0xF8));
     setPalette(pal);
-    auto *lay = new QHBoxLayout(this);
-    lay->setContentsMargins(12, 3, 8, 3);
+    auto *rows = new QVBoxLayout(this);
+    rows->setContentsMargins(12, 3, 8, 3);
+    rows->setSpacing(3);
+    auto *lay = new QHBoxLayout();
     lay->setSpacing(4);
+    rows->addLayout(lay);
     lay->addWidget(new QLabel(__("Encoding") + QLatin1Char(':'), this));
     encoding_ = new EncodingChooser(this);
     lay->addWidget(encoding_);
@@ -240,7 +245,19 @@ EncodingBar::EncodingBar(QWidget *parent) : QWidget(parent) {
     format_ = new QComboBox(this);
     for (const SubFormatPtr &f : Availabilities::formats().getFormats()) format_->addItem(f->toString(), f->getName());
     lay->addWidget(format_);
+    lay->addSpacing(20);
+    import_ = new QPushButton(__("Import from video"), this);
+    import_->hide();
+    lay->addWidget(import_);
+    importMenu_ = new QMenu(import_);
     lay->addStretch(1);
+    // Only images inside the video: said, nothing to import.
+    imageOnly_ = new QLabel(__("This file has only image-based subtitles, which cannot be imported as text."), this);
+    imageOnly_->hide();
+    rows->addWidget(imageOnly_);
+    connect(import_, &QPushButton::clicked, this, [this]() {
+        if (!import_->menu() && !streams_.isEmpty()) emit importRequested(streams_.first().id);
+    });
     connect(encoding_, &EncodingChooser::encodingChanged, this, [this]() { if (!updating_) emit reloadRequested(); });
     connect(rate_, &RateChooser::fpsChanged, this, [this]() { if (!updating_) emit reloadRequested(); });
     connect(rate_, &RateChooser::mediaChanged, this, &EncodingBar::mediaChanged);
@@ -270,6 +287,34 @@ void EncodingBar::showFor(const QString &encoding, AppMediaFile *mfile, Subtitle
     rate_->setChooserEnabled(fpsOn);
     updating_ = false;
     show();
+}
+
+void EncodingBar::setEmbeddedStreams(const QList<SubtitleStreamInfo> &streams, int preselected) {
+    streams_.clear();
+    for (const SubtitleStreamInfo &st : streams)
+        if (st.extractable) streams_.append(st);
+    onlyImages_ = streams_.isEmpty() && !streams.isEmpty();
+    // One: the button imports it. More: it opens a menu, the preferred one in bold.
+    importMenu_->clear();
+    for (const SubtitleStreamInfo &st : std::as_const(streams_)) {
+        QAction *a = importMenu_->addAction(st.label().replace(QLatin1Char('&'), QLatin1String("&&")));
+        connect(a, &QAction::triggered, this, [this, id = st.id]() { emit importRequested(id); });
+        if (st.id == preselected) importMenu_->setDefaultAction(a);
+    }
+    import_->setMenu(streams_.size() > 1 ? importMenu_ : nullptr);
+    import_->setToolTip(streams_.size() == 1 ? streams_.first().label() : QString());
+    updateImport();
+}
+
+void EncodingBar::setImportAllowed(bool allowed) {
+    if (importAllowed_ == allowed) return;
+    importAllowed_ = allowed;
+    updateImport();
+}
+
+void EncodingBar::updateImport() {
+    import_->setVisible(importAllowed_ && !streams_.isEmpty());
+    imageOnly_->setVisible(importAllowed_ && onlyImages_);
 }
 
 QString EncodingBar::encoding() const { return encoding_->encoding(); }

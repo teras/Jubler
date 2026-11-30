@@ -61,6 +61,10 @@ public:
     void setVideoOnly(bool on);
     void setSnapToSubtitle(bool snap);
     void playbackWave();
+    // Decode the audio of the media in hand (waveform and key frames): only on
+    // the user's request, the cache of an earlier analysis is shown by itself.
+    void analyseAudio();
+    bool canAnalyseAudio() const;
     void release();
     AudioPeaksListener *decoderListener();
     // Wheel zoom: one slider step per notch.
@@ -77,7 +81,8 @@ private:
     void followPlayhead();
     void onPipetteClicked();
     void cancelPipette();
-    // The waveform of the media in hand, while the preview is showing it.
+    // The waveform of the media in hand, while the preview is showing it: the
+    // cached one, never a new analysis.
     void startPeaks();
     void captureGrabPoint(int row);
     void applySyncMarks();
@@ -97,6 +102,8 @@ private:
     QSplitter *split_;
     QByteArray splitState_;   // while the waveform side is hidden
     bool following_ = true;    // the view follows the video position
+    bool videoOnly_ = false;   // the video fills the window: the rest is frozen
+    bool playedWhileVideoOnly_ = false;
     QSlider *zoom_;
     QLabel *timePos_;
     QToolButton *maxWaveB_, *snapB_;
