@@ -26,6 +26,7 @@ static const char *EXPORT_XML = R"XML(<?xml version="1.0" encoding="UTF-8" stand
           <map>
             <entry key="default.fps" value="25.0"/>
             <entry key="plugins.known" value="example.jar"/>
+            <entry key="videopreview.hardware" value="true"/>
             <entry key="shortcut.keys" value="SAV=(83,128),PLA=(32,0)"/>
             <entry key="system.lastfile1" value="/tmp/a &amp; b.srt"/>
           </map>
@@ -39,7 +40,7 @@ static const char *EXPORT_XML = R"XML(<?xml version="1.0" encoding="UTF-8" stand
 static void testParseXml() {
     QString err;
     const QMap<QString, QString> m = JavaPrefs::parseXml(EXPORT_XML, &err);
-    CHECK_EQ(int(m.size()), 4, "export: only the jubler node's entries");
+    CHECK_EQ(int(m.size()), 5, "export: only the jubler node's entries");
     CHECK_EQ(m.value(QStringLiteral("default.fps")), QStringLiteral("25.0"), "export: value");
     CHECK_EQ(m.value(QStringLiteral("system.lastfile1")), QStringLiteral("/tmp/a & b.srt"), "export: entity decoded");
     CHECK(!m.contains(QStringLiteral("stray")), "export: ancestor entries ignored");
@@ -90,6 +91,7 @@ static void testImport() {
     CHECK(!Prefs::contains(QStringLiteral("old.key")), "import replaces everything");
     CHECK_EQ(Prefs::getFloat(QStringLiteral("default.fps"), 0), 25.0f, "float value");
     CHECK(!Prefs::contains(QStringLiteral("plugins.known")), "Java plugin keys skipped");
+    CHECK(Prefs::getBoolean(QStringLiteral("videopreview.hardware"), false), "the hardware decoding choice is carried over");
 #ifndef Q_OS_MACOS
     CHECK_EQ(Prefs::getString(QStringLiteral("shortcut.keys"), QString()), QStringLiteral("SAV=(Ctrl+S),PLA=(Space)"), "shortcuts converted");
 #endif
