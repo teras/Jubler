@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include <QElapsedTimer>
+#include <QVector>
 #include <QWidget>
 #include <functional>
 #include <memory>
@@ -17,6 +19,7 @@ class Timeline;
 class QLabel;
 class QProgressBar;
 class QPushButton;
+class QTimer;
 class QVBoxLayout;
 
 // The waveform area: one panel per audio channel drawing the min/max peaks of
@@ -31,7 +34,6 @@ public:
     explicit WavePreview(Timeline *timeline, QWidget *parent = nullptr);
 
     void updateMediaFile(AppMediaFile *mfile);
-    // Set the window; a change below 2 ms only repaints the highlight.
     void setTime(double start, double end);
     void setWaveEnabled(bool enabled);
     void setMaximized(bool maximized);
@@ -55,13 +57,22 @@ protected:
 
 private:
     class Channel;
-    void updateWave();
+    // The columns of the window as it is now; the heights of "maximize" reach
+    // theirs gradually when `smooth` (scrolling), else at once.
+    void updateWave(bool smooth);
+    void updateGains(bool smooth);
+    void gainStep();
+    bool easeGains(double seconds);   // false: all there
     void updatePrompt();
 
     Timeline *timeline_;
     AppMediaFile *mfile_ = nullptr;
     std::unique_ptr<AudioPreviewData> data_;
+    WaveGrid grid_;
     double start_ = -1, end_ = -1;
+    QVector<float> gains_;   // per channel, as drawn
+    QTimer *gainTimer_;
+    QElapsedTimer gainClock_;
     bool enabled_ = false, maximized_ = false;
     QVBoxLayout *layout_;
     QWidget *loaderRow_;

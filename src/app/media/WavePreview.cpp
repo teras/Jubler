@@ -12,7 +12,9 @@
 #include <QPainter>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
+#include <cmath>
 
 #include "app/media/AppMediaFile.h"
 #include "app/media/Timeline.h"
@@ -50,7 +52,8 @@ void fill3DRect(QPainter &p, const QRectF &r, const QColor &c, double px) {
 
 const QColor BackEven(0, 20, 0), BackOdd(0, 20, 20);
 const QColor WaveColor(150, 220, 150);
-constexpr double DT = 0.002;
+constexpr double GAIN_TIME = 0.15;   // seconds: the time constant of a height change
+constexpr int GAIN_STEP_MS = 16;
 }  // namespace
 
 // One channel strip.
@@ -78,10 +81,12 @@ protected:
         const bool silent = !owner_->noAudio_->isHidden();   // no audio: no signal line to draw
         if (const AudioPreviewData *d = owner_->data_.get(); d && !silent) {
             if (index_ < d->channels) {
-                for (int i = 0; i < AudioPreviewData::LENGTH; ++i) {
-                    const double x1 = map.x(double(i) / AudioPreviewData::LENGTH), x2 = map.x(double(i + 1) / AudioPreviewData::LENGTH);
+                const double gain = owner_->gains_.value(index_, 1);
+                auto level = [gain](double v) { return std::clamp(0.5 + (v - 0.5) * gain, 0.0, 1.0); };
+                for (int i = 0; i < d->length; ++i) {
+                    const double x1 = map.x(double(i) / d->length), x2 = map.x(double(i + 1) / d->length);
                     // Positive samples upward: 1 → top, 0 → bottom.
-                    int y1 = int(h * (1 - d->maxOf(index_, i))), y2 = int(h * (1 - d->minOf(index_, i)));
+                    int y1 = int(h * (1 - level(d->maxOf(index_, i)))), y2 = int(h * (1 - level(d->minOf(index_, i))));
                     if (y1 > y2) std::swap(y1, y2);
                     p.fillRect(QRectF(x1, y1, std::max(map.onePixel(), x2 - x1), std::max(1, y2 - y1)), WaveColor);
                 }
@@ -132,12 +137,16 @@ WavePreview::WavePreview(Timeline *timeline, QWidget *parent) : QWidget(parent),
     noAudio_->setStyleSheet(QStringLiteral("color: lightgray; background: rgba(0, 0, 0, 160); border-radius: 4px; padding: 2px 8px;"));
     noAudio_->setAttribute(Qt::WA_TransparentForMouseEvents);
     noAudio_->hide();
+    gainTimer_ = new QTimer(this);
+    gainTimer_->setInterval(GAIN_STEP_MS);
+    connect(gainTimer_, &QTimer::timeout, this, &WavePreview::gainStep);
     timeline_->setWavePreview(this);
-    updateWave();
+    updateWave(false);
 }
 
 void WavePreview::resizeEvent(QResizeEvent *e) {
     QWidget::resizeEvent(e);
+    updateWave(false);
     for (QWidget *w : {static_cast<QWidget *>(analyseB_), static_cast<QWidget *>(noAudio_)}) {
         w->adjustSize();
         w->move((width() - w->width()) / 2, (height() - w->height()) / 2);
@@ -174,35 +183,38 @@ QSize WavePreview::minimumSizeHint() const { return QSize(10, 20); }
 
 void WavePreview::updateMediaFile(AppMediaFile *mfile) {
     mfile_ = mfile;
+    gains_.clear();   // another media: its heights at once
     updatePrompt();
 }
 
 void WavePreview::setTime(double start, double end) {
-    if (std::abs(start - start_) < DT && std::abs(end - end_) < DT) {
+    if (start == start_ && end == end_) {
         for (Channel *c : channels_) c->update();
         return;
     }
+    const bool scrolled = std::abs(start - start_) < (end - start) / 2;   // not a jump
     start_ = start;
     end_ = end;
-    updateWave();
+    updateWave(scrolled);
 }
 
 void WavePreview::setWaveEnabled(bool enabled) {
     enabled_ = enabled;
-    updateWave();
+    updateWave(false);
     updatePrompt();
 }
 
 void WavePreview::setMaximized(bool maximized) {
     maximized_ = maximized;
-    updateWave();
+    updateWave(false);
 }
 
-void WavePreview::updateWave() {
+void WavePreview::updateWave(bool smooth) {
     data_.reset();
-    if (enabled_ && mfile_) data_ = mfile_->getAudioPreview(start_, end_);
+    if (grid_.update(start_, end_, int(std::lround(width() * devicePixelRatioF())))) smooth = false;   // zoom, resize
+    if (enabled_ && mfile_) data_ = mfile_->getAudioPreview(grid_);
     if (!data_) data_ = std::make_unique<AudioPreviewData>(AudioPreviewData::demo());
-    if (maximized_) data_->normalize();
+    updateGains(smooth);
     if (channels_.size() == data_->channels) {   // same panels: repaint only
         for (Channel *c : channels_) c->update();
         return;
@@ -219,6 +231,37 @@ void WavePreview::updateWave() {
     }
 }
 
+void WavePreview::updateGains(bool smooth) {
+    if (!smooth || gains_.size() != data_->channels) {
+        gainTimer_->stop();
+        gains_.resize(data_->channels);
+        for (int c = 0; c < gains_.size(); ++c) gains_[c] = maximized_ ? data_->maximizeFactor(c) : 1;
+        return;
+    }
+    if (gainTimer_->isActive() || !easeGains(0)) return;
+    gainClock_.start();
+    gainTimer_->start();
+}
+
+bool WavePreview::easeGains(double seconds) {
+    const double part = 1 - std::exp(-seconds / GAIN_TIME);
+    bool moving = false;
+    for (int c = 0; c < gains_.size(); ++c) {
+        const float target = maximized_ ? data_->maximizeFactor(c) : 1;
+        gains_[c] += float((target - gains_[c]) * part);
+        if (std::abs(target - gains_[c]) <= 0.002f * target || (target == 0 && gains_[c] < 0.01f))
+            gains_[c] = target;
+        else
+            moving = true;
+    }
+    return moving;
+}
+
+void WavePreview::gainStep() {
+    if (!easeGains(gainClock_.restart() / 1000.0)) gainTimer_->stop();
+    for (Channel *c : channels_) c->update();
+}
+
 void WavePreview::startPeaks() {
     progress_->setRange(0, 100);
     progress_->setValue(0);
@@ -232,13 +275,13 @@ void WavePreview::updatePeaks(float position) {
         progress_->setRange(0, 0);   // busy indicator
     else
         progress_->setValue(int(position * 100));
-    updateWave();
+    updateWave(true);
     timeline_->update();   // key frames arrive with the peaks
 }
 
 void WavePreview::stopPeaks() {
     loaderRow_->hide();
-    updateWave();
+    updateWave(false);
     timeline_->update();
     updatePrompt();
 }
