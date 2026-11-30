@@ -38,6 +38,11 @@ public:
     // The audio streams of the media (the button shows only with more than
     // one), `current` the container index used; `pick` gets the user's choice.
     void setAudioStreams(const QList<AudioStreamInfo> &streams, int current, std::function<void(const AudioStreamInfo &)> pick);
+    // A drag of the playhead elsewhere than on the seek bar, as one on it: a
+    // fast seek to every place, an exact one to the last. A video that plays
+    // stands still meanwhile, and (with `resume`) plays on from there.
+    void dragTo(qint64 ms);
+    void endDrag(qint64 ms, bool resume);
     // (timeMs, playing) on every time tick.
     void setPlaybackObserver(std::function<void(qint64, bool)> fn) { observer_ = std::move(fn); }
 
@@ -76,6 +81,7 @@ private:
     QLabel *volumeL_, *speedL_;
     bool ignoringSlider_ = false;
     bool scrubbing_ = false;
+    bool playedBeforeDrag_ = false;
     bool moved_ = false;    // the handle was dragged since it was pressed
     qint64 scrubMs_ = -1;   // the latest drag target (mpv's other reports are skipped)
     qint64 durationMs_ = 0;

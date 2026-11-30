@@ -12,6 +12,7 @@
 #include <QEvent>
 #include <QToolTip>
 #include <cmath>
+#include <utility>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
@@ -301,6 +302,28 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
     });
 }
 
+void PreviewControls::dragTo(qint64 ms) {
+    if (!scrubbing_) {
+        playedBeforeDrag_ = player_->isPlaying();
+        if (playedBeforeDrag_) player_->pause();
+    }
+    scrubbing_ = moved_ = true;
+    scrubMs_ = ms;
+    ignoringSlider_ = true;
+    seek_->setValue(int(std::min<qint64>(ms, seek_->maximum())));
+    ignoringSlider_ = false;
+    setTimeLabel(ms);
+    player_->scrubTo(ms);
+}
+
+void PreviewControls::endDrag(qint64 ms, bool resume) {
+    scrubbing_ = false;
+    hidePopups();
+    player_->seek(ms);
+    // Dragged to the very end it stays there: a Play would start it over.
+    if (std::exchange(playedBeforeDrag_, false) && resume && !player_->isAtEnd()) player_->play();
+}
+
 void PreviewControls::setKeysEnabled(bool enabled) {
     for (QShortcut *s : std::as_const(keys_)) s->setEnabled(enabled);
 }
@@ -359,7 +382,7 @@ void PreviewControls::onMediaLoading(qint64 startMs) {
     // Nothing of the file being left behind survives: its length ruled the seek
     // bar, so a click on the bar meanwhile asked for a place of the old one.
     durationMs_ = 0;
-    scrubbing_ = moved_ = false;
+    scrubbing_ = moved_ = playedBeforeDrag_ = false;
     scrubMs_ = -1;
     ignoringSlider_ = true;
     seek_->setRange(0, 0);

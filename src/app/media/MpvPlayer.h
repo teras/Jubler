@@ -54,6 +54,7 @@ public:
     void pause();
     void togglePlayPause();
     bool isPlaying() const { return playing_; }
+    bool isAtEnd() const { return atEof_; }
     // Absolute, frame-exact seek (ms). Reported back through timeChanged.
     void seek(qint64 ms);
     // A drag of the seek bar: a fast (key-frame) seek.
@@ -152,6 +153,7 @@ private:
     // next restart of playback is its landing, not a file that just started.
     bool seeking_ = false;
     bool seekAccepted_ = false;
+    bool coarseSeek_ = false;   // the newest one goes to a key frame, not to its target
     // The newest report while the seek was on its way: mpv may report where it
     // lands *before* the restart, and never again if the position stays.
     qint64 landingMs_ = -1;

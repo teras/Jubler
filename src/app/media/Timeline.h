@@ -75,7 +75,7 @@ public:
     void setRuler(Ruler *r) { ruler_ = r; }
     void setSnap(bool snap) { snap_ = snap; }
     // Where the video is (seconds; negative: none), drawn as a line.
-    void setPlayhead(double seconds) { playhead_ = seconds; update(); }
+    void setPlayhead(double seconds);
     double playhead() const { return playhead_; }
     // A subtitle or an edge is being dragged (the view must not move under it).
     bool isDragging() const { return mouseDown_; }
@@ -145,7 +145,8 @@ private:
     QList<SubInfoPtr> remaining_, selected_, overlaps_;
 };
 
-// The time ruler under the bar. Port of `JRuler`.
+// The time ruler under the bar. Port of `JRuler`. Dragging it pans the view,
+// dragging the handle of the playhead (an addition of the port) moves the video.
 class Ruler : public QWidget {
     Q_OBJECT
 public:
@@ -154,14 +155,22 @@ public:
     QSize sizeHint() const override { return QSize(200, height_); }
     // A row click, a seek or play: a throw of the ruler stops.
     void stopInertia() { if (inertia_) inertia_->stop(); }
-    // Forwarded from the bar and the waveform off the subtitles (same width).
-    void forwardMousePress(QMouseEvent *e) { mousePressEvent(e); }
+    // Where the video is (seconds; negative: none): the handle is drawn there.
+    void setPlayhead(double seconds);
+    // The playhead is being moved by its handle.
+    bool isMovingPlayhead() const { return moving_; }
+    // Forwarded from the bar and the waveform off the subtitles (same width):
+    // they pan, the handle is grabbed on the ruler only.
+    void forwardMousePress(QMouseEvent *e) { pressPan(e); }
     void forwardMouseMove(QMouseEvent *e) { mouseMoveEvent(e); }
     void forwardMouseRelease(QMouseEvent *e) { mouseReleaseEvent(e); }
 
 signals:
     // Dragged: the window should start at `start` seconds.
     void panRequested(double start);
+    // The handle: being dragged to `seconds`, and let go there.
+    void playheadMoved(double seconds);
+    void playheadReleased(double seconds);
     // The mouse wheel over the ruler: handled as over the timeline (zoom).
     void wheelTurned(QWheelEvent *e);
 
@@ -171,12 +180,25 @@ protected:
     void mouseMoveEvent(QMouseEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;
     void wheelEvent(QWheelEvent *e) override { emit wheelTurned(e); }
+    void leaveEvent(QEvent *e) override;
+    void hideEvent(QHideEvent *e) override;
 
 private:
+    // The handle: a triangle on the top edge, grabbed a little beyond it.
+    static constexpr double HANDLE_WIDTH = 16.5, HANDLE_HEIGHT = 18, HANDLE_GRAB = 13;
     void inertiaStep();
+    void pressPan(QMouseEvent *e);
+    bool onHandle(double x) const;
+    void hover(double x);
+    void releaseHandle();
 
     ViewWindow *view_;
     int height_;
+    double playhead_ = -1;
+    // The handle: under the pointer, held, and held and moved; where it was
+    // pressed, how far from the line, and the time it was dragged to.
+    bool hovered_ = false, held_ = false, moving_ = false;
+    double pressX0_ = 0, grip_ = 0, handleTime_ = 0;
     double pressX_ = -1, pressStart_ = 0;   // the drag: pointer and window start at the press
     // Inertia after the release: recent pointer positions (ms, x) and the
     // velocity in seconds of time per second, decaying with friction.
