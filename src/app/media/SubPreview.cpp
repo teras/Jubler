@@ -38,6 +38,7 @@
 
 namespace {
 constexpr int ZOOM_INITIAL = 30;
+constexpr int ZOOM_CLICK = 5;   // slider positions per click of a zoom button
 constexpr int REFRESH_DEBOUNCE_MS = 100;   // the Java waited 300 ms (VLC)
 }  // namespace
 
@@ -120,18 +121,32 @@ void SubPreview::buildUi() {
     timePos_ = new QLabel(mainPanel);
     timePos_->setMinimumWidth(50);
     info->addWidget(timePos_, 1);
-    auto *zoomOut = new QLabel(mainPanel);
-    zoomOut->setPixmap(Theme::pixmap(QStringLiteral("zoomout"), Theme::naturalSize(QStringLiteral("zoomout")).width()));
-    zoomOut->setToolTip(__("Zoom out"));
+    auto zoomButton = [this, mainPanel](const QString &icon, const QString &tip, int notches) {
+        auto *b = new QToolButton(mainPanel);
+        b->setIcon(Theme::icon(icon));
+        b->setIconSize(Theme::naturalSize(icon));
+        b->setToolTip(tip);
+        b->setAutoRaise(true);
+        b->setAutoRepeat(true);
+        b->setFocusPolicy(Qt::NoFocus);
+        connect(b, &QToolButton::clicked, this, [this, notches]() { zoomBy(notches); });
+        return b;
+    };
+    auto *zoomOut = zoomButton(QStringLiteral("zoomout"), __("Zoom out"), ZOOM_CLICK);
     zoom_ = new QSlider(Qt::Horizontal, mainPanel);
     zoom_->setRange(0, ViewWindow::ZOOM_MAX);
     zoom_->setValue(ZOOM_INITIAL);
     zoom_->setInvertedAppearance(true);
     zoom_->setToolTip(__("Subtitle zoom factor"));
     zoom_->setFixedWidth(100);
-    auto *zoomIn = new QLabel(mainPanel);
-    zoomIn->setPixmap(Theme::pixmap(QStringLiteral("zoomin"), Theme::naturalSize(QStringLiteral("zoomin")).width()));
-    zoomIn->setToolTip(__("Zoom in"));
+    auto *zoomIn = zoomButton(QStringLiteral("zoomin"), __("Zoom in"), -ZOOM_CLICK);
+    // At an end there is nothing more to zoom.
+    auto zoomEnds = [this, zoomOut, zoomIn]() {
+        zoomOut->setEnabled(zoom_->value() < ViewWindow::ZOOM_MAX);
+        zoomIn->setEnabled(zoom_->value() > 0);
+    };
+    connect(zoom_, &QSlider::valueChanged, this, zoomEnds);
+    zoomEnds();
     info->addWidget(zoomOut);
     info->addWidget(zoom_);
     info->addWidget(zoomIn);
