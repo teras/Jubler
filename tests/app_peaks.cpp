@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "app/media/AudioPeaks.h"
+#include "core/media/MediaCache.h"
 
 static QString g_media, g_noAudio, g_long;
 
@@ -36,7 +37,7 @@ static bool settle(const std::shared_ptr<AudioPeaks> &p) {
 }
 
 static QStringList cacheFiles() {
-    return QDir(qEnvironmentVariable("XDG_CACHE_HOME") + QStringLiteral("/jubler/peaks")).entryList({QStringLiteral("*.jacache")}, QDir::Files);
+    return QDir(MediaCache::dir(QStringLiteral("peaks"))).entryList({QStringLiteral("*.jacache")}, QDir::Files);
 }
 
 static WaveGrid grid(double from, double to, int columns) {
@@ -68,7 +69,7 @@ static void testCacheWithoutRequest() {
 }
 
 static void testBrokenCache() {
-    const QString cache = qEnvironmentVariable("XDG_CACHE_HOME") + QStringLiteral("/jubler/peaks/") + cacheFiles().value(0);
+    const QString cache = MediaCache::dir(QStringLiteral("peaks")) + QLatin1Char('/') + cacheFiles().value(0);
     {
         QFile f(cache);
         CHECK(f.open(QIODevice::WriteOnly | QIODevice::Truncate), "the cache can be spoilt");
@@ -78,8 +79,10 @@ static void testBrokenCache() {
     p->start(false);
     CHECK(settle(p), "the cache check ends");
     CHECK(!p->isReady(), "a broken cache is not peaks");
-    QFile f(cache);
-    CHECK(f.open(QIODevice::ReadOnly) && f.readAll() == "not a cache", "a broken cache starts no analysis by itself");
+    {   // closed again: Windows replaces no open file
+        QFile f(cache);
+        CHECK(f.open(QIODevice::ReadOnly) && f.readAll() == "not a cache", "a broken cache starts no analysis by itself");
+    }
     // Asked for while the cache is still being read: not lost.
     p.reset();
     auto q = AudioPeaks::forFile(g_media, -1);

@@ -103,6 +103,18 @@ void SubPreview::buildUi() {
     ruler_ = new Ruler(&view_, mainPanel);
     timeline_->setRuler(ruler_);
     connect(ruler_, &Ruler::wheelTurned, this, [this](QWheelEvent *e) { timeline_->forwardWheel(e); });
+    // The view stays still under the handle; let go, it goes on as it was:
+    // following the video, or where it has been panned to.
+    connect(ruler_, &Ruler::playheadMoved, this, [this](double seconds) {
+        if (!controls_ || !player_->hasMedia()) return;
+        view_.setHeld(true);
+        controls_->dragTo(qint64(std::llround(seconds * 1000)));
+    });
+    connect(ruler_, &Ruler::playheadReleased, this, [this](double seconds) {
+        view_.setHeld(false);
+        if (!controls_ || !player_->hasMedia()) return;
+        controls_->endDrag(qint64(std::llround(seconds * 1000)), enabled_);   // a closed preview stays paused
+    });
     connect(ruler_, &Ruler::panRequested, this, [this](double start) {
         if (!view_.setWindow(start, start + view_.getDuration(), false)) return;   // held under a subtitle drag
         following_ = false;   // looking elsewhere: the view no longer follows the video
@@ -566,7 +578,7 @@ void SubPreview::onPlaybackProgress(qint64 ms, bool playing) {
     Subtitles *subs = parent_->getSubtitles();
     if (!subs || subs->isEmpty()) return;
     // No row changes under a subtitle drag or while the pipette waits for a pick.
-    if (timeline_->isDragging() || grabMode_) return;
+    if (timeline_->isDragging() || ruler_->isMovingPlayhead() || grabMode_) return;
     const double seconds = ms / 1000.0;
     if (followedIndex_ >= 0 && followedIndex_ < subs->size() && subs->get(followedIndex_)->isInTime(seconds)) return;
     const int idx = findActiveSub(seconds);

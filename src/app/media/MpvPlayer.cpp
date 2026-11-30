@@ -622,7 +622,9 @@ void MpvPlayer::scrubTo(qint64 ms) {
 
 void MpvPlayer::seek(qint64 ms) {
     dropRange();   // going somewhere else ends a played range
-    if (loaded_ && standsAt(ms)) return;   // the frame of that moment is the one shown
+    // The frame of that moment is the one shown. Not while a key-frame seek
+    // there is on its way: it lands elsewhere.
+    if (loaded_ && !(seeking_ && coarseSeek_) && standsAt(ms)) return;
     applySeek(ms);
 }
 
@@ -665,6 +667,7 @@ void MpvPlayer::applySeek(qint64 ms, bool exact) {
     }
     // The player can only stand on a frame, so it lands on the first one at or
     // after `ms`; the position comes from its own report of that landing.
+    coarseSeek_ = !exact;
     sendSeek(QString::number(ms / 1000.0, 'f', 3), exact ? QStringLiteral("absolute+exact") : QStringLiteral("absolute+keyframes"));
 }
 
@@ -688,6 +691,7 @@ void MpvPlayer::skip(qint64 deltaMs) {
     // once, and the report of the landing corrects it.
     timeMs_ = std::max<qint64>(0, timeMs_ + deltaMs);
     if (durationMs_ > 0) timeMs_ = std::min(timeMs_, durationMs_);
+    coarseSeek_ = false;
     sendSeek(QString::number(deltaMs / 1000.0, 'f', 3), QStringLiteral("relative+exact"));
 }
 

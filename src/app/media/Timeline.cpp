@@ -13,6 +13,7 @@
 #include <QWheelEvent>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "app/media/SubPreview.h"
 #include "app/media/WavePreview.h"
@@ -51,6 +52,12 @@ Timeline::Timeline(MainWindow *parent, ViewWindow *view, SubPreview *preview, QW
     : QWidget(widget), parent_(parent), view_(view), preview_(preview) {
     setMouseTracking(true);
     setMinimumSize(20, 20);
+}
+
+void Timeline::setPlayhead(double seconds) {
+    playhead_ = seconds;
+    update();
+    if (ruler_) ruler_->setPlayhead(seconds);
 }
 
 void Timeline::repaintAll() {
@@ -435,6 +442,7 @@ const int TICK_SKIP[] = {10, 5, 2};
 Ruler::Ruler(ViewWindow *view, QWidget *parent) : QWidget(parent), view_(view), height_(30) {
     setFixedHeight(height_);
     setCursor(Qt::OpenHandCursor);   // it can be dragged to pan the view
+    setMouseTracking(true);          // the handle lights up under the pointer
     inertia_ = new QTimer(this);
     inertia_->setInterval(16);
     connect(inertia_, &QTimer::timeout, this, &Ruler::inertiaStep);
@@ -459,8 +467,57 @@ void Ruler::inertiaStep() {
     if (pxPerSecond < MIN_SPEED_PX || view_->getStart() == before) inertia_->stop();
 }
 
-// Grab the time and drag it: dragging right shows earlier times.
+void Ruler::setPlayhead(double seconds) {
+    if (playhead_ == seconds) return;
+    playhead_ = seconds;
+    if (underMouse() && !held_ && pressX_ < 0) hover(mapFromGlobal(QCursor::pos()).x());   // it goes by itself while playing
+    update();
+}
+
+bool Ruler::onHandle(double x) const {
+    if (playhead_ < 0 || width() <= 0 || view_->getDuration() <= 0) return false;
+    const double f = (playhead_ - view_->getStart()) / view_->getDuration();
+    return f >= 0 && f <= 1 && std::abs(x - f * width()) <= HANDLE_GRAB;
+}
+
+void Ruler::hover(double x) {
+    const bool on = onHandle(x);
+    setCursor(on ? Qt::SizeHorCursor : Qt::OpenHandCursor);
+    if (on == hovered_) return;
+    hovered_ = on;
+    update();
+}
+
+void Ruler::leaveEvent(QEvent *e) {
+    if (hovered_ && !held_) hover(-1e9);
+    QWidget::leaveEvent(e);
+}
+
+// No release comes to a hidden widget.
+void Ruler::hideEvent(QHideEvent *e) {
+    releaseHandle();
+    QWidget::hideEvent(e);
+}
+
+void Ruler::releaseHandle() {
+    held_ = false;
+    if (std::exchange(moving_, false)) emit playheadReleased(handleTime_);
+    update();
+}
+
 void Ruler::mousePressEvent(QMouseEvent *e) {
+    if (e->button() == Qt::LeftButton && onHandle(e->position().x())) {
+        inertia_->stop();
+        held_ = true;
+        pressX0_ = e->position().x();
+        grip_ = pressX0_ - (playhead_ - view_->getStart()) / view_->getDuration() * width();
+        return;
+    }
+    pressPan(e);
+}
+
+// Grab the time and drag it: dragging right shows earlier times.
+void Ruler::pressPan(QMouseEvent *e) {
     if (e->button() != Qt::LeftButton) return;
     inertia_->stop();   // a touch stops a throw
     pressX_ = e->position().x();
@@ -470,6 +527,17 @@ void Ruler::mousePressEvent(QMouseEvent *e) {
 }
 
 void Ruler::mouseMoveEvent(QMouseEvent *e) {
+    if (held_) {
+        if (!moving_ && std::abs(e->position().x() - pressX0_) < 2) return;   // a click on it moves nothing
+        moving_ = true;
+        const double start = view_->getStart(), duration = view_->getDuration();
+        const double t = start + (e->position().x() - grip_) * duration / std::max(1, width());
+        // Short of the end: the video stands on the next frame, still in view.
+        handleTime_ = std::clamp(t, start, start + duration - std::max(0.05, duration / std::max(1, width())));
+        emit playheadMoved(handleTime_);
+        return;
+    }
+    if (pressX_ < 0) hover(e->position().x());
     if (pressX_ < 0 || width() <= 0) return;
     const qint64 now = clock_.elapsed();
     samples_.append({now, e->position().x()});
@@ -479,6 +547,12 @@ void Ruler::mouseMoveEvent(QMouseEvent *e) {
 
 void Ruler::mouseReleaseEvent(QMouseEvent *e) {
     if (e->button() != Qt::LeftButton) return;
+    if (held_) {
+        releaseHandle();
+        hover(e->position().x());
+        return;
+    }
+    if (pressX_ < 0) return;
     // The throw: the pointer's speed over the drag's last moments (none when
     // the hand stopped before letting go).
     const qint64 now = clock_.elapsed();
@@ -529,4 +603,12 @@ void Ruler::paintEvent(QPaintEvent *) {
         } else
             line(h / 4);
     }
+    const double f = playhead_ < 0 ? -1 : (playhead_ - view_->getStart()) / view_->getDuration();
+    if (f < 0 || f > 1) return;
+    const double x = map.x(f), mid = x + map.onePixel() / 2, half = HANDLE_WIDTH / 2;
+    p.fillRect(QRectF(x, 0, map.onePixel(), h), Timeline::PlayheadColor);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Timeline::PlayheadColor.darker(170));
+    p.setBrush(hovered_ || held_ ? Timeline::PlayheadColor.lighter(135) : Timeline::PlayheadColor);
+    p.drawPolygon(QPolygonF{{mid - half, 0.5}, {mid + half, 0.5}, {mid + half, 5.5}, {mid, HANDLE_HEIGHT}, {mid - half, 5.5}});
 }
