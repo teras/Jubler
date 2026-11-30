@@ -108,6 +108,7 @@ void SubPreview::buildUi() {
         windowHasChanged(nullptr);
     });
     wave_ = new WavePreview(timeline_, mainPanel);
+    wave_->setStateListener([this]() { parent_->updatePreviewActions(); });
     // No scrollbar of its own: the video's seek bar moves the preview (it
     // centres on the video position), the ruler pans it.
     audioCol->addWidget(wave_, 1);
@@ -305,7 +306,7 @@ void SubPreview::zoomBy(int notches) {
 // The view centred on `t` seconds (keeping its zoom), while it follows the
 // video: from a seek/play/row click until the ruler is dragged.
 void SubPreview::centreView(double t) {
-    if (!following_ || t < 0) return;
+    if (!following_ || t < 0 || videoOnly_) return;
     const double half = view_.getDuration() / 2;
     if (view_.setWindow(t - half, t + half, false)) windowHasChanged(nullptr);   // not under a subtitle drag
 }
@@ -369,7 +370,15 @@ void SubPreview::updateAudioStreams() {
 // The analysis runs while the preview is on and a media is in hand: either of
 // the two can be the one that just arrived.
 void SubPreview::startPeaks() {
-    if (enabled_ && mfile_) mfile_->startPeaks(decoderListener());
+    if (enabled_ && mfile_) mfile_->startPeaks(decoderListener(), false);
+}
+
+void SubPreview::analyseAudio() {
+    if (enabled_) wave_->analyse();
+}
+
+bool SubPreview::canAnalyseAudio() const {
+    return enabled_ && wave_->canAnalyse();
 }
 
 void SubPreview::setPreviewEnabled(bool enabled) {
@@ -456,12 +465,32 @@ void SubPreview::setMaxWave(bool maximized) {
     wave_->setMaximized(maximized);
 }
 
+// Meanwhile nothing hidden is kept up to date (the view, the followed row: the
+// table, the editor and the plugins would hear of every one); on leaving,
+// they catch up once with where the video is.
 void SubPreview::setVideoOnly(bool on) {
     if (on) splitState_ = split_->saveState();
+    videoOnly_ = on;
     split_->widget(1)->setVisible(!on);
     if (!on) split_->restoreState(splitState_);
     // A synchronisation under way stays: it goes on when the table is back.
     if (controls_) controls_->setPipetteVisible(!on);
+    if (on) {
+        playedWhileVideoOnly_ = false;
+        return;
+    }
+    if (!player_ || !player_->isValid() || !player_->hasMedia()) return;
+    const double t = player_->timeMs() / 1000.0;
+    timeline_->setPlayhead(t);
+    if (playedWhileVideoOnly_ && !grabMode_) {
+        const int idx = findActiveSub(t);
+        followedIndex_ = idx;
+        if (idx >= 0 && idx != parent_->getSelectedRowIdx()) parent_->followPlaybackSelection(idx);
+    }
+    following_ = true;
+    ruler_->stopInertia();
+    centreView(t);
+    wave_->update();
 }
 
 void SubPreview::setSnapToSubtitle(bool snap) {
@@ -501,6 +530,10 @@ int SubPreview::findActiveSub(double seconds) const {
 }
 
 void SubPreview::onPlaybackProgress(qint64 ms, bool playing) {
+    if (videoOnly_) {   // nothing of it is seen: caught up on leaving
+        playedWhileVideoOnly_ |= playing;
+        return;
+    }
     timeline_->setPlayhead(ms / 1000.0);
     wave_->update();
     // Playing: the view stays centred on the playhead (a seek from the video's

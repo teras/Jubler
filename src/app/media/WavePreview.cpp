@@ -7,6 +7,7 @@
 #include "app/media/WavePreview.h"
 
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QProgressBar>
@@ -74,7 +75,8 @@ protected:
         }
         p.setPen(Qt::white);
         p.drawRect(0, 0, w - 1, h - 1);
-        if (const AudioPreviewData *d = owner_->data_.get()) {
+        const bool silent = !owner_->noAudio_->isHidden();   // no audio: no signal line to draw
+        if (const AudioPreviewData *d = owner_->data_.get(); d && !silent) {
             if (index_ < d->channels) {
                 for (int i = 0; i < AudioPreviewData::LENGTH; ++i) {
                     const double x1 = map.x(double(i) / AudioPreviewData::LENGTH), x2 = map.x(double(i + 1) / AudioPreviewData::LENGTH);
@@ -85,8 +87,10 @@ protected:
                 }
             }
         }
-        p.setPen(Qt::lightGray);
-        p.drawLine(1, h / 2, w - 1, h / 2);
+        if (!silent) {
+            p.setPen(Qt::lightGray);
+            p.drawLine(1, h / 2, w - 1, h / 2);
+        }
         const double start = owner_->start_, span = owner_->end_ - owner_->start_, head = owner_->timeline_->playhead();
         if (head >= 0 && span > 0)
             p.fillRect(QRectF(map.x((head - start) / span), 0, map.onePixel(), h), Timeline::PlayheadColor);
@@ -112,13 +116,57 @@ WavePreview::WavePreview(Timeline *timeline, QWidget *parent) : QWidget(parent),
     progress_->setRange(0, 100);
     progress_->setTextVisible(true);
     auto *cancel = new QPushButton(__("Cancel"), loaderRow_);
+    cancel->setCursor(Qt::ArrowCursor);   // not the one the timeline gives this widget
     connect(cancel, &QPushButton::clicked, this, [this]() { if (mfile_) mfile_->cancelPeaks(); });
     lr->addWidget(progress_, 1);
     lr->addWidget(cancel);
     loaderRow_->hide();
     layout_->addWidget(loaderRow_);
+    // Over the strips, in their middle.
+    analyseB_ = new QPushButton(__("Analyse audio (waveform and key frames)"), this);
+    analyseB_->setFocusPolicy(Qt::NoFocus);
+    analyseB_->setCursor(Qt::ArrowCursor);
+    connect(analyseB_, &QPushButton::clicked, this, [this]() { analyse(); });
+    analyseB_->hide();
+    noAudio_ = new QLabel(__("No audio"), this);
+    noAudio_->setStyleSheet(QStringLiteral("color: lightgray; background: rgba(0, 0, 0, 160); border-radius: 4px; padding: 2px 8px;"));
+    noAudio_->setAttribute(Qt::WA_TransparentForMouseEvents);
+    noAudio_->hide();
     timeline_->setWavePreview(this);
     updateWave();
+}
+
+void WavePreview::resizeEvent(QResizeEvent *e) {
+    QWidget::resizeEvent(e);
+    for (QWidget *w : {static_cast<QWidget *>(analyseB_), static_cast<QWidget *>(noAudio_)}) {
+        w->adjustSize();
+        w->move((width() - w->width()) / 2, (height() - w->height()) / 2);
+    }
+}
+
+bool WavePreview::canAnalyse() const {
+    return enabled_ && mfile_ && mfile_->peaksState() == AppMediaFile::PeaksState::MISSING;
+}
+
+bool WavePreview::analyse() {
+    if (!canAnalyse()) return false;
+    mfile_->startPeaks(this, true);
+    updatePrompt();
+    return true;
+}
+
+void WavePreview::updatePrompt() {
+    const AppMediaFile::PeaksState state = enabled_ && mfile_ ? mfile_->peaksState() : AppMediaFile::PeaksState::NONE;
+    analyseB_->setVisible(state == AppMediaFile::PeaksState::MISSING);
+    noAudio_->setVisible(state == AppMediaFile::PeaksState::NO_AUDIO);
+    for (QWidget *w : {static_cast<QWidget *>(analyseB_), static_cast<QWidget *>(noAudio_)}) {
+        if (!w->isVisible()) continue;
+        w->adjustSize();
+        w->move((width() - w->width()) / 2, (height() - w->height()) / 2);
+        w->raise();
+    }
+    for (Channel *c : channels_) c->update();
+    if (stateChanged_) stateChanged_();
 }
 
 QSize WavePreview::sizeHint() const { return QSize(50, 50); }
@@ -126,6 +174,7 @@ QSize WavePreview::minimumSizeHint() const { return QSize(10, 20); }
 
 void WavePreview::updateMediaFile(AppMediaFile *mfile) {
     mfile_ = mfile;
+    updatePrompt();
 }
 
 void WavePreview::setTime(double start, double end) {
@@ -141,6 +190,7 @@ void WavePreview::setTime(double start, double end) {
 void WavePreview::setWaveEnabled(bool enabled) {
     enabled_ = enabled;
     updateWave();
+    updatePrompt();
 }
 
 void WavePreview::setMaximized(bool maximized) {
@@ -173,6 +223,7 @@ void WavePreview::startPeaks() {
     progress_->setRange(0, 100);
     progress_->setValue(0);
     loaderRow_->show();
+    updatePrompt();
 }
 
 // The peaks decoded so far are drawn while the analysis goes on.
@@ -189,4 +240,5 @@ void WavePreview::stopPeaks() {
     loaderRow_->hide();
     updateWave();
     timeline_->update();
+    updatePrompt();
 }

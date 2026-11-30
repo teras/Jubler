@@ -198,6 +198,10 @@ Prosím ukončete Jubler a restartujte jej pro použití změn.</translation>
         <translation>Všechny titulky</translation>
     </message>
     <message>
+        <source>All supported files</source>
+        <translation>Všechny podporované soubory</translation>
+    </message>
+    <message>
         <source>Alpha Channel</source>
         <translation>Alfa kanál</translation>
     </message>
@@ -230,6 +234,14 @@ Please check the log file for details.</source>
 {0}
 
 Podrobnosti najdete v souboru protokolu.</translation>
+    </message>
+    <message>
+        <source>Analyse audio</source>
+        <translation>Analyzovat zvuk</translation>
+    </message>
+    <message>
+        <source>Analyse audio (waveform and key frames)</source>
+        <translation>Analyzovat zvuk (waveform a klíčové snímky)</translation>
     </message>
     <message>
         <source>Angle</source>
@@ -272,6 +284,18 @@ Všechny titulky s tímto stylem se vrátí do stylu výchozího (default)</tran
     <message>
         <source>Attach a video to this document first, then search for its subtitles.</source>
         <translation>Nejprve k tomuto dokumentu připojte video a poté vyhledejte jeho titulky.</translation>
+    </message>
+    <message>
+        <source>Audio stream</source>
+        <translation>Audio stream</translation>
+    </message>
+    <message>
+        <source>Audio stream:</source>
+        <translation>Audio stream:</translation>
+    </message>
+    <message>
+        <source>Audio stream: {0}</source>
+        <translation>Audio stream: {0}</translation>
     </message>
     <message>
         <source>Audio too long for a WAV file</source>
@@ -680,10 +704,6 @@ Všechny titulky s tímto stylem se vrátí do stylu výchozího (default)</tran
     <message>
         <source>Configure UI related parameters</source>
         <translation>Nastavit parametry rozhraní</translation>
-    </message>
-    <message>
-        <source>Configure audio/video preview parameters</source>
-        <translation>Nastavit parametry náhledu zvuku/videa</translation>
     </message>
     <message>
         <source>Configure external tools</source>
@@ -1414,14 +1434,6 @@ Začít od začátku?</translation>
         <translation>Z</translation>
     </message>
     <message>
-        <source>From embedded subtitles</source>
-        <translation>Z vložených titulků</translation>
-    </message>
-    <message>
-        <source>From video file</source>
-        <translation>Z video souboru</translation>
-    </message>
-    <message>
         <source>Galician</source>
         <translation>Galicijština</translation>
     </message>
@@ -1576,6 +1588,10 @@ Začít od začátku?</translation>
     <message>
         <source>Import from Java Jubler</source>
         <translation>Importovat z Java Jubleru</translation>
+    </message>
+    <message>
+        <source>Import from video</source>
+        <translation>Importovat z videa</translation>
     </message>
     <message>
         <source>Import preferences</source>
@@ -1822,10 +1838,6 @@ Začít od začátku?</translation>
         <translation>Načíst</translation>
     </message>
     <message>
-        <source>Load Subtitles</source>
-        <translation>Načíst titulky</translation>
-    </message>
-    <message>
         <source>Load recipe</source>
         <translation>Načíst recept</translation>
     </message>
@@ -1880,6 +1892,10 @@ Začít od začátku?</translation>
     <message>
         <source>Match by video hash</source>
         <translation>Přiřadit podle otisku videa</translation>
+    </message>
+    <message>
+        <source>Maximize video</source>
+        <translation>Maximalizovat video</translation>
     </message>
     <message>
         <source>Maximize waveform visualization</source>
@@ -2006,10 +2022,6 @@ Začít od začátku?</translation>
         <translation>Nové prvky UI se projeví po restartu Jubleru</translation>
     </message>
     <message>
-        <source>New from video file</source>
-        <translation>Nový z video souboru</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Nalezeny nové zásuvné moduly</translation>
     </message>
@@ -2022,8 +2034,8 @@ Začít od začátku?</translation>
         <translation>Nový recept</translation>
     </message>
     <message>
-        <source>New subtitle after current one</source>
-        <translation>Nový titulek za současným</translation>
+        <source>New subtitle at the video position</source>
+        <translation>Nový titulek na pozici videa</translation>
     </message>
     <message>
         <source>New version is available</source>
@@ -2056,6 +2068,10 @@ Začít od začátku?</translation>
     <message>
         <source>No Jubler preferences found</source>
         <translation>Nebyla nalezena žádná nastavení Jubleru</translation>
+    </message>
+    <message>
+        <source>No audio</source>
+        <translation>Bez zvuku</translation>
     </message>
     <message>
         <source>No audio stream</source>
@@ -3106,10 +3122,6 @@ Chcete je použít v této verzi?</translation>
         <translation>Stopa titulků</translation>
     </message>
     <message>
-        <source>Subtitle stream:</source>
-        <translation>Stopa titulků:</translation>
-    </message>
-    <message>
         <source>Subtitle time changes</source>
         <translation>Časové změny titulků</translation>
     </message>
@@ -3194,6 +3206,10 @@ Opravdu chcete zavřít okno?</translation>
     <message>
         <source>The amount of time in order to shift the subtitles</source>
         <translation>Velikost časového úseku, který se použije k posunutí titulků</translation>
+    </message>
+    <message>
+        <source>The audio stream that is heard, shown as the waveform and given to the external tools</source>
+        <translation>Audio stream, který je slyšet, zobrazuje se jako waveform a předává se externím nástrojům</translation>
     </message>
     <message>
         <source>The autosaved file was kept in {0}</source>
@@ -3346,10 +3362,6 @@ Please provide a valid file name.</source>
 Prosím zadejte správné jméno souboru.</translation>
     </message>
     <message>
-        <source>This file has no subtitle streams.</source>
-        <translation>Tento soubor neobsahuje žádné stopy titulků.</translation>
-    </message>
-    <message>
         <source>This file has only image-based subtitles, which cannot be imported as text.</source>
         <translation>Tento soubor obsahuje pouze obrázkové titulky, které nelze importovat jako text.</translation>
     </message>
@@ -3364,6 +3376,10 @@ Prosím zadejte správné jméno souboru.</translation>
     <message>
         <source>This recipe needs audio (%a) but no media file is attached.</source>
         <translation>Tento recept potřebuje zvuk (%a), ale není připojen žádný mediální soubor.</translation>
+    </message>
+    <message>
+        <source>This recipe needs audio (%s) but no media file is attached.</source>
+        <translation>Tento recept potřebuje zvuk (%s), ale není připojen žádný mediální soubor.</translation>
     </message>
     <message>
         <source>This recipe needs audio (%w) but no media file is attached.</source>
@@ -3822,6 +3838,10 @@ Prosím jděte do konfigurace Azure překladače a zadejte svůj klíč znovu.</
         <translation>vstupní soubor titulků</translation>
     </message>
     <message>
+        <source>the number of the audio stream used, among the audio streams of that file, from 0 (ffmpeg -map 0:a:%s)</source>
+        <translation>číslo použitého audio streamu mezi audio streamy toho souboru, od 0 (ffmpeg -map 0:a:%s)</translation>
+    </message>
+    <message>
         <source>the output</source>
         <translation>výstup</translation>
     </message>
@@ -3836,6 +3856,10 @@ Prosím jděte do konfigurace Azure překladače a zadejte svůj klíč znovu.</
     <message>
         <source>unknown</source>
         <translation>neznámý</translation>
+    </message>
+    <message>
+        <source>{0} has several audio streams. Which one is heard and shown as the waveform?</source>
+        <translation>{0} má několik audio streamů. Který má být slyšet a zobrazen jako waveform?</translation>
     </message>
     <message>
         <source>{0} is not available</source>

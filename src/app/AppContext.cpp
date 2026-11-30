@@ -92,9 +92,9 @@ void addRecentFile(const SubFile &file) {
 void updateRecents() {
     QList<SubFile> &list = recentFiles();
     for (MainWindow *w : g_windows) {
-        if (!w->getSubtitles()) continue;
-        const SubFile &sf = w->getSubtitles()->getSubFile();
-        if (!sf.exists()) continue;
+        const std::optional<SubFile> entry = w->recentEntry();
+        if (!entry || !entry->exists()) continue;
+        const SubFile &sf = *entry;
         list.removeAll(sf);
         list.append(sf);
     }

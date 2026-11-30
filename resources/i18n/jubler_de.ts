@@ -198,6 +198,10 @@ Bitte beenden Sie Jubler und starten Sie es neu, um die Änderungen anzuwenden.<
         <translation>Alle Untertitel</translation>
     </message>
     <message>
+        <source>All supported files</source>
+        <translation>Alle unterstützten Dateien</translation>
+    </message>
+    <message>
         <source>Alpha Channel</source>
         <translation>Alphakanal</translation>
     </message>
@@ -230,6 +234,14 @@ Please check the log file for details.</source>
 {0}
 
 Bitte prüfen Sie die Protokolldatei für Details.</translation>
+    </message>
+    <message>
+        <source>Analyse audio</source>
+        <translation>Audio analysieren</translation>
+    </message>
+    <message>
+        <source>Analyse audio (waveform and key frames)</source>
+        <translation>Audio analysieren (Wellenform und Schlüsselbilder)</translation>
     </message>
     <message>
         <source>Angle</source>
@@ -272,6 +284,18 @@ Alle Untertitel mit diesem Stil werden auf den Standardstil gesetzt</translation
     <message>
         <source>Attach a video to this document first, then search for its subtitles.</source>
         <translation>Hängen Sie zuerst ein Video an dieses Dokument an und suchen Sie dann nach dessen Untertiteln.</translation>
+    </message>
+    <message>
+        <source>Audio stream</source>
+        <translation>Audiostrom</translation>
+    </message>
+    <message>
+        <source>Audio stream:</source>
+        <translation>Audiostrom:</translation>
+    </message>
+    <message>
+        <source>Audio stream: {0}</source>
+        <translation>Audiostrom: {0}</translation>
     </message>
     <message>
         <source>Audio too long for a WAV file</source>
@@ -680,10 +704,6 @@ Alle Untertitel mit diesem Stil werden auf den Standardstil gesetzt</translation
     <message>
         <source>Configure UI related parameters</source>
         <translation>UI-bezogene Parameter konfigurieren</translation>
-    </message>
-    <message>
-        <source>Configure audio/video preview parameters</source>
-        <translation>Parameter für Audio-/Videovorschau konfigurieren</translation>
     </message>
     <message>
         <source>Configure external tools</source>
@@ -1414,14 +1434,6 @@ Fange vorn wieder an.</translation>
         <translation>Von</translation>
     </message>
     <message>
-        <source>From embedded subtitles</source>
-        <translation>Aus eingebetteten Untertiteln</translation>
-    </message>
-    <message>
-        <source>From video file</source>
-        <translation>Aus Videodatei</translation>
-    </message>
-    <message>
         <source>Galician</source>
         <translation>Galizisch</translation>
     </message>
@@ -1576,6 +1588,10 @@ Fange vorn wieder an.</translation>
     <message>
         <source>Import from Java Jubler</source>
         <translation>Aus Java-Jubler importieren</translation>
+    </message>
+    <message>
+        <source>Import from video</source>
+        <translation>Aus dem Video importieren</translation>
     </message>
     <message>
         <source>Import preferences</source>
@@ -1822,10 +1838,6 @@ Fange vorn wieder an.</translation>
         <translation>Öffnen</translation>
     </message>
     <message>
-        <source>Load Subtitles</source>
-        <translation>Untertitel öffnen</translation>
-    </message>
-    <message>
         <source>Load recipe</source>
         <translation>Rezept laden</translation>
     </message>
@@ -1880,6 +1892,10 @@ Fange vorn wieder an.</translation>
     <message>
         <source>Match by video hash</source>
         <translation>Nach Video-Fingerabdruck abgleichen</translation>
+    </message>
+    <message>
+        <source>Maximize video</source>
+        <translation>Video maximieren</translation>
     </message>
     <message>
         <source>Maximize waveform visualization</source>
@@ -2006,10 +2022,6 @@ Fange vorn wieder an.</translation>
         <translation>Neue UI-Elemente werden nach dem Neustart von Jubler angewendet</translation>
     </message>
     <message>
-        <source>New from video file</source>
-        <translation>Neu aus Videodatei</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Neue Plugins gefunden</translation>
     </message>
@@ -2022,8 +2034,8 @@ Fange vorn wieder an.</translation>
         <translation>Neues Rezept</translation>
     </message>
     <message>
-        <source>New subtitle after current one</source>
-        <translation>Nach aktueller Position</translation>
+        <source>New subtitle at the video position</source>
+        <translation>Neuer Untertitel an der Videoposition</translation>
     </message>
     <message>
         <source>New version is available</source>
@@ -2056,6 +2068,10 @@ Fange vorn wieder an.</translation>
     <message>
         <source>No Jubler preferences found</source>
         <translation>Keine Jubler-Einstellungen gefunden</translation>
+    </message>
+    <message>
+        <source>No audio</source>
+        <translation>Kein Audio</translation>
     </message>
     <message>
         <source>No audio stream</source>
@@ -3106,10 +3122,6 @@ Möchten Sie sie in dieser Version verwenden?</translation>
         <translation>Untertitelspur</translation>
     </message>
     <message>
-        <source>Subtitle stream:</source>
-        <translation>Untertitelspur:</translation>
-    </message>
-    <message>
         <source>Subtitle time changes</source>
         <translation>Zeitänderungen der Untertitel</translation>
     </message>
@@ -3194,6 +3206,10 @@ Wirklich beenden?</translation>
     <message>
         <source>The amount of time in order to shift the subtitles</source>
         <translation>Die Anzahl an Zeit, die die Untertitel verschoben werden sollen</translation>
+    </message>
+    <message>
+        <source>The audio stream that is heard, shown as the waveform and given to the external tools</source>
+        <translation>Der Audiostrom, der zu hören ist, als Wellenform gezeigt und an die externen Werkzeuge gegeben wird</translation>
     </message>
     <message>
         <source>The autosaved file was kept in {0}</source>
@@ -3346,10 +3362,6 @@ Please provide a valid file name.</source>
 Bitte gültigen Dateinamen angeben.</translation>
     </message>
     <message>
-        <source>This file has no subtitle streams.</source>
-        <translation>Diese Datei enthält keine Untertitelspuren.</translation>
-    </message>
-    <message>
         <source>This file has only image-based subtitles, which cannot be imported as text.</source>
         <translation>Diese Datei enthält nur bildbasierte Untertitel, die nicht als Text importiert werden können.</translation>
     </message>
@@ -3364,6 +3376,10 @@ Bitte gültigen Dateinamen angeben.</translation>
     <message>
         <source>This recipe needs audio (%a) but no media file is attached.</source>
         <translation>Dieses Rezept benötigt Audio (%a), aber es ist keine Mediendatei angehängt.</translation>
+    </message>
+    <message>
+        <source>This recipe needs audio (%s) but no media file is attached.</source>
+        <translation>Dieses Rezept benötigt Audio (%s), aber es ist keine Mediendatei angehängt.</translation>
     </message>
     <message>
         <source>This recipe needs audio (%w) but no media file is attached.</source>
@@ -3822,6 +3838,10 @@ Bitte gehen Sie zur Azure-Übersetzungskonfiguration und geben Sie Ihren Schlüs
         <translation>die Eingabe-Untertiteldatei</translation>
     </message>
     <message>
+        <source>the number of the audio stream used, among the audio streams of that file, from 0 (ffmpeg -map 0:a:%s)</source>
+        <translation>die Nummer des verwendeten Audiostroms unter den Audioströmen dieser Datei, ab 0 (ffmpeg -map 0:a:%s)</translation>
+    </message>
+    <message>
         <source>the output</source>
         <translation>die Ausgabe</translation>
     </message>
@@ -3836,6 +3856,10 @@ Bitte gehen Sie zur Azure-Übersetzungskonfiguration und geben Sie Ihren Schlüs
     <message>
         <source>unknown</source>
         <translation>unbekannt</translation>
+    </message>
+    <message>
+        <source>{0} has several audio streams. Which one is heard and shown as the waveform?</source>
+        <translation>{0} hat mehrere Audioströme. Welcher soll zu hören sein und als Wellenform gezeigt werden?</translation>
     </message>
     <message>
         <source>{0} is not available</source>

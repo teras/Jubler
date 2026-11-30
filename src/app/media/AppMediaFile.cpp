@@ -13,11 +13,7 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QApplication>
-#include <QEventLoop>
 #include <QFileInfo>
-#include <QFutureWatcher>
-#include <QHash>
-#include <QtConcurrent/QtConcurrentRun>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -331,23 +327,7 @@ void AppMediaFile::setAudioFileUnused() {
 }
 
 QList<AudioStreamInfo> AppMediaFile::audioStreamsOf(const QString &path) {
-    // Probed once per version of a file: the media dialogs and the preview ask often.
-    static QHash<QString, QList<AudioStreamInfo>> known;   // GUI thread only
-    if (path.isEmpty() || !QFileInfo::exists(path)) return {};
-    const QString id = MediaCache::identity(path);
-    auto it = known.constFind(id);
-    if (it != known.constEnd()) return *it;
-    // Off the GUI thread (a slow share), the window kept painted meanwhile.
-    QFutureWatcher<QList<AudioStreamInfo>> probe;
-    QEventLoop wait;
-    QObject::connect(&probe, &QFutureWatcher<QList<AudioStreamInfo>>::finished, &wait, &QEventLoop::quit);
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-    probe.setFuture(QtConcurrent::run([path]() { return MediaProbe::audioStreams(path); }));
-    if (!probe.isFinished()) wait.exec(QEventLoop::ExcludeUserInputEvents);
-    QApplication::restoreOverrideCursor();
-    const QList<AudioStreamInfo> streams = probe.result();
-    known.insert(id, streams);
-    return streams;
+    return MediaProbe::infoNow(path).audioStreams;   // probed once per file version
 }
 
 QList<AudioStreamInfo> AppMediaFile::audioStreams() const {
@@ -413,7 +393,7 @@ void AppMediaFile::disconnectListener() {
     listener_ = nullptr;
 }
 
-bool AppMediaFile::startPeaks(AudioPeaksListener *listener) {
+bool AppMediaFile::startPeaks(AudioPeaksListener *listener, bool analyse) {
     disconnectListener();
     if (!audio_) return false;
     // Kept since the preview was last on, but the file has changed since.
@@ -427,9 +407,19 @@ bool AppMediaFile::startPeaks(AudioPeaksListener *listener) {
         listenerConnections_.append(QObject::connect(p, &AudioPeaks::progress, ctx, [listener](float v) { listener->updatePeaks(v); }, Qt::QueuedConnection));
         listenerConnections_.append(QObject::connect(p, &AudioPeaks::finished, ctx, [listener](bool) { listener->stopPeaks(); }, Qt::QueuedConnection));
         // Joining an analysis another window started: show its progress row too.
-        if (p->isRunning()) listener->startPeaks();
+        if (p->isAnalysing()) listener->startPeaks();
     }
-    return peaks_->start();
+    return peaks_->start(analyse);
+}
+
+AppMediaFile::PeaksState AppMediaFile::peaksState() const {
+    if (!audio_) return PeaksState::NONE;
+    if (peaks_ && peaks_->isReady()) return PeaksState::READY;
+    if (peaks_ && peaks_->isAnalysing()) return PeaksState::ANALYSING;
+    // Only what is known already: a probe still under way (a slow share) is not waited for.
+    if (const std::optional<MediaInfo> info = MediaProbe::known(audio_->getPath()); info && info->audioStreams.isEmpty()) return PeaksState::NO_AUDIO;
+    if (peaks_ && peaks_->isRunning()) return PeaksState::CHECKING;
+    return PeaksState::MISSING;
 }
 
 void AppMediaFile::stopPeaks() {

@@ -14,7 +14,10 @@
 #include <QPointer>
 #include <memory>
 
+#include <optional>
+
 #include "app/ui/SubEditor.h"
+#include "core/media/SubtitleStreams.h"
 #include "core/subs/Subtitles.h"
 #include "core/undo/UndoList.h"
 
@@ -71,17 +74,28 @@ public:
     MainWindow *loadFileFromHere(const SubFile &sfile, bool forceIntoSameWindow);
     MainWindow *loadFile(const SubFile &sfile, bool forceIntoSameWindow);
     void saveFile(const SubFile &sfile);
-    void newFromVideo(const QString &video);
-    // The subtitles inside a media file as a document. `stream` is a remembered
-    // container stream (-1: ask); when it is gone or holds another language,
-    // the same language is looked up and only then is the user asked again.
-    void openEmbedded(const QString &video, int stream, const QString &language);
+    // A video as an empty document of its own (the untouched start window or
+    // File > New makes room for it) with the preview on; `attach`: into this
+    // window when it holds subtitles without a video (a drop, the command
+    // line). The window that took it, null when none did.
+    MainWindow *newFromVideo(const QString &video, bool attach);
+    bool isUntouched() const;
+    // What this window stands for in the recent files: its document's file, or
+    // the video (with the imported stream) of a document that has no file yet.
+    std::optional<SubFile> recentEntry() const {
+        if (recentOverride_) return recentOverride_;
+        if (subs_) return subs_->getSubFile();
+        return std::nullopt;
+    }
     void recentMenuCallback(const SubFile *sfile);
     void setSubs(std::unique_ptr<Subtitles> newsubs);
     void enableWindowControls(bool asNewWindow);
     void enableSaveControls();
     void closeWindow(bool unsaveCheck, bool keepApplicationAlive);
     void openDroppedFiles(const QStringList &paths);
+    // Files from outside (a drop, the command line): the subtitles first, then
+    // the videos, each into the window the previous one went to.
+    void openFiles(const QStringList &paths, bool fromHere);
     void makeDraggable(QWidget *w);
     QPoint dragOffset_;
     bool dragIgnored_ = true;
@@ -135,6 +149,8 @@ public:
     void setPreviewOrientation(bool horizontal);
     void resetPreviewPanels();
     void setMaxWaveMenu(bool on);
+    // The preview menu entries that follow the preview's state (Analyse audio).
+    void updatePreviewActions();
     // The video takes the whole window: everything else hides (the menus'
     // shortcuts still work, Escape leaves it) and comes back as it was.
     void setVideoMaximized(bool on);
@@ -169,8 +185,11 @@ private:
     // File menu actions.
     void fileNew();
     void fileNewChild();
-    void fileNewFromVideo();
-    void fileNewFromEmbedded();
+    // The embedded subtitles of the video: the bar's button and its import.
+    void updateEmbeddedRow();
+    void importFromBar(int stream);
+    void importRecentStream(int stream, const QString &language);
+    bool importEmbedded(const SubtitleStreamInfo &stream);
     void addPluginTools();
     void runPluginTool(const std::shared_ptr<jubler::Tool> &tool);
     bool dispatchPluginEvent(const std::function<bool(jubler::EventListener &, jubler::Document &)> &call);
@@ -216,6 +235,7 @@ private:
     bool ignoreTableSelections_ = false;
     bool playbackDrivenSelection_ = false;
     SubEntryPtr lastChangedSub_;
+    std::optional<SubFile> recentOverride_;   // see recentEntry()
     bool registered_ = false;
     std::function<void(QWidget *)> newVersionCb_;
 
@@ -245,6 +265,7 @@ private:
     QMenu *popup_;
     QMenu *recentMenu_, *styleMenu_, *stylePopup_, *deleteMenu_, *markMenu_, *markPopup_, *columnsMenu_, *columnsPopup_, *toolsMenu_, *previewMenu_, *externalsMenu_;
     QAction *actSave_, *actSaveAs_, *actRevert_, *actChild_, *actInfo_, *actQuality_, *actUndo_, *actRedo_, *actToolsLock_, *actEnablePreview_, *actMaxWave_, *actSnap_, *actPlayAudio_;
+    QAction *actAnalyse_ = nullptr, *actMaxVideo_ = nullptr;   // the preview may report before the menus exist
     QList<QAction *> columnActs_, columnPopupActs_;
     QAction *tbSave_, *tbEncoding_, *tbInfo_, *tbQuality_, *tbCut_, *tbCopy_, *tbPaste_, *tbUndo_, *tbRedo_, *tbSort_, *tbPreview_, *tbOrientation_, *tbNewVersion_;
     QMap<QString, QAction *> namedActions_;

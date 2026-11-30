@@ -65,6 +65,7 @@ private:
     QToolBar *bar_;
     QToolButton *playPause_, *volumeB_, *speedB_, *pipetteB_, *streamB_;
     QAction *streamAction_;
+    int streamNumber_ = 0;   // shown on the stream button
     QList<QWidget *> transport_;
     QMenu *volumePopup_, *speedPopup_;
     QSlider *volumeS_, *speedS_;

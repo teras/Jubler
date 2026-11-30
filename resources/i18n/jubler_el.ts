@@ -198,6 +198,10 @@ Please exit Jubler and restart it to apply the changes.</source>
         <translation>Όλοι οι υπότιτλοι</translation>
     </message>
     <message>
+        <source>All supported files</source>
+        <translation>Όλα τα υποστηριζόμενα αρχεία</translation>
+    </message>
+    <message>
         <source>Alpha Channel</source>
         <translation>Κανάλι alpha</translation>
     </message>
@@ -230,6 +234,14 @@ Please check the log file for details.</source>
 {0}
 
 Ελέγξτε το αρχείο καταγραφής για λεπτομέρειες.</translation>
+    </message>
+    <message>
+        <source>Analyse audio</source>
+        <translation>Ανάλυση ήχου</translation>
+    </message>
+    <message>
+        <source>Analyse audio (waveform and key frames)</source>
+        <translation>Ανάλυση ήχου (κυματομορφή και βασικά καρέ)</translation>
     </message>
     <message>
         <source>Angle</source>
@@ -272,6 +284,18 @@ All subtitles having this style will fall back to default</source>
     <message>
         <source>Attach a video to this document first, then search for its subtitles.</source>
         <translation>Επισυνάψτε πρώτα ένα βίντεο σε αυτό το έγγραφο και μετά αναζητήστε τους υποτίτλους του.</translation>
+    </message>
+    <message>
+        <source>Audio stream</source>
+        <translation>Ροή ήχου</translation>
+    </message>
+    <message>
+        <source>Audio stream:</source>
+        <translation>Ροή ήχου:</translation>
+    </message>
+    <message>
+        <source>Audio stream: {0}</source>
+        <translation>Ροή ήχου: {0}</translation>
     </message>
     <message>
         <source>Audio too long for a WAV file</source>
@@ -680,10 +704,6 @@ All subtitles having this style will fall back to default</source>
     <message>
         <source>Configure UI related parameters</source>
         <translation>Ρύθμιση παραμέτρων διεπαφής</translation>
-    </message>
-    <message>
-        <source>Configure audio/video preview parameters</source>
-        <translation>Ρύθμιση παραμέτρων προεπισκόπησης ήχου/βίντεο</translation>
     </message>
     <message>
         <source>Configure external tools</source>
@@ -1414,14 +1434,6 @@ Start from the beginnning.</source>
         <translation>Από</translation>
     </message>
     <message>
-        <source>From embedded subtitles</source>
-        <translation>Από ενσωματωμένους υπότιτλους</translation>
-    </message>
-    <message>
-        <source>From video file</source>
-        <translation>Από αρχείο βίντεο</translation>
-    </message>
-    <message>
         <source>Galician</source>
         <translation>Γαλικιανά</translation>
     </message>
@@ -1576,6 +1588,10 @@ Start from the beginnning.</source>
     <message>
         <source>Import from Java Jubler</source>
         <translation>Εισαγωγή από το Jubler σε Java</translation>
+    </message>
+    <message>
+        <source>Import from video</source>
+        <translation>Εισαγωγή από το βίντεο</translation>
     </message>
     <message>
         <source>Import preferences</source>
@@ -1822,10 +1838,6 @@ Start from the beginnning.</source>
         <translation>Φόρτωσε</translation>
     </message>
     <message>
-        <source>Load Subtitles</source>
-        <translation>Φόρτωση υποτίτλων</translation>
-    </message>
-    <message>
         <source>Load recipe</source>
         <translation>Φόρτωση συνταγής</translation>
     </message>
@@ -1880,6 +1892,10 @@ Start from the beginnning.</source>
     <message>
         <source>Match by video hash</source>
         <translation>Αντιστοίχιση με βάση το αποτύπωμα του βίντεο</translation>
+    </message>
+    <message>
+        <source>Maximize video</source>
+        <translation>Μεγιστοποίηση βίντεο</translation>
     </message>
     <message>
         <source>Maximize waveform visualization</source>
@@ -2006,10 +2022,6 @@ Start from the beginnning.</source>
         <translation>Τα νέα στοιχεία UI θα εφαρμοστούν αφού επανεκκινήσετε το Jubler</translation>
     </message>
     <message>
-        <source>New from video file</source>
-        <translation>Νέο από αρχείο βίντεο</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Βρέθηκαν νέα πρόσθετα</translation>
     </message>
@@ -2022,8 +2034,8 @@ Start from the beginnning.</source>
         <translation>Νέα συνταγή</translation>
     </message>
     <message>
-        <source>New subtitle after current one</source>
-        <translation>Νέος υπότιτλος μετά τη τρέχουσα θέση</translation>
+        <source>New subtitle at the video position</source>
+        <translation>Νέος υπότιτλος στη θέση του βίντεο</translation>
     </message>
     <message>
         <source>New version is available</source>
@@ -2056,6 +2068,10 @@ Start from the beginnning.</source>
     <message>
         <source>No Jubler preferences found</source>
         <translation>Δεν βρέθηκαν προτιμήσεις του Jubler</translation>
+    </message>
+    <message>
+        <source>No audio</source>
+        <translation>Χωρίς ήχο</translation>
     </message>
     <message>
         <source>No audio stream</source>
@@ -3106,10 +3122,6 @@ Do you want to use them in this version?</source>
         <translation>Ροή υποτίτλων</translation>
     </message>
     <message>
-        <source>Subtitle stream:</source>
-        <translation>Ροή υποτίτλων:</translation>
-    </message>
-    <message>
         <source>Subtitle time changes</source>
         <translation>Χρονικές αλλαγές υποτίτλων</translation>
     </message>
@@ -3194,6 +3206,10 @@ Do you really want to close this window?</source>
     <message>
         <source>The amount of time in order to shift the subtitles</source>
         <translation>Ο χρόνος όπου θα μετακινηθούν οι υπότιτλοι</translation>
+    </message>
+    <message>
+        <source>The audio stream that is heard, shown as the waveform and given to the external tools</source>
+        <translation>Η ροή ήχου που ακούγεται, εμφανίζεται ως κυματομορφή και δίνεται στα εξωτερικά εργαλεία</translation>
     </message>
     <message>
         <source>The autosaved file was kept in {0}</source>
@@ -3346,10 +3362,6 @@ Please provide a valid file name.</source>
 Παρακαλώ δώσετε ένα πραγματικό αρχείο.</translation>
     </message>
     <message>
-        <source>This file has no subtitle streams.</source>
-        <translation>Αυτό το αρχείο δεν έχει ροές υποτίτλων.</translation>
-    </message>
-    <message>
         <source>This file has only image-based subtitles, which cannot be imported as text.</source>
         <translation>Αυτό το αρχείο έχει μόνο υπότιτλους σε μορφή εικόνας, που δεν μπορούν να εισαχθούν ως κείμενο.</translation>
     </message>
@@ -3364,6 +3376,10 @@ Please provide a valid file name.</source>
     <message>
         <source>This recipe needs audio (%a) but no media file is attached.</source>
         <translation>Αυτή η συνταγή χρειάζεται ήχο (%a) αλλά δεν έχει συνδεθεί αρχείο πολυμέσων.</translation>
+    </message>
+    <message>
+        <source>This recipe needs audio (%s) but no media file is attached.</source>
+        <translation>Αυτή η συνταγή χρειάζεται ήχο (%s) αλλά δεν έχει συνδεθεί αρχείο πολυμέσων.</translation>
     </message>
     <message>
         <source>This recipe needs audio (%w) but no media file is attached.</source>
@@ -3822,6 +3838,10 @@ Please go to Azure translation configuration and enter your key again.</source>
         <translation>το αρχείο υποτίτλων εισόδου</translation>
     </message>
     <message>
+        <source>the number of the audio stream used, among the audio streams of that file, from 0 (ffmpeg -map 0:a:%s)</source>
+        <translation>ο αριθμός της ροής ήχου που χρησιμοποιείται, ανάμεσα στις ροές ήχου του αρχείου, από το 0 (ffmpeg -map 0:a:%s)</translation>
+    </message>
+    <message>
         <source>the output</source>
         <translation>η έξοδος</translation>
     </message>
@@ -3836,6 +3856,10 @@ Please go to Azure translation configuration and enter your key again.</source>
     <message>
         <source>unknown</source>
         <translation>άγνωστη</translation>
+    </message>
+    <message>
+        <source>{0} has several audio streams. Which one is heard and shown as the waveform?</source>
+        <translation>Το {0} έχει πολλές ροές ήχου. Ποια θα ακούγεται και θα εμφανίζεται ως κυματομορφή;</translation>
     </message>
     <message>
         <source>{0} is not available</source>

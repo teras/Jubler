@@ -9,9 +9,11 @@
 #include <QWidget>
 
 #include "core/formats/SubFormat.h"
+#include "core/media/SubtitleStreams.h"
 
 class QComboBox;
 class QLabel;
+class QPushButton;
 class QToolButton;
 class QMenu;
 class AppMediaFile;
@@ -64,8 +66,9 @@ private:
     bool commitPending_ = false;
 };
 
-// The bar above the table: encoding, FPS and format of the document. Port of
-// `JEncodingBar`.
+// The bar above the table: encoding, FPS and format of the document, and
+// while the document is empty a button that imports the text subtitles inside
+// its video (not in the Java). Port of `JEncodingBar`.
 class EncodingBar : public QWidget {
     Q_OBJECT
 public:
@@ -74,9 +77,16 @@ public:
     QString encoding() const;
     float fps() const;
     QString formatName() const;
+    // The subtitle streams of the video, `preselected` (a container stream id)
+    // the preferred one.
+    void setEmbeddedStreams(const QList<SubtitleStreamInfo> &streams, int preselected);
+    // Importing is offered only while the document is empty.
+    void setImportAllowed(bool allowed);
+    bool offersImport() const { return importAllowed_ && !streams_.isEmpty(); }
 
 signals:
     void reloadRequested();
+    void importRequested(int stream);   // container stream id
     void formatSelected(const SubFormatPtr &format);
     void mediaChanged();
 
@@ -85,5 +95,11 @@ private:
     RateChooser *rate_;
     QLabel *fpsLabel_;
     QComboBox *format_;
+    void updateImport();
+    QLabel *imageOnly_;
+    QPushButton *import_;
+    QMenu *importMenu_;
+    QList<SubtitleStreamInfo> streams_;   // the text ones
+    bool onlyImages_ = false, importAllowed_ = false;
     bool updating_ = false;
 };

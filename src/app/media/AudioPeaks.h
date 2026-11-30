@@ -44,13 +44,14 @@ public:
     virtual QObject *peaksContext() = 0;
 };
 
-// The waveform of one audio source: its default audio stream decoded once
-// (in the background, libav) to 16-bit min/max peaks per 2 ms held in memory,
-// shared by every window showing the same file. The peaks decoded so far can
-// be drawn while the analysis runs. Complete peaks are kept in the user cache
-// folder (about 12 MB per hour of stereo, 512 MB in total, least recently used
-// dropped first) so a file is decoded
-// once, not at every start.
+// The waveform of one audio source: its audio stream decoded (in the
+// background, libav) to 16-bit min/max peaks per 2 ms held in memory, shared
+// by every window showing the same file, together with the video key frames
+// met on the way. The peaks decoded so far can be drawn while the analysis
+// runs. Complete peaks are kept in the user cache folder (about 12 MB per hour
+// of stereo, 512 MB in total, least recently used dropped first). Decoding
+// costs minutes of CPU on a long film, so it happens only when the user asks
+// for it; the cache of an earlier analysis is read without asking.
 class AudioPeaks : public QObject {
     Q_OBJECT
 public:
@@ -66,10 +67,16 @@ public:
     QString path() const { return path_; }
     // The version of the file, and the stream, these peaks are of.
     QString identity() const { return identity_; }
-    // Starts the analysis unless it is done or running; true when ready.
-    bool start();
+    // Reads the cached peaks in the background and, with `analyse`, decodes
+    // the audio when there are none (also when asked while the cache is still
+    // being read). Nothing is started when ready or running; true when ready.
+    // `finished` tells the outcome: false without a cache and without an
+    // analysis, or when the analysis failed or was cancelled.
+    bool start(bool analyse);
     bool isReady() const { return ready_; }
     bool isRunning() const { return running_; }
+    // Decoding the audio (not only reading the cache).
+    bool isAnalysing() const { return analysing_; }
     void cancel() { cancel_ = true; }
     // Peaks of [from,to] seconds (the part decoded so far while running), or
     // null before the first samples.
@@ -98,9 +105,10 @@ private:
     QString path_, identity_;
     int stream_ = -1;
     QString cacheFile_;   // named after the version analysed, not the one on disk later
-    std::atomic<bool> running_{false}, ready_{false}, cancel_{false};
-    std::mutex lifeMutex_;   // running_ ↔ orphaned_ hand-over
+    std::atomic<bool> running_{false}, ready_{false}, cancel_{false}, analysing_{false};
+    std::mutex lifeMutex_;   // running_ ↔ orphaned_ hand-over, analyse_
     bool orphaned_ = false;
+    bool analyse_ = false;   // decoding was asked for: done if the cache misses
     std::thread worker_;
     mutable std::mutex mutex_;   // guards the fields below while the worker writes them
     int rate_ = 0, channels_ = 0;

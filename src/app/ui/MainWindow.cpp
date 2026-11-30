@@ -6,7 +6,6 @@
 
 #include <QPointer>
 #include <QFutureWatcher>
-#include <QInputDialog>
 #include <QShortcut>
 #include <QRegularExpression>
 #include <QProgressDialog>
@@ -25,7 +24,6 @@
 #include <QDragEnterEvent>
 #include <QCloseEvent>
 #include <QDesktopServices>
-#include <QFileDialog>
 #include <QDir>
 #include <QFileInfo>
 #include <QHeaderView>
@@ -312,6 +310,7 @@ void MainWindow::buildLayout() {
     connect(encodingBar_, &EncodingBar::reloadRequested, this, &MainWindow::reloadFromBar);
     connect(encodingBar_, &EncodingBar::formatSelected, this, &MainWindow::applyFormatFromBar);
     connect(encodingBar_, &EncodingBar::mediaChanged, this, &MainWindow::mediaChanged);
+    connect(encodingBar_, &EncodingBar::importRequested, this, &MainWindow::importFromBar);
     encodingBox_ = box(encodingBar_);
     bl->addWidget(encodingBox_);
 
@@ -370,11 +369,8 @@ void MainWindow::buildMenus() {
     QMenu *newM = file->addMenu(__("New..."));
     addMenuAction(newM, __("File"), QStringLiteral("FNF"), QKeySequence(Qt::CTRL | Qt::Key_N), [this]() { fileNew(); }, true);
     actChild_ = addMenuAction(newM, __("Child"), QStringLiteral("FNC"), QKeySequence(), [this]() { fileNewChild(); });
-    addMenuAction(newM, __("From video file"), QStringLiteral("FNV"), QKeySequence(), [this]() { fileNewFromVideo(); }, true);
-    // Symmetric with New: a subtitle file or the subtitles inside a video.
-    QMenu *openM = file->addMenu(__("Open..."));
-    addMenuAction(openM, __("File"), QStringLiteral("FOP"), QKeySequence(Qt::CTRL | Qt::Key_O), [this]() { fileOpen(); }, true);
-    addMenuAction(openM, __("From embedded subtitles"), QStringLiteral("FNE"), QKeySequence(), [this]() { fileNewFromEmbedded(); }, true);
+    // A subtitle file or a video (its subtitles are offered on the bar).
+    addMenuAction(file, __("Open..."), QStringLiteral("FOP"), QKeySequence(Qt::CTRL | Qt::Key_O), [this]() { fileOpen(); }, true);
     actRevert_ = addMenuAction(file, __("Revert"), QStringLiteral("FRE"), QKeySequence(), [this]() { fileRevert(); });
     recentMenu_ = file->addMenu(__("Recent files"));
     actSave_ = addMenuAction(file, __("Save"), QStringLiteral("FSV"), QKeySequence(Qt::CTRL | Qt::Key_S), [this]() { fileSave(); });
@@ -472,6 +468,11 @@ void MainWindow::buildMenus() {
     actSnap_->setCheckable(true);
     actSnap_->setChecked(true);
     actPlayAudio_ = addMenuAction(previewMenu_, __("Play current subtitle"), QStringLiteral("TPP"), QKeySequence(), [this]() { preview_->playbackWave(); });
+    actAnalyse_ = addMenuAction(previewMenu_, __("Analyse audio"), QStringLiteral("TPW"), QKeySequence(), [this]() { preview_->analyseAudio(); });
+    previewMenu_->addSeparator();
+    // The video filling the window, as a double click on it; Escape leaves.
+    actMaxVideo_ = addMenuAction(previewMenu_, __("Maximize video"), QStringLiteral("TPV"), QKeySequence(), [this]() { setVideoMaximized(actMaxVideo_->isChecked()); });
+    actMaxVideo_->setCheckable(true);
     externalsMenu_ = new QMenu(__("Externals"), this);
     if (SystemDependent::isFlatpak())
         externalsMenu_->menuAction()->setVisible(false);
@@ -694,12 +695,14 @@ void MainWindow::rowHasChanged(int row, bool updateDisplay) {
     if (row < 0) return;
     model_->rowsChanged(row, row);
     if (updateDisplay) displaySubData();
+    encodingBar_->setImportAllowed(subs_ && isEmptyContent());
     if (preview_->isPreviewEnabled()) preview_->refreshSubtitles();
 }
 
 void MainWindow::showInfo() {
     subeditor_->setTotal(subs_ ? subs_->size() : 0);
     subeditor_->setUnsaved(isUnsaved());
+    encodingBar_->setImportAllowed(subs_ && isEmptyContent());
     if (!subs_ || subs_->getSubFile().getSaveFile().isEmpty()) {
         setWindowTitle(QStringLiteral("Jubler"));
         setWindowModified(false);
@@ -858,8 +861,11 @@ void MainWindow::updateToolsAvailability() {
 }
 
 void MainWindow::mediaChanged() {
-    resolveAudioStream();
+    const QPointer<MainWindow> self(this);
+    resolveAudioStream();   // may ask
+    if (!self) return;
     updateToolsAvailability();
+    updateEmbeddedRow();
     // The encoding bar's "FPS from video" and the preview hold the media
     // pointer: re-point them at the current object.
     if (subs_ && !encodingBar_->isHidden())
@@ -937,6 +943,7 @@ MainWindow *MainWindow::loadFile(const SubFile &sfileIn, bool forceIntoSameWindo
     if (isAutoload) work->undo_.invalidateSaveMark(); else work->undo_.setSaveMark();
     const QString encoding = sfile.getEncoding();
     work->setSubs(std::move(newsubs));
+    work->recentOverride_.reset();
     work->encodingBar_->showFor(encoding, work->mfile_.get(), work->subs_.get());
     work->encodingBar_->show();
     work->tbEncoding_->setChecked(true);
@@ -961,6 +968,7 @@ void MainWindow::saveFile(const SubFile &sfile) {
         enableWindowControls(false);
         undo_.setSaveMark();
         subs_->setSubFile(sfile);
+        recentOverride_.reset();   // the document is its file now
         showInfo();
         AppContext::updateRecents();
         dispatchPluginEvent([](jubler::EventListener &l, jubler::Document &d) { l.afterSave(d); return true; });
@@ -977,6 +985,7 @@ void MainWindow::fileNew() {
     s->setLoadedBytes(QByteArray(""));  // "armed": the bar shows now and auto-hides on the first edit
     const QString enc = s->getSubFile().getEncoding();
     work->setSubs(std::move(s));
+    work->recentOverride_.reset();
     work->enableSaveControls();
     work->encodingBar_->showFor(enc, work->mfile_.get(), work->subs_.get());
     work->encodingBar_->show();
@@ -1004,80 +1013,21 @@ void MainWindow::fileNewChild() {
     AppContext::updateRecents();
 }
 
-void MainWindow::fileNewFromVideo() {
-    const QString video = QFileDialog::getOpenFileName(this, __("New from video file"), FileCommunicator::getDefaultDirPath(), AppMediaFile::videoFilterString());
-    if (video.isEmpty() || !QFileInfo::exists(video)) return;
-    FileCommunicator::setDefaultDir(QFileInfo(video).path());
-    newFromVideo(video);
-}
-
-// A text subtitle stream of a media file (mkv, mp4, …) as a new document,
-// with that media attached. (Not in the Java Jubler: libav makes it native.)
-void MainWindow::fileNewFromEmbedded() {
-    const VideoFile *current = mfile_ ? mfile_->getVideoFile() : nullptr;
-    const QString start = current && current->exists() ? current->getPath() : FileCommunicator::getDefaultDirPath();
-    const QString video = QFileDialog::getOpenFileName(this, __("Import embedded subtitles"), start, AppMediaFile::videoFilterString());
-    if (video.isEmpty() || !QFileInfo::exists(video)) return;
-    FileCommunicator::setDefaultDir(QFileInfo(video).path());
-    openEmbedded(video, -1, QString());
-}
-
-void MainWindow::openEmbedded(const QString &video, int stream, const QString &language) {
+// A text subtitle stream of the document's video as the document, as if read
+// from a file named after the video and the language. (Not in the Java
+// Jubler: libav makes it native.)
+bool MainWindow::importEmbedded(const SubtitleStreamInfo &chosen) {
     const QString title = __("Import embedded subtitles");
-    if (video.isEmpty() || !QFileInfo::exists(video)) return;
-
-    // Off the GUI thread (a slow or stale mount must not freeze the window).
-    const QPointer<MainWindow> self(this);
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-    QFutureWatcher<QList<SubtitleStreamInfo>> probe;
-    {
-        QEventLoop wait;
-        connect(&probe, &QFutureWatcher<QList<SubtitleStreamInfo>>::finished, &wait, &QEventLoop::quit);
-        probe.setFuture(QtConcurrent::run([video]() { return MediaProbe::subtitleStreams(video); }));
-        wait.exec(QEventLoop::ExcludeUserInputEvents);
-    }
-    QApplication::restoreOverrideCursor();
-    if (!self) return;
-    const QList<SubtitleStreamInfo> all = probe.result();
-    QList<SubtitleStreamInfo> streams;
-    for (const SubtitleStreamInfo &s : all)
-        if (s.extractable) streams.append(s);
-    if (streams.isEmpty()) {
-        QMessageBox::information(this, title, all.isEmpty() ? __("This file has no subtitle streams.")
-                                                            : __("This file has only image-based subtitles, which cannot be imported as text."));
-        return;
-    }
-    // A recent entry names its stream; if the file changed, the same language
-    // is taken, and only if that is gone too is the user asked again.
-    int remembered = -1;
-    for (int i = 0; i < streams.size(); ++i)
-        if (streams.at(i).id == stream && streams.at(i).language == language) remembered = i;
-    if (remembered < 0 && !language.isEmpty())
-        for (int i = streams.size() - 1; i >= 0; --i)
-            if (streams.at(i).language == language) remembered = i;
-
-    SubtitleStreamInfo chosen = streams.first();
-    if (remembered >= 0) {
-        chosen = streams.at(remembered);
-    } else if (streams.size() > 1) {
-        QStringList items;
-        for (const SubtitleStreamInfo &s : streams) {
-            QString item = QStringLiteral("#%1").arg(s.index + 1);
-            if (!s.language.isEmpty()) item += QStringLiteral(" — ") + s.language;
-            if (!s.title.isEmpty()) item += QStringLiteral(" — ") + s.title;
-            items.append(item + QStringLiteral(" (") + s.codecDescription + QLatin1Char(')'));
-        }
-        bool ok = false;
-        const QString item = QInputDialog::getItem(this, title, __("Subtitle stream:"), items, 0, false, &ok);
-        if (!ok) return;
-        chosen = streams.at(std::max(0, int(items.indexOf(item))));
-    }
+    const VideoFile *v = mfile_ ? mfile_->getVideoFile() : nullptr;
+    if (!subs_ || !v || !v->exists()) return false;
+    const QString video = v->getPath();
 
     // The whole file is read (a subtitle stream is spread over it): progress + cancel.
     // The dialog belongs to the window (which may be closed from another one
     // while this waits): on the heap, so its destruction is the window's to do,
     // and watched through a QPointer. The reading thread touches nothing of it
     // — it only writes a percentage that a timer here reads.
+    const QPointer<MainWindow> self(this);
     QPointer<QProgressDialog> progress = new QProgressDialog(__("Reading subtitles…"), __("Cancel"), 0, 100, this);
     progress->setWindowTitle(title);
     progress->setWindowModality(Qt::WindowModal);
@@ -1099,13 +1049,14 @@ void MainWindow::openEmbedded(const QString &video, int stream, const QString &l
     loop.exec();
     tick.stop();
     const EmbeddedSubtitles::Result res = watcher.result();
-    if (!self) return;   // the window was closed meanwhile (the dialog went with it)
+    if (!self) return false;   // the window was closed meanwhile (the dialog went with it)
     progress->reset();
     progress->deleteLater();
     if (res.text.isNull()) {
         if (!cancel) QMessageBox::critical(this, title, res.error);
-        return;
+        return false;
     }
+    if (!subs_) return false;
 
     // Named after the media and the language, never over an existing file.
     const QFileInfo vi(video);
@@ -1119,31 +1070,100 @@ void MainWindow::openEmbedded(const QString &video, int stream, const QString &l
     s->populate(sfile, res.text, false);
     if (s->isEmpty()) {
         QMessageBox::critical(this, title, __("File not recognized!"));
-        return;
+        return false;
     }
     s->setLoadedBytes(QByteArray(""));
     const QString enc = s->getSubFile().getEncoding();
-    MainWindow *work = isEmptyCanvas() ? this : new MainWindow();
-    work->show();
-    work->setUnsaved(true);
-    work->setSubs(std::move(s));
-    work->mfile_->setNewVideoFile(video);
-    work->mediaChanged();
-    work->enableSaveControls();
-    work->showInfo();
-    work->encodingBar_->showFor(enc, work->mfile_.get(), work->subs_.get());
-    work->encodingBar_->show();
-    work->tbEncoding_->setChecked(true);
+    // Undo returns to the empty document, for another choice.
+    undo_.addUndo(*subs_, title);
+    setSubs(std::move(s));
+    undo_.invalidateSaveMark();
+    enableWindowControls(false);   // not as a new window: that forgets the undo
+    setSelectedSub(0, true);
+    actSave_->setEnabled(false);   // its file does not exist yet
+    actRevert_->setEnabled(false);
+    showInfo();
+    showEncodingBar();
+    SubtitleStreamChoice::remember(chosen);
     // The recent entry is the media and the stream: the document's own file
-    // does not exist yet (it is named after the media and the language).
+    // does not exist yet (it is named after the media and the language). It
+    // takes the place of the bare video.
     SubFile recent(video, SubFile::EXTENSION_GIVEN);
     recent.setEmbedded(chosen.id, chosen.language);
+    recentOverride_ = recent;
+    AppContext::recentFiles().removeAll(SubFile(video, SubFile::EXTENSION_GIVEN));
     AppContext::addRecentFile(recent);
+    dispatchPluginEvent([](jubler::EventListener &l, jubler::Document &d) { l.documentOpened(d); return true; });
+    return true;
 }
 
-void MainWindow::newFromVideo(const QString &video) {
-    if (video.isEmpty() || !QFileInfo::exists(video)) return;
-    MainWindow *work = isEmptyCanvas() ? this : new MainWindow();
+// The bar's import of the subtitles inside the video, once the video is probed
+// (off the GUI thread, shared with everything else that asks).
+void MainWindow::updateEmbeddedRow() {
+    const VideoFile *v = mfile_ ? mfile_->getVideoFile() : nullptr;
+    if (!v || !v->exists()) {
+        encodingBar_->setEmbeddedStreams({}, -1);
+        return;
+    }
+    const QString path = v->getPath();
+    MediaProbe::info(path, this, [this, path](const MediaInfo &info) {
+        const VideoFile *now = mfile_ ? mfile_->getVideoFile() : nullptr;
+        if (!now || now->getPath() != path) return;   // another video meanwhile
+        QList<SubtitleStreamInfo> text;
+        for (const SubtitleStreamInfo &st : info.subtitleStreams)
+            if (st.extractable) text.append(st);
+        encodingBar_->setEmbeddedStreams(info.subtitleStreams, SubtitleStreamChoice::preselect(text));
+    });
+}
+
+void MainWindow::importFromBar(int stream) {
+    const VideoFile *v = mfile_ ? mfile_->getVideoFile() : nullptr;
+    if (!v) return;
+    for (const SubtitleStreamInfo &st : MediaProbe::infoNow(v->getPath()).subtitleStreams)
+        if (st.id == stream && st.extractable) {
+            importEmbedded(st);
+            return;
+        }
+}
+
+// A recent entry of an imported stream: the same stream if it still holds the
+// same language, else the same language; neither: the bar stays for a choice.
+void MainWindow::importRecentStream(int stream, const QString &language) {
+    const VideoFile *v = mfile_ ? mfile_->getVideoFile() : nullptr;
+    if (!v) return;
+    const QPointer<MainWindow> self(this);
+    const QList<SubtitleStreamInfo> all = MediaProbe::infoNow(v->getPath()).subtitleStreams;
+    if (!self) return;
+    const SubtitleStreamInfo *found = nullptr;
+    for (const SubtitleStreamInfo &st : all)
+        if (st.extractable && st.id == stream && st.language == language) found = &st;
+    if (!found && !language.isEmpty())
+        for (const SubtitleStreamInfo &st : all)
+            if (st.extractable && st.language == language && !found) found = &st;
+    if (found) importEmbedded(*found);
+}
+
+// Nothing in it worth keeping: the start window, or a File > New not touched
+// (one empty line, no video, no changes). A video or a document takes its place.
+bool MainWindow::isUntouched() const {
+    if (isEmptyCanvas()) return true;
+    if (mfile_ && mfile_->getVideoFile()) return false;
+    return subs_ && !subs_->getSubFile().hasLocation() && isEmptyContent() && !undo_.canUndo();
+}
+
+MainWindow *MainWindow::newFromVideo(const QString &video, bool attach) {
+    if (video.isEmpty() || !QFileInfo::exists(video)) return nullptr;
+    // A subtitle document without a video: this is its video.
+    if (attach && subs_ && !isUntouched() && !(mfile_ && mfile_->getVideoFile())) {
+        const QPointer<MainWindow> self(this);
+        mfile_->setNewVideoFile(video);
+        mediaChanged();
+        if (!self) return nullptr;
+        enablePreview(true);
+        return self;
+    }
+    MainWindow *work = isUntouched() ? this : new MainWindow();
+    const QPointer<MainWindow> w(work);
     work->show();
     work->setUnsaved(true);
     auto s = std::make_unique<Subtitles>();
@@ -1156,13 +1176,17 @@ void MainWindow::newFromVideo(const QString &video) {
     const QString enc = s->getSubFile().getEncoding();
     work->setSubs(std::move(s));
     work->mfile_->setNewVideoFile(video);
-    work->mediaChanged();
+    work->recentOverride_ = SubFile(video, SubFile::EXTENSION_GIVEN);
+    work->mediaChanged();   // may ask for the audio stream
+    if (!w) return nullptr;
     work->enableSaveControls();
     work->showInfo();
-    work->encodingBar_->showFor(enc, work->mfile_.get(), work->subs_.get());
-    work->encodingBar_->show();
-    work->tbEncoding_->setChecked(true);
+    work->showEncodingBar();
     AppContext::addRecentFile(video);
+    // The video was given on purpose: shown at once (its audio is analysed
+    // only when asked).
+    work->enablePreview(true);
+    return w;
 }
 
 void MainWindow::recentMenuCallback(const SubFile *sfile) {
@@ -1177,20 +1201,27 @@ void MainWindow::recentMenuCallback(const SubFile *sfile) {
         return;
     }
     if (sfile->getEmbeddedStream() >= 0) {
-        openEmbedded(sfile->getSaveFile(), sfile->getEmbeddedStream(), sfile->getEmbeddedLanguage());
+        const int stream = sfile->getEmbeddedStream();
+        const QString language = sfile->getEmbeddedLanguage();
+        if (MainWindow *w = newFromVideo(sfile->getSaveFile(), false)) w->importRecentStream(stream, language);
         return;
     }
     if (AppMediaFile::isVideoFile(sfile->getSaveFile())) {
-        newFromVideo(sfile->getSaveFile());
+        newFromVideo(sfile->getSaveFile(), false);
         return;
     }
     loadFileFromHere(*sfile, false);
 }
 
+// Subtitles and videos alike: a video opens as its own (empty) document.
 void MainWindow::fileOpen() {
     auto mf = std::make_unique<AppMediaFile>();
     const std::optional<SubFile> result = SubFileDialog::getLoadFile(this, mf.get());
     if (!result) return;
+    if (AppMediaFile::isVideoFile(result->getSaveFile())) {
+        newFromVideo(result->getSaveFile(), false);
+        return;
+    }
     MainWindow *w = loadFileFromHere(*result, false);
     if (w) {
         w->mfile_ = std::move(mf);
@@ -1497,6 +1528,11 @@ void MainWindow::focusToggle() {
 void MainWindow::undoRedo(bool isUndo) {
     if (!subs_) return;
     undo_.applyDoCommand(isUndo, getSelectedRows());
+    // Back to the empty document: the subtitles of its video are offered again.
+    if (encodingBar_->offersImport()) {
+        if (!subs_->hasLoadedBytes()) subs_->setLoadedBytes(QByteArray(""));   // hides on the next edit
+        showEncodingBar();
+    }
 }
 
 void MainWindow::sortAll() {
@@ -1564,6 +1600,7 @@ void MainWindow::showEncodingBar() {
     encodingBar_->showFor(subs_->getSubFile().getEncoding(), mfile_.get(), subs_.get());
     encodingBar_->show();
     tbEncoding_->setChecked(true);
+    updateEmbeddedRow();
 }
 
 void MainWindow::toggleEncodingBar() {
@@ -1593,7 +1630,9 @@ void MainWindow::enablePreview(bool status) {
         actSnap_->setEnabled(nv);
         actMaxWave_->setEnabled(nv);
         actPlayAudio_->setEnabled(nv);
+        actMaxVideo_->setEnabled(nv);
         tbOrientation_->setEnabled(nv);
+        updatePreviewActions();
     };
     const QPointer<MainWindow> self(this);   // the checks below may run an event loop
     if (status && subs_ && !mfile_->validateMediaFile(subs_.get(), false, this)) {
@@ -1644,7 +1683,14 @@ void MainWindow::resetPreviewPanels() {
     });
 }
 
+void MainWindow::updatePreviewActions() {
+    if (!actAnalyse_) return;
+    actAnalyse_->setEnabled(preview_->isPreviewEnabled() && preview_->canAnalyseAudio());
+}
+
 void MainWindow::setVideoMaximized(bool on) {
+    if (on && !preview_->isPreviewEnabled()) on = false;
+    if (actMaxVideo_) actMaxVideo_->setChecked(on);
     if (videoMaximized_ == on) return;
     videoMaximized_ = on;
     if (on) {
@@ -1736,10 +1782,25 @@ void MainWindow::dropEvent(QDropEvent *e) {
 }
 
 void MainWindow::openDroppedFiles(const QStringList &paths) {
+    openFiles(paths, true);
+}
+
+void MainWindow::openFiles(const QStringList &paths, bool fromHere) {
+    // The subtitles first: a video given with them is their video.
+    QStringList subtitles, videos;
     for (const QString &p : paths) {
         if (!QFileInfo(p).isFile()) continue;   // folders and the like are ignored (Java: isFile)
-        if (AppMediaFile::isVideoFile(p)) { newFromVideo(p); continue; }
-        loadFileFromHere(SubFile(p, SubFile::EXTENSION_GIVEN), false);
+        (AppMediaFile::isVideoFile(p) ? videos : subtitles).append(p);
+    }
+    QPointer<MainWindow> target(this);
+    for (const QString &p : std::as_const(subtitles)) {
+        if (!target) return;
+        const SubFile sf(p, SubFile::EXTENSION_GIVEN);
+        if (MainWindow *w = fromHere ? target->loadFileFromHere(sf, false) : target->loadFile(sf, false)) target = w;
+    }
+    for (const QString &p : std::as_const(videos)) {
+        if (!target) return;
+        if (MainWindow *w = target->newFromVideo(p, true)) target = w;
     }
 }
 
@@ -1871,7 +1932,7 @@ void MainWindow::rebuildRecentMenu() {
         const SubFile &sf = AppContext::recentFiles().at(i);
         bool open = false;
         for (MainWindow *w : AppContext::windows())
-            if (w->subs_ && w->subs_->getSubFile() == sf) open = true;
+            if (const std::optional<SubFile> e = w->recentEntry(); e && *e == sf) open = true;
         if (!open) list.append(sf);
     }
     if (list.isEmpty()) {

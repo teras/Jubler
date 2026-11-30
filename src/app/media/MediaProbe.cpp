@@ -10,8 +10,11 @@
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QApplication>
 #include <QFileInfo>
+#include <QHash>
 #include <QLabel>
+#include <QPointer>
 #include <QProgressBar>
 #include <QSet>
 #include <QThread>
@@ -23,14 +26,9 @@
 
 #include "app/media/LibAv.h"
 #include "core/i18n/I18N.h"
+#include "core/media/MediaCache.h"
 #include "core/media/MediaFile.h"
 #include "core/os/Debug.h"
-
-QString SubtitleStreamInfo::getField(const QString &field) const {
-    if (field == QLatin1String("id")) return QString::number(id);
-    if (field == QLatin1String("language")) return language;
-    return QString::number(index);
-}
 
 namespace {
 
@@ -89,6 +87,7 @@ MediaInfo probe(const QString &path, int timeoutMs) {
         s.codecName = QString::fromUtf8(avcodec_get_name(st->codecpar->codec_id));
         s.codecDescription = desc && desc->long_name ? QString::fromUtf8(desc->long_name) : s.codecName;
         s.extractable = desc && (desc->props & AV_CODEC_PROP_TEXT_SUB);
+        s.isDefault = st->disposition & AV_DISPOSITION_DEFAULT;
         info.subtitleStreams.append(s);
     }
     int audioIndex = 0;
@@ -126,20 +125,15 @@ void start(const std::shared_ptr<VideoFile> &video) {
         std::lock_guard<std::mutex> lock(g_mutex);
         g_pending.insert(video.get());
     }
-    const QString path = video->getPath();
-    auto future = QtConcurrent::run([video, path]() {
-        const MediaInfo info = probe(path);
-        // Apply on the GUI thread so readers never race the writer.
-        QMetaObject::invokeMethod(qApp, [video, info]() {
-            video->setInformation(info.width > 0 ? info.width : VideoFile::DEFAULT_WIDTH,
-                                  info.height > 0 ? info.height : VideoFile::DEFAULT_HEIGHT,
-                                  info.duration > 0 ? float(info.duration) : VideoFile::DEFAULT_LENGTH,
-                                  info.fps > 0 ? float(info.fps) : VideoFile::DEFAULT_FPS);
-            std::lock_guard<std::mutex> lock(g_mutex);
-            g_pending.remove(video.get());
-        }, Qt::QueuedConnection);
+    // Applied on the GUI thread, so readers never race the writer.
+    info(video->getPath(), qApp, [video](const MediaInfo &info) {
+        video->setInformation(info.width > 0 ? info.width : VideoFile::DEFAULT_WIDTH,
+                              info.height > 0 ? info.height : VideoFile::DEFAULT_HEIGHT,
+                              info.duration > 0 ? float(info.duration) : VideoFile::DEFAULT_LENGTH,
+                              info.fps > 0 ? float(info.fps) : VideoFile::DEFAULT_FPS);
+        std::lock_guard<std::mutex> lock(g_mutex);
+        g_pending.remove(video.get());
     });
-    Q_UNUSED(future);
 }
 
 namespace {
@@ -180,12 +174,65 @@ void await(VideoFile *video, int timeoutMs, QWidget *parent) {
     dlg.hide();
 }
 
-QList<SubtitleStreamInfo> subtitleStreams(const QString &path) {
-    return probe(path, 15000).subtitleStreams;
+namespace {
+struct Waiter {
+    QPointer<QObject> context;
+    bool hasContext;
+    std::function<void(const MediaInfo &)> done;
+};
+QHash<QString, MediaInfo> g_known;              // by identity; GUI thread only
+QHash<QString, QList<Waiter>> g_probing;        // by identity: probes under way and who waits
+constexpr int PROBE_TIMEOUT_MS = 15000;
+}  // namespace
+
+std::optional<MediaInfo> known(const QString &path) {
+    if (path.isEmpty()) return std::nullopt;
+    const auto it = g_known.constFind(MediaCache::identity(path));
+    if (it == g_known.constEnd()) return std::nullopt;
+    return *it;
 }
 
-QList<AudioStreamInfo> audioStreams(const QString &path) {
-    return probe(path, 15000).audioStreams;
+void info(const QString &path, QObject *context, std::function<void(const MediaInfo &)> done) {
+    if (path.isEmpty() || !QFileInfo::exists(path)) {
+        done(MediaInfo());
+        return;
+    }
+    const QString id = MediaCache::identity(path);
+    if (const auto it = g_known.constFind(id); it != g_known.constEnd()) {
+        done(*it);
+        return;
+    }
+    const bool first = !g_probing.contains(id);
+    g_probing[id].append(Waiter{context, context != nullptr, std::move(done)});
+    if (!first) return;   // the probe under way answers this one too
+    auto future = QtConcurrent::run([path, id]() {
+        const MediaInfo result = probe(path, PROBE_TIMEOUT_MS);
+        QMetaObject::invokeMethod(qApp, [id, result]() {
+            if (result.ok) g_known.insert(id, result);
+            const QList<Waiter> waiters = g_probing.take(id);
+            for (const Waiter &w : waiters)
+                if (!w.hasContext || w.context) w.done(result);
+        }, Qt::QueuedConnection);
+    });
+    Q_UNUSED(future);
+}
+
+MediaInfo infoNow(const QString &path) {
+    if (const std::optional<MediaInfo> k = known(path)) return *k;
+    MediaInfo result;
+    bool finished = false;
+    QEventLoop wait;
+    info(path, &wait, [&](const MediaInfo &i) {
+        result = i;
+        finished = true;
+        wait.quit();
+    });
+    if (!finished) {
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        wait.exec(QEventLoop::ExcludeUserInputEvents);
+        QApplication::restoreOverrideCursor();
+    }
+    return result;
 }
 
 }  // namespace MediaProbe
