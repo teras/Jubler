@@ -817,7 +817,8 @@ void MainWindow::enableWindowControls(bool asNewWindow) {
     actSaveAs_->setEnabled(true);
     actInfo_->setEnabled(true);
     actQuality_->setEnabled(true);
-    for (QAction *a : editMenuActs_) a->setEnabled(true);
+    for (QAction *a : editMenuActs_)
+        if (a != actUndo_ && a != actRedo_) a->setEnabled(true);   // those follow the undo list
     // The sub-menu items (including the Delete/Mark/Style tools) as well:
     // they only need a document. (The Java never enabled the three tool
     // items — JAVA_BUGS #16.)
@@ -930,7 +931,8 @@ MainWindow *MainWindow::loadFile(const SubFile &sfileIn, bool forceIntoSameWindo
     }
     // Only now (after a successful parse) decide the target window.
     MainWindow *work = (!subs_ || forceIntoSameWindow) ? this : new MainWindow();
-    if (work->subs_)
+    const bool reload = work->subs_ != nullptr;
+    if (reload)
         work->undo_.addUndo(*work->subs_, __("Reload subtitles"));
     if (isAutoload) work->undo_.invalidateSaveMark(); else work->undo_.setSaveMark();
     const QString encoding = sfile.getEncoding();
@@ -938,7 +940,8 @@ MainWindow *MainWindow::loadFile(const SubFile &sfileIn, bool forceIntoSameWindo
     work->encodingBar_->showFor(encoding, work->mfile_.get(), work->subs_.get());
     work->encodingBar_->show();
     work->tbEncoding_->setChecked(true);
-    work->enableWindowControls(true);
+    work->enableWindowControls(!reload);   // a new window forgets the undo, a reload can be undone
+    if (reload) work->setSelectedSub(0, true);
     work->showInfo();
     work->actSave_->setEnabled(true);
     work->show();
