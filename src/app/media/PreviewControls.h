@@ -18,6 +18,7 @@ class QLabel;
 class QToolButton;
 class QToolBar;
 class QMenu;
+class QShortcut;
 
 // The transport bar under the video: seek slider with time label, play/pause,
 // ±10 s / ±30 s, volume and speed popup sliders and the synchronisation
@@ -32,6 +33,8 @@ public:
     void setPipetteState(PipetteState s);
     void setPipetteListener(std::function<void()> fn) { pipette_ = std::move(fn); }
     void setPipetteVisible(bool visible);
+    // Space plays and pauses, Left/Right go by 10 s, Down/Up by 30 s.
+    void setKeysEnabled(bool enabled);
     // The audio streams of the media (the button shows only with more than
     // one), `current` the container index used; `pick` gets the user's choice.
     void setAudioStreams(const QList<AudioStreamInfo> &streams, int current, std::function<void(const AudioStreamInfo &)> pick);
@@ -64,9 +67,10 @@ private:
     QLabel *timeLabel_;
     QToolBar *bar_;
     QToolButton *playPause_, *volumeB_, *speedB_, *pipetteB_, *streamB_;
-    QAction *streamAction_;
+    QAction *streamAction_, *pipetteSeparator_;
     int streamNumber_ = 0;   // shown on the stream button
     QList<QWidget *> transport_;
+    QList<QShortcut *> keys_;
     QMenu *volumePopup_, *speedPopup_;
     QSlider *volumeS_, *speedS_;
     QLabel *volumeL_, *speedL_;

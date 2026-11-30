@@ -18,6 +18,7 @@
 #include <QStyleOptionSlider>
 #include <QMouseEvent>
 #include <QWheelEvent>
+#include <QShortcut>
 #include <QSlider>
 #include <climits>
 #include <QToolBar>
@@ -154,16 +155,27 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
         transport_.append(b);
         return b;
     };
+    // The keys of the maximized video: otherwise they belong to the text and the table.
+    auto key = [this](Qt::Key k, QToolButton *b) {
+        auto *s = new QShortcut(QKeySequence(k), this);
+        s->setEnabled(false);
+        connect(s, &QShortcut::activated, b, &QToolButton::click);
+        // Given to a menu entry too: the video comes first.
+        connect(s, &QShortcut::activatedAmbiguously, b, &QToolButton::click);
+        keys_.append(s);
+        return s;
+    };
     // The icon follows the player's state (playingStateChanged), not the click.
     playPause_ = button(QStringLiteral("play"), __("Play/Pause video playback"), [this]() {
         hidePopups();
         player_->togglePlayPause();
     });
+    key(Qt::Key_Space, playPause_)->setAutoRepeat(false);
     bar_->addSeparator();
-    button(QStringLiteral("bbmovie"), __("Go backwards by 30 seconds"), [this]() { hidePopups(); player_->skip(-30000); });
-    button(QStringLiteral("bmovie"), __("Go backwards by 10 seconds"), [this]() { hidePopups(); player_->skip(-10000); });
-    button(QStringLiteral("fmovie"), __("Go forwards by 10 seconds"), [this]() { hidePopups(); player_->skip(10000); });
-    button(QStringLiteral("ffmovie"), __("Go forwards by 30 seconds"), [this]() { hidePopups(); player_->skip(30000); });
+    key(Qt::Key_Down, button(QStringLiteral("bbmovie"), __("Go backwards by 30 seconds"), [this]() { hidePopups(); player_->skip(-30000); }));
+    key(Qt::Key_Left, button(QStringLiteral("bmovie"), __("Go backwards by 10 seconds"), [this]() { hidePopups(); player_->skip(-10000); }));
+    key(Qt::Key_Right, button(QStringLiteral("fmovie"), __("Go forwards by 10 seconds"), [this]() { hidePopups(); player_->skip(10000); }));
+    key(Qt::Key_Up, button(QStringLiteral("ffmovie"), __("Go forwards by 30 seconds"), [this]() { hidePopups(); player_->skip(30000); }));
     bar_->addSeparator();
 
     auto popup = [&](QToolButton *&btn, QMenu *&menu, QSlider *&slider, QLabel *&label, const QString &icon, int max, int value, int majorTicks) {
@@ -244,7 +256,7 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
     });
     connect(volumeS_, &QSlider::sliderReleased, this, &PreviewControls::hidePopups);
     connect(speedS_, &QSlider::sliderReleased, this, &PreviewControls::hidePopups);
-    bar_->addSeparator();
+    pipetteSeparator_ = bar_->addSeparator();
     pipetteB_ = button(QStringLiteral("textpick"),
                        __("Synchronize subtitles using the video") + QLatin1Char('\n') +
                            __("Play the video. Click to pause at the right moment, then pick the subtitle that belongs there.") + QLatin1Char('\n') +
@@ -287,6 +299,10 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
         player_->seek(durationMs_ > 0 ? seek_->value() : 0);   // exact, after the key-frame steps
         emit userNavigated();
     });
+}
+
+void PreviewControls::setKeysEnabled(bool enabled) {
+    for (QShortcut *s : std::as_const(keys_)) s->setEnabled(enabled);
 }
 
 bool PreviewControls::eventFilter(QObject *obj, QEvent *e) {
@@ -384,7 +400,11 @@ void PreviewControls::showSliderPopup(QToolButton *button, QMenu *popup) {
 }
 
 
-void PreviewControls::setPipetteVisible(bool visible) { pipetteB_->setVisible(visible); }
+void PreviewControls::setPipetteVisible(bool visible) {
+    // Through its action: the toolbar shows its widgets again by itself.
+    for (QAction *a : bar_->actions())
+        if (a == pipetteSeparator_ || bar_->widgetForAction(a) == pipetteB_) a->setVisible(visible);
+}
 
 void PreviewControls::setAudioStreams(const QList<AudioStreamInfo> &streams, int current, std::function<void(const AudioStreamInfo &)> pick) {
     QMenu *menu = streamB_->menu();

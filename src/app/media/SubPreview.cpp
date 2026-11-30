@@ -489,7 +489,10 @@ void SubPreview::setVideoOnly(bool on) {
     split_->widget(1)->setVisible(!on);
     if (!on) split_->restoreState(splitState_);
     // A synchronisation under way stays: it goes on when the table is back.
-    if (controls_) controls_->setPipetteVisible(!on);
+    if (controls_) {
+        controls_->setPipetteVisible(!on);
+        controls_->setKeysEnabled(on);
+    }
     if (on) {
         playedWhileVideoOnly_ = false;
         return;
