@@ -8,6 +8,7 @@
 
 #include <QSize>
 
+#include <QCursor>
 #include <QFont>
 #include <QIcon>
 #include <QImage>
@@ -41,5 +42,9 @@ bool isDark();
 void applyVariation(int variation);
 // The application logo in several sizes.
 QIcon logo();
+// The pointer while the application waits. On macOS Qt draws it from an image
+// with a colour profile, and Qt 6.11.0-6.11.1 crash handing such an image to
+// the system (QTBUG-147602): the same image, without the profile.
+QCursor waitCursor();
 
 }  // namespace Theme
