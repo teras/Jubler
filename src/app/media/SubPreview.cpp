@@ -218,6 +218,7 @@ void SubPreview::buildUi() {
     if (controls_) connect(controls_, &PreviewControls::userNavigated, this, [this](qint64 ms) {
         following_ = true;
         ruler_->stopInertia();
+        if (ms < 0) return;   // play or pause: followed from where it is
         centreView(player_ && player_->hasMedia() ? ms / 1000.0 : timeline_->playhead());
     });
 }
@@ -570,17 +571,21 @@ void SubPreview::onPlaybackProgress(qint64 ms, bool playing) {
         playedWhileVideoOnly_ |= playing;
         return;
     }
-    timeline_->setPlayhead(ms / 1000.0);
+    const double was = timeline_->playhead(), t = ms / 1000.0;
+    timeline_->setPlayhead(t);
     wave_->update();
     // Playing: the view stays centred on the playhead (a seek from the video's
     // controls centres it at once, a row click places the view itself).
     // Paused, it stays where it is — unless the playhead it follows has left it.
     if (!playing) {
-        const double t = ms / 1000.0;
         if (t < view_.getStart() || t > view_.getStart() + view_.getDuration()) followPlayhead();
         return;
     }
-    followPlayhead();
+    // A playhead off the centre but in view (moved by its handle) gets there
+    // smoothly: on each ordinary tick the gap shrinks, by the time played.
+    constexpr double CATCH_UP = 0.25;   // seconds: there in about one
+    const double half = view_.getDuration() / 2, gap = was - (view_.getStart() + half), dt = t - was;
+    centreView(dt > 0 && dt < 0.2 && std::abs(gap) <= half ? t - gap * std::exp(-dt / CATCH_UP) : t);
     Subtitles *subs = parent_->getSubtitles();
     if (!subs || subs->isEmpty()) return;
     // No row changes under a subtitle drag or while the pipette waits for a pick.
