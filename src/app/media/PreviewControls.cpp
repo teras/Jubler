@@ -148,9 +148,10 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
         b->setToolTip(tip);
         b->setAutoRaise(true);
         b->setFocusPolicy(Qt::NoFocus);
-        connect(b, &QToolButton::clicked, this, [this, fn]() {
+        connect(b, &QToolButton::clicked, this, [this, fn, b]() {
             fn();
-            emit userNavigated(player_->timeMs());
+            // Play and pause do not move the video: playing, the view gets to it smoothly.
+            emit userNavigated(b == playPause_ ? -1 : player_->timeMs());
         });
         bar_->addWidget(b);
         transport_.append(b);

@@ -49,7 +49,7 @@ public:
 signals:
     // The user moved the video (seek bar, skip or play buttons): the preview
     // follows it again, centred on `ms` (where it goes, or in a drag of the
-    // bar where it landed).
+    // bar where it landed; -1: not moved, it follows from where it is).
     void userNavigated(qint64 ms);
 
 protected:
