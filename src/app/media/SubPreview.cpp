@@ -108,6 +108,8 @@ void SubPreview::buildUi() {
     connect(ruler_, &Ruler::playheadMoved, this, [this](double seconds) {
         if (!controls_ || !player_->hasMedia()) return;
         view_.setHeld(true);
+        timeline_->setPlayhead(seconds);
+        wave_->update();
         controls_->dragTo(qint64(std::llround(seconds * 1000)), true);   // the handle is exact
     });
     connect(ruler_, &Ruler::playheadReleased, this, [this]() {
@@ -571,6 +573,9 @@ void SubPreview::onPlaybackProgress(qint64 ms, bool playing) {
         playedWhileVideoOnly_ |= playing;
         return;
     }
+    // Held, the handle is where the pointer is (the frame mpv lands on is up
+    // to one later); let go, it takes the player's place.
+    if (ruler_->isMovingPlayhead()) return;
     const double was = timeline_->playhead(), t = ms / 1000.0;
     timeline_->setPlayhead(t);
     wave_->update();
