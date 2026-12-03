@@ -168,9 +168,9 @@ public:
 signals:
     // Dragged: the window should start at `start` seconds.
     void panRequested(double start);
-    // The handle: being dragged to `seconds`, and let go there.
+    // The handle: being dragged to `seconds`, and let go.
     void playheadMoved(double seconds);
-    void playheadReleased(double seconds);
+    void playheadReleased();
     // The mouse wheel over the ruler: handled as over the timeline (zoom).
     void wheelTurned(QWheelEvent *e);
 

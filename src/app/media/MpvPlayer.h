@@ -57,8 +57,12 @@ public:
     bool isAtEnd() const { return atEof_; }
     // Absolute, frame-exact seek (ms). Reported back through timeChanged.
     void seek(qint64 ms);
-    // A drag of the seek bar: a fast (key-frame) seek.
-    void scrubTo(qint64 ms);
+    // A step of a drag: a key-frame seek, fast, unless `exact`. One is on its
+    // way at a time; the newest step waits for it to land, older ones are
+    // dropped.
+    void scrubTo(qint64 ms, bool exact);
+    // One frame forwards or back; a video that plays is paused.
+    void stepFrame(bool forward);
     // Forwards or back from where the player is (mpv counts it, and stops at
     // the ends of the media).
     void skip(qint64 deltaMs);
@@ -154,9 +158,8 @@ private:
     bool seeking_ = false;
     bool seekAccepted_ = false;
     bool coarseSeek_ = false;   // the newest one goes to a key frame, not to its target
-    // The newest report while the seek was on its way: mpv may report where it
-    // lands *before* the restart, and never again if the position stays.
-    qint64 landingMs_ = -1;
+    qint64 dragMs_ = -1;        // the newest step of a drag, waiting for the seek on its way
+    bool dragExact_ = false;
     quint64 seekSerial_ = 0;
     bool rangeActive_ = false;    // an A-B loop of ours is set on mpv
     qint64 rangeStartMs_ = 0;     // where it stands again once the range is over

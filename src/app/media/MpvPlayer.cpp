@@ -32,6 +32,10 @@
 #endif
 
 namespace {
+// Reply tags of our own, apart from the seek serials (which count up from 1).
+constexpr quint64 POSITION_REPLY = ~quint64(0);
+constexpr quint64 STEP_REPLY = ~quint64(0) - 1;
+
 void *getProcAddress(void *, const char *name) {
     QOpenGLContext *gl = QOpenGLContext::currentContext();
     return gl ? reinterpret_cast<void *>(gl->getProcAddress(name)) : nullptr;
@@ -314,13 +318,13 @@ void MpvPlayer::handleEvent(void *ev) {
     switch (event->event_id) {
         case MPV_EVENT_PROPERTY_CHANGE: {
             auto *prop = static_cast<mpv_event_property *>(event->data);
-            if (!prop->data) break;
+            if (!prop->data) {
+                if (qstrcmp(prop->name, "container-fps") == 0) frameMs_ = 0;
+                break;
+            }
             if (qstrcmp(prop->name, "time-pos") == 0 && prop->format == MPV_FORMAT_DOUBLE) {
                 const qint64 ms = qint64(std::llround(*static_cast<double *>(prop->data) * 1000.0));
-                if (seeking_) {
-                    landingMs_ = ms;   // believed only once the seek has landed
-                    break;
-                }
+                if (seeking_) break;   // where it lands is read when it has landed
                 timeMs_ = ms;
                 emit timeChanged(timeMs_);
             } else if (qstrcmp(prop->name, "duration") == 0 && prop->format == MPV_FORMAT_DOUBLE) {
@@ -333,7 +337,9 @@ void MpvPlayer::handleEvent(void *ev) {
                     emit durationAvailable(durationMs_);
                 }
             } else if (qstrcmp(prop->name, "pause") == 0 && prop->format == MPV_FORMAT_FLAG) {
-                const bool playing = *static_cast<int *>(prop->data) == 0 && loaded_;
+                // Not while a pause is what we asked for: a frame step takes the
+                // flag off for the one frame.
+                const bool playing = *static_cast<int *>(prop->data) == 0 && loaded_ && !pauseRequested_;
                 if (playing != playing_) {
                     playing_ = playing;
                     emit playingStateChanged(playing_);
@@ -344,6 +350,11 @@ void MpvPlayer::handleEvent(void *ev) {
             } else if (qstrcmp(prop->name, "eof-reached") == 0 && prop->format == MPV_FORMAT_FLAG) {
                 atEof_ = *static_cast<int *>(prop->data) != 0;
                 if (atEof_) {
+                    // A frame step that runs into the end leaves mpv's own muting
+                    // of it on (handle_sstep): a change of the mute flag makes it
+                    // apply the volume again (the same value would be ignored).
+                    setOption("mute", QStringLiteral("yes"));
+                    setOption("mute", QStringLiteral("no"));
                     // keep-open: the player pauses on the last frame.
                     if (playing_) {
                         playing_ = false;
@@ -386,6 +397,8 @@ void MpvPlayer::handleEvent(void *ev) {
             break;
         }
         case MPV_EVENT_COMMAND_REPLY:
+            // `frame-step` takes its flags from mpv 0.40 on: a plain step then.
+            if (event->reply_userdata == STEP_REPLY && event->error < 0) command({QStringLiteral("frame-step")});
             // Only the newest seek matters: the replies of the ones mpv dropped
             // in favour of it carry an older serial.
             if (event->reply_userdata == seekSerial_ && seeking_) {
@@ -394,6 +407,7 @@ void MpvPlayer::handleEvent(void *ev) {
                     // there will be no landing to wait for.
                     Debug::debug(QStringLiteral("mpv: the seek was refused: ") + QString::fromUtf8(mpv_error_string(event->error)));
                     seeking_ = seekAccepted_ = false;
+                    dragMs_ = -1;
                 } else {
                     seekAccepted_ = true;   // the next restart of playback is its landing
                 }
@@ -402,12 +416,23 @@ void MpvPlayer::handleEvent(void *ev) {
         case MPV_EVENT_PLAYBACK_RESTART:
             if (seekAccepted_) {   // our seek landed
                 seeking_ = seekAccepted_ = false;
-                if (landingMs_ >= 0) {
-                    timeMs_ = landingMs_;
-                    emit timeChanged(timeMs_);
-                }
+                // Asked for: mpv reports a position only when it changes, and a
+                // seek to a key frame may land where it stood. Asked before the
+                // next step of a drag goes out, so it is this landing's.
+                mpv_get_property_async(mpv_, POSITION_REPLY, "time-pos", MPV_FORMAT_DOUBLE);
+                if (dragMs_ >= 0) applySeek(std::exchange(dragMs_, -1), dragExact_);
             }
             break;
+        case MPV_EVENT_GET_PROPERTY_REPLY: {
+            auto *prop = static_cast<mpv_event_property *>(event->data);
+            if (event->reply_userdata != POSITION_REPLY || event->error < 0 || prop->format != MPV_FORMAT_DOUBLE) break;
+            const qint64 ms = qint64(std::llround(*static_cast<double *>(prop->data) * 1000.0));
+            // The picture shown; while the next step of a drag is on its way,
+            // the player is still known by where it goes.
+            if (!seeking_) timeMs_ = ms;
+            emit timeChanged(ms);
+            break;
+        }
         case MPV_EVENT_LOG_MESSAGE: {
             auto *msg = static_cast<mpv_event_log_message *>(event->data);
             Debug::debug(QStringLiteral("mpv [%1] %2").arg(QString::fromUtf8(msg->prefix), QString::fromUtf8(msg->text).trimmed()));
@@ -423,6 +448,7 @@ void MpvPlayer::handleEvent(void *ev) {
             // the one being dropped, while ours is still on its way.
             if (!ef || ef->reason != MPV_END_FILE_REASON_STOP) loading_ = false;
             seeking_ = seekAccepted_ = false;
+            dragMs_ = -1;
             if (playing_) {
                 playing_ = false;
                 emit playingStateChanged(false);
@@ -608,20 +634,29 @@ void MpvPlayer::mouseDoubleClickEvent(QMouseEvent *e) {
     emit doubleClicked();
 }
 
-void MpvPlayer::scrubTo(qint64 ms) {
+void MpvPlayer::scrubTo(qint64 ms, bool exact) {
     dropRange();
     ms = std::max<qint64>(0, ms);
     if (!loaded_) {
         seek(ms);
         return;
     }
-    timeMs_ = ms;
-    applySeek(ms, false);   // a key-frame seek: the drag wants speed, not accuracy
-    emit timeChanged(ms);   // the label, the slider and the preview follow at once
+    // One seek on its way at a time, the newest step waiting for it: so every
+    // picture shown is a landing whose position is reported.
+    if (seeking_) {
+        if (durationMs_ > 0) ms = std::min(ms, durationMs_);
+        timeMs_ = dragMs_ = ms;
+        dragExact_ = exact;
+    } else
+        applySeek(ms, exact);
+    // The label and the preview follow at once; a key frame is known only once
+    // the player is there.
+    if (exact) emit timeChanged(ms);
 }
 
 void MpvPlayer::seek(qint64 ms) {
     dropRange();   // going somewhere else ends a played range
+    dragMs_ = -1;
     // The frame of that moment is the one shown. Not while a key-frame seek
     // there is on its way: it lands elsewhere.
     if (loaded_ && !(seeking_ && coarseSeek_) && standsAt(ms)) return;
@@ -675,7 +710,7 @@ void MpvPlayer::sendSeek(const QString &target, const QString &flags) {
     atEof_ = false;
     seeking_ = true;
     seekAccepted_ = false;
-    landingMs_ = -1;
+    dragMs_ = -1;   // superseded
     command({QStringLiteral("seek"), target, flags}, ++seekSerial_);
 }
 
@@ -693,6 +728,26 @@ void MpvPlayer::skip(qint64 deltaMs) {
     if (durationMs_ > 0) timeMs_ = std::min(timeMs_, durationMs_);
     coarseSeek_ = false;
     sendSeek(QString::number(deltaMs / 1000.0, 'f', 3), QStringLiteral("relative+exact"));
+}
+
+// mpv's own steps, for they also hold for a variable frame rate: forwards it
+// decodes on (muted: it plays the frame), backwards it seeks. A step back
+// asked for before the last one is done is dropped, so a key held down does
+// not pile them up.
+void MpvPlayer::stepFrame(bool forward) {
+    if (!loaded_ || frameMs_ <= 0) return;   // no pictures: mpv would do nothing, and report nothing
+    pause();
+    if (seeking_) return;
+    dragMs_ = -1;
+    if (forward) {
+        if (!atEof_) command({QStringLiteral("frame-step"), QStringLiteral("1"), QStringLiteral("mute")}, STEP_REPLY);
+        return;
+    }
+    atEof_ = false;
+    coarseSeek_ = false;
+    seeking_ = true;
+    seekAccepted_ = false;
+    command({QStringLiteral("frame-back-step")}, ++seekSerial_);
 }
 
 void MpvPlayer::setSpeed(double rate) {

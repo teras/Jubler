@@ -40,6 +40,8 @@
   <file alias="icons/flag-sr.svg">icons/flag-sr.svg</file>
   <file alias="icons/flag-tr.svg">icons/flag-tr.svg</file>
   <file alias="icons/fmovie.svg">icons/fmovie.svg</file>
+  <file alias="icons/fframe.svg">icons/fframe.svg</file>
+  <file alias="icons/bframe.svg">icons/bframe.svg</file>
   <file alias="icons/font.svg">icons/font.svg</file>
   <file alias="icons/geardocument.svg">icons/geardocument.svg</file>
   <file alias="icons/hidestyle.svg">icons/hidestyle.svg</file>

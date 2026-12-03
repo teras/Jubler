@@ -108,12 +108,12 @@ void SubPreview::buildUi() {
     connect(ruler_, &Ruler::playheadMoved, this, [this](double seconds) {
         if (!controls_ || !player_->hasMedia()) return;
         view_.setHeld(true);
-        controls_->dragTo(qint64(std::llround(seconds * 1000)));
+        controls_->dragTo(qint64(std::llround(seconds * 1000)), true);   // the handle is exact
     });
-    connect(ruler_, &Ruler::playheadReleased, this, [this](double seconds) {
+    connect(ruler_, &Ruler::playheadReleased, this, [this]() {
         view_.setHeld(false);
         if (!controls_ || !player_->hasMedia()) return;
-        controls_->endDrag(qint64(std::llround(seconds * 1000)), enabled_);   // a closed preview stays paused
+        controls_->endDrag(enabled_);   // a closed preview stays paused
     });
     connect(ruler_, &Ruler::panRequested, this, [this](double start) {
         if (!view_.setWindow(start, start + view_.getDuration(), false)) return;   // held under a subtitle drag
@@ -215,10 +215,10 @@ void SubPreview::buildUi() {
     // The video moved from its controls: the view follows it again, at once.
     // On where it is going, not on the playhead: the player reports the frame
     // it reached (at most one later) only a moment after this signal.
-    if (controls_) connect(controls_, &PreviewControls::userNavigated, this, [this]() {
+    if (controls_) connect(controls_, &PreviewControls::userNavigated, this, [this](qint64 ms) {
         following_ = true;
         ruler_->stopInertia();
-        centreView(player_ && player_->hasMedia() ? player_->timeMs() / 1000.0 : timeline_->playhead());
+        centreView(player_ && player_->hasMedia() ? ms / 1000.0 : timeline_->playhead());
     });
 }
 
@@ -398,6 +398,12 @@ void SubPreview::updateAudioStreams() {
 // the two can be the one that just arrived.
 void SubPreview::startPeaks() {
     if (enabled_ && mfile_) mfile_->startPeaks(decoderListener(), false);
+}
+
+void SubPreview::stepFrame(bool forward) {
+    if (!enabled_ || !player_ || !player_->hasMedia()) return;
+    player_->stepFrame(forward);
+    if (controls_) emit controls_->userNavigated(player_->timeMs());
 }
 
 void SubPreview::analyseAudio() {

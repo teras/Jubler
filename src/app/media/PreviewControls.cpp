@@ -150,7 +150,7 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
         b->setFocusPolicy(Qt::NoFocus);
         connect(b, &QToolButton::clicked, this, [this, fn]() {
             fn();
-            emit userNavigated();
+            emit userNavigated(player_->timeMs());
         });
         bar_->addWidget(b);
         transport_.append(b);
@@ -175,6 +175,8 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
     bar_->addSeparator();
     key(Qt::Key_Down, button(QStringLiteral("bbmovie"), __("Go backwards by 30 seconds"), [this]() { hidePopups(); player_->skip(-30000); }));
     key(Qt::Key_Left, button(QStringLiteral("bmovie"), __("Go backwards by 10 seconds"), [this]() { hidePopups(); player_->skip(-10000); }));
+    button(QStringLiteral("bframe"), __("Go backwards by one frame"), [this]() { hidePopups(); player_->stepFrame(false); })->setAutoRepeat(true);
+    button(QStringLiteral("fframe"), __("Go forwards by one frame"), [this]() { hidePopups(); player_->stepFrame(true); })->setAutoRepeat(true);
     key(Qt::Key_Right, button(QStringLiteral("fmovie"), __("Go forwards by 10 seconds"), [this]() { hidePopups(); player_->skip(10000); }));
     key(Qt::Key_Up, button(QStringLiteral("ffmovie"), __("Go forwards by 30 seconds"), [this]() { hidePopups(); player_->skip(30000); }));
     bar_->addSeparator();
@@ -272,55 +274,40 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
     connect(player_, &MpvPlayer::mediaLoaded, this, &PreviewControls::onMediaLoaded);
     connect(player_, &MpvPlayer::mediaLoading, this, &PreviewControls::onMediaLoading);
 
-    connect(seek_, &QSlider::sliderPressed, this, [this]() {
-        scrubbing_ = true;
-        moved_ = false;
-    });
     connect(seek_, &QSlider::valueChanged, this, [this](int value) {
         if (ignoringSlider_) return;
         const qint64 ms = durationMs_ > 0 ? value : 0;
-        setTimeLabel(ms);
-        if (scrubbing_) {
-            // Every step: the player sends only as many seeks as mpv keeps up with.
-            moved_ = true;
-            scrubMs_ = ms;
-            player_->scrubTo(ms);
-            emit userNavigated();   // the preview follows the drag
-        } else {
-            hidePopups();
-            player_->seek(ms);
-            emit userNavigated();
+        if (seek_->isSliderDown()) {
+            dragTo(ms, false);   // the bar goes by key frames
+            return;
         }
+        hidePopups();
+        setTimeLabel(ms);
+        player_->seek(ms);
+        emit userNavigated(ms);
     });
     connect(seek_, &QSlider::sliderReleased, this, [this]() {
-        scrubbing_ = false;
         hidePopups();
-        // Pressed and let go without dragging: nothing moved.
-        if (!moved_) return;
-        player_->seek(durationMs_ > 0 ? seek_->value() : 0);   // exact, after the key-frame steps
-        emit userNavigated();
+        if (scrubbing_) endDrag(true);   // not when pressed and let go without dragging
     });
 }
 
-void PreviewControls::dragTo(qint64 ms) {
+void PreviewControls::dragTo(qint64 ms, bool exact) {
     if (!scrubbing_) {
         playedBeforeDrag_ = player_->isPlaying();
         if (playedBeforeDrag_) player_->pause();
     }
-    scrubbing_ = moved_ = true;
-    scrubMs_ = ms;
+    scrubbing_ = true;
     ignoringSlider_ = true;
     seek_->setValue(int(std::min<qint64>(ms, seek_->maximum())));
     ignoringSlider_ = false;
-    setTimeLabel(ms);
-    player_->scrubTo(ms);
+    player_->scrubTo(ms, exact);
 }
 
-void PreviewControls::endDrag(qint64 ms, bool resume) {
+void PreviewControls::endDrag(bool resume) {
     scrubbing_ = false;
     hidePopups();
-    player_->seek(ms);
-    // Dragged to the very end it stays there: a Play would start it over.
+    onTimeChanged(player_->timeMs());   // the player's place, or where it goes: its landing follows
     if (std::exchange(playedBeforeDrag_, false) && resume && !player_->isAtEnd()) player_->play();
 }
 
@@ -360,30 +347,23 @@ void PreviewControls::onPlayingStateChanged(bool playing) {
 }
 
 void PreviewControls::onTimeChanged(qint64 ms) {
-    // During a drag the label, the slider and the preview show where the
-    // pointer is: mpv's reports of the key frames it went to are not passed on.
-    // Only once the drag has a target though: a click beside the handle seeks
-    // and *then* starts the drag, and its report must not be taken for one of
-    // an earlier drag.
-    if (scrubbing_ && moved_) {
-        if (ms != scrubMs_) return;
-    } else {
-        setTimeLabel(ms);
-        if (durationMs_ > 0) {
-            ignoringSlider_ = true;
-            seek_->setValue(int(std::min<qint64>(ms, seek_->maximum())));
-            ignoringSlider_ = false;
-        }
+    // Where the player is. During a drag the knob stays under the pointer.
+    setTimeLabel(ms);
+    if (!scrubbing_ && durationMs_ > 0) {
+        ignoringSlider_ = true;
+        seek_->setValue(int(std::min<qint64>(ms, seek_->maximum())));
+        ignoringSlider_ = false;
     }
     if (observer_) observer_(ms, player_->isPlaying());
+    // Dragged on the bar, the preview follows the key frames it lands on.
+    if (scrubbing_ && seek_->isSliderDown()) emit userNavigated(ms);
 }
 
 void PreviewControls::onMediaLoading(qint64 startMs) {
     // Nothing of the file being left behind survives: its length ruled the seek
     // bar, so a click on the bar meanwhile asked for a place of the old one.
     durationMs_ = 0;
-    scrubbing_ = moved_ = playedBeforeDrag_ = false;
-    scrubMs_ = -1;
+    scrubbing_ = playedBeforeDrag_ = false;
     ignoringSlider_ = true;
     seek_->setRange(0, 0);
     ignoringSlider_ = false;
