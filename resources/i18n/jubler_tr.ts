@@ -1466,12 +1466,20 @@ Baştan başla.</translation>
         <translation>30 saniye geri git</translation>
     </message>
     <message>
+        <source>Go backwards by one frame</source>
+        <translation>Bir kare geri git</translation>
+    </message>
+    <message>
         <source>Go forwards by 10 seconds</source>
         <translation>10 saniye ileri git</translation>
     </message>
     <message>
         <source>Go forwards by 30 seconds</source>
         <translation>20 saniye ileri git</translation>
+    </message>
+    <message>
+        <source>Go forwards by one frame</source>
+        <translation>Bir kare ileri git</translation>
     </message>
     <message>
         <source>Go to subtitle</source>

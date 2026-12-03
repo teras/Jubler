@@ -435,8 +435,24 @@ void Timeline::paintEvent(QPaintEvent *) {
 // ---- Ruler -----------------------------------------------------------------------------------
 
 namespace {
-const double TICK_SIZE[] = {0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000};
-const int TICK_SKIP[] = {10, 5, 2};
+// The steps of the ruler, in seconds: between labels, between the middle
+// ticks and between the small ones. Each divides the one before it.
+struct TickStep { double label, mid, small; };
+const TickStep TICK_STEPS[] = {
+    {0.1, 0.05, 0.01}, {0.2, 0.1, 0.02}, {0.5, 0.1, 0.05}, {1, 0.5, 0.1}, {2, 1, 0.2}, {5, 1, 0.5},
+    {10, 5, 1}, {15, 5, 1}, {30, 10, 5}, {60, 30, 10}, {120, 60, 10}, {300, 60, 30}, {600, 300, 60},
+    {900, 300, 60}, {1800, 600, 300}, {3600, 1800, 600}, {7200, 3600, 600}, {21600, 3600, 1800}};
+
+// As the time beside the seek bar: hours only in a video that has them,
+// tenths only when the labels are closer than a second.
+QString rulerLabel(double t, bool hours, bool tenths) {
+    const qint64 d = std::llround(t * 10);   // tenths of a second
+    const qint64 s = d / 10;
+    QString out = hours ? QStringLiteral("%1:%2:%3").arg(s / 3600).arg(s / 60 % 60, 2, 10, QLatin1Char('0')).arg(s % 60, 2, 10, QLatin1Char('0'))
+                        : QStringLiteral("%1:%2").arg(s / 60).arg(s % 60, 2, 10, QLatin1Char('0'));
+    if (tenths) out += QLatin1Char('.') + QString::number(d % 10);
+    return out;
+}
 }  // namespace
 
 Ruler::Ruler(ViewWindow *view, QWidget *parent) : QWidget(parent), view_(view), height_(30) {
@@ -501,7 +517,7 @@ void Ruler::hideEvent(QHideEvent *e) {
 
 void Ruler::releaseHandle() {
     held_ = false;
-    if (std::exchange(moving_, false)) emit playheadReleased(handleTime_);
+    if (std::exchange(moving_, false)) emit playheadReleased();
     update();
 }
 
@@ -577,12 +593,14 @@ void Ruler::paintEvent(QPaintEvent *) {
     p.setPen(QColor(64, 64, 64));
     const int w = width(), h = height();
     if (w <= 0) return;
-    const double value = 4 * view_->getDuration() / w;   // a tick at least 4 px apart
-    const int count = int(sizeof(TICK_SIZE) / sizeof(TICK_SIZE[0]));
-    int scale = 0;
-    while (scale < count - 1 && value > TICK_SIZE[scale++]) {}
-    const double minor = TICK_SIZE[scale];
-    const int skip = TICK_SKIP[scale % 3];
+    const double perPixel = view_->getDuration() / w;
+    const bool hours = std::max(view_->getVideoDuration(), view_->getStart() + view_->getDuration()) >= 3600;
+    // The first step whose labels have room between them.
+    const double room = (p.fontMetrics().horizontalAdvance(rulerLabel(0, hours, true)) + 16) * perPixel;
+    const TickStep *step = std::begin(TICK_STEPS);
+    while (step + 1 != std::end(TICK_STEPS) && step->label < room) ++step;
+    const double minor = step->small >= 4 * perPixel ? step->small : step->mid;   // a tick at least 4 px apart
+    const long perLabel = std::lround(step->label / minor), perMid = std::lround(step->mid / minor);
     const double first = std::floor(view_->getStart() / minor) * minor;
     const double last = std::ceil((view_->getStart() + view_->getDuration()) / minor) * minor;
     long current = std::lround(first / minor);
@@ -591,16 +609,12 @@ void Ruler::paintEvent(QPaintEvent *) {
     for (double t = first; t <= last + minor / 2; t += minor, ++current) {
         const double x = map.x((t - view_->getStart()) / view_->getDuration());
         const auto line = [&](double len) { p.fillRect(QRectF(x, 0, map.onePixel(), len), tick); };
-        if (current % skip == 0) {
-            if (current % 10 == 0) {
-                line(h * 3 / 4);
-                QString label = QString::number(t, 'f', 2);
-                for (int i = 0; i < 2 && label.endsWith(QLatin1Char('0')); ++i) label.chop(1);
-                if (!label.isEmpty() && !label.back().isDigit()) label.chop(1);
-                p.drawText(QPointF(x + 1, h - 1), label);
-            } else
-                line(h / 2);
-        } else
+        if (current % perLabel == 0) {
+            line(h * 3 / 4);
+            if (t > -minor / 2) p.drawText(QPointF(x + 1, h - 1), rulerLabel(std::max(0.0, t), hours, step->label < 1));
+        } else if (current % perMid == 0)
+            line(h / 2);
+        else
             line(h / 4);
     }
     const double f = playhead_ < 0 ? -1 : (playhead_ - view_->getStart()) / view_->getDuration();

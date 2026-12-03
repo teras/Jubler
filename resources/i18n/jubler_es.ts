@@ -1466,12 +1466,20 @@ Comienzo desde el principio.</translation>
         <translation>Retroceder 30 segundos</translation>
     </message>
     <message>
+        <source>Go backwards by one frame</source>
+        <translation>Retroceder un fotograma</translation>
+    </message>
+    <message>
         <source>Go forwards by 10 seconds</source>
         <translation>Avanzar 10 segundos</translation>
     </message>
     <message>
         <source>Go forwards by 30 seconds</source>
         <translation>Avanzar 30 segundos</translation>
+    </message>
+    <message>
+        <source>Go forwards by one frame</source>
+        <translation>Avanzar un fotograma</translation>
     </message>
     <message>
         <source>Go to subtitle</source>

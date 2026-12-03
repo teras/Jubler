@@ -1466,12 +1466,20 @@ Fange vorn wieder an.</translation>
         <translation>30 Sekunden zurück</translation>
     </message>
     <message>
+        <source>Go backwards by one frame</source>
+        <translation>Ein Bild zurückgehen</translation>
+    </message>
+    <message>
         <source>Go forwards by 10 seconds</source>
         <translation>10 Sekunden vorwärts</translation>
     </message>
     <message>
         <source>Go forwards by 30 seconds</source>
         <translation>30 Sekunden vorwärts</translation>
+    </message>
+    <message>
+        <source>Go forwards by one frame</source>
+        <translation>Ein Bild vorwärts</translation>
     </message>
     <message>
         <source>Go to subtitle</source>

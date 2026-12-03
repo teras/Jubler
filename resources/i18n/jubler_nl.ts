@@ -1466,12 +1466,20 @@ Start zoeken vanaf begin?</translation>
         <translation>Ga 30 seconden terug</translation>
     </message>
     <message>
+        <source>Go backwards by one frame</source>
+        <translation>Ga één frame terug</translation>
+    </message>
+    <message>
         <source>Go forwards by 10 seconds</source>
         <translation>Ga 10 seconden vooruit</translation>
     </message>
     <message>
         <source>Go forwards by 30 seconds</source>
         <translation>Ga 30 seconden vooruit</translation>
+    </message>
+    <message>
+        <source>Go forwards by one frame</source>
+        <translation>Ga één frame vooruit</translation>
     </message>
     <message>
         <source>Go to subtitle</source>

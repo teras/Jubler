@@ -63,6 +63,7 @@ public:
     void playbackWave();
     // Decode the audio of the media in hand (waveform and key frames): only on
     // the user's request, the cache of an earlier analysis is shown by itself.
+    void stepFrame(bool forward);   // one frame of the video
     void analyseAudio();
     bool canAnalyseAudio() const;
     void release();

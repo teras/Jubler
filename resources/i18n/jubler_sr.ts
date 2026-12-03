@@ -1466,12 +1466,20 @@ Startuj od pocetka.</translation>
         <translation>Nazad 30 sekundi</translation>
     </message>
     <message>
+        <source>Go backwards by one frame</source>
+        <translation>Idi unazad jedan kadar</translation>
+    </message>
+    <message>
         <source>Go forwards by 10 seconds</source>
         <translation>Napred 10 sekundi</translation>
     </message>
     <message>
         <source>Go forwards by 30 seconds</source>
         <translation>Napred 30 sekundi</translation>
+    </message>
+    <message>
+        <source>Go forwards by one frame</source>
+        <translation>Napred jedan kadar</translation>
     </message>
     <message>
         <source>Go to subtitle</source>

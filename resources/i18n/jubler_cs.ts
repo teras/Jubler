@@ -1466,12 +1466,20 @@ Začít od začátku?</translation>
         <translation>Jdi zpět o 30 sekund</translation>
     </message>
     <message>
+        <source>Go backwards by one frame</source>
+        <translation>Jdi zpět o jeden snímek</translation>
+    </message>
+    <message>
         <source>Go forwards by 10 seconds</source>
         <translation>Jdi vpřed o 10 sekund</translation>
     </message>
     <message>
         <source>Go forwards by 30 seconds</source>
         <translation>Jdi vpřed o 30 sekund</translation>
+    </message>
+    <message>
+        <source>Go forwards by one frame</source>
+        <translation>Jdi vpřed o jeden snímek</translation>
     </message>
     <message>
         <source>Go to subtitle</source>

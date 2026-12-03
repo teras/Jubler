@@ -1466,12 +1466,20 @@ Start from the beginnning.</source>
         <translation>Πίσω κατά 30 δευτερόλεπτα</translation>
     </message>
     <message>
+        <source>Go backwards by one frame</source>
+        <translation>Επιστροφή κατά ένα καρέ</translation>
+    </message>
+    <message>
         <source>Go forwards by 10 seconds</source>
         <translation>Μπροστά κατά 10 δευτερόλεπτα</translation>
     </message>
     <message>
         <source>Go forwards by 30 seconds</source>
         <translation>Μπροστά κατά 30 δευτερόλεπτα</translation>
+    </message>
+    <message>
+        <source>Go forwards by one frame</source>
+        <translation>Μπροστά κατά ένα καρέ</translation>
     </message>
     <message>
         <source>Go to subtitle</source>

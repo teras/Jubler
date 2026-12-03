@@ -468,6 +468,8 @@ void MainWindow::buildMenus() {
     actSnap_->setCheckable(true);
     actSnap_->setChecked(true);
     actPlayAudio_ = addMenuAction(previewMenu_, __("Play current subtitle"), QStringLiteral("TPP"), QKeySequence(), [this]() { preview_->playbackWave(); });
+    addMenuAction(previewMenu_, __("Go backwards by one frame"), QStringLiteral("TPB"), QKeySequence(), [this]() { preview_->stepFrame(false); });
+    addMenuAction(previewMenu_, __("Go forwards by one frame"), QStringLiteral("TPF"), QKeySequence(), [this]() { preview_->stepFrame(true); });
     actAnalyse_ = addMenuAction(previewMenu_, __("Analyse audio"), QStringLiteral("TPW"), QKeySequence(), [this]() { preview_->analyseAudio(); });
     previewMenu_->addSeparator();
     // The video filling the window, as a double click on it; Escape leaves.

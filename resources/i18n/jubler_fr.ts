@@ -1465,12 +1465,20 @@ Commencez depuis le début.</translation>
         <translation>Retour arrière de 30 secondes</translation>
     </message>
     <message>
+        <source>Go backwards by one frame</source>
+        <translation>Reculer d'une image</translation>
+    </message>
+    <message>
         <source>Go forwards by 10 seconds</source>
         <translation>Avance rapide de 10 secondes</translation>
     </message>
     <message>
         <source>Go forwards by 30 seconds</source>
         <translation>Avance rapide de 30 secondes</translation>
+    </message>
+    <message>
+        <source>Go forwards by one frame</source>
+        <translation>Avancer d'une image</translation>
     </message>
     <message>
         <source>Go to subtitle</source>
