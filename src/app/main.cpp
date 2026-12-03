@@ -227,6 +227,12 @@ int main(int argc, char *argv[]) {
     QSurfaceFormat fmt = QSurfaceFormat::defaultFormat();
     fmt.setSwapInterval(1);
     fmt.setAlphaBufferSize(0);
+#ifdef Q_OS_MACOS
+    // Without a core profile macOS gives OpenGL 2.1, and mpv turns its
+    // scalers off ("GLSL version too old"). Every Mac on macOS 12 has 3.2 core.
+    fmt.setProfile(QSurfaceFormat::CoreProfile);
+    fmt.setVersion(3, 2);
+#endif
     QSurfaceFormat::setDefaultFormat(fmt);
     JublerApplication app(argc, argv);
     // libmpv parses numbers with the C locale; Qt may have switched it.
