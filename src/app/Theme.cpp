@@ -7,6 +7,7 @@
 #include "app/Theme.h"
 
 #include <QApplication>
+#include <QColorSpace>
 #include <QHash>
 #include <QPainter>
 #include <QPalette>
@@ -201,6 +202,17 @@ QIcon logo() {
         ic.addPixmap(QPixmap::fromImage(img));
     }
     return ic;
+}
+
+QCursor waitCursor() {
+#ifdef Q_OS_MACOS
+    QImage spin(QStringLiteral(":/qt-project.org/mac/cursors/images/spincursor.png"));
+    if (!spin.isNull()) {
+        spin.setColorSpace(QColorSpace());
+        return QCursor(QPixmap::fromImage(spin));
+    }
+#endif
+    return QCursor(Qt::WaitCursor);
 }
 
 }  // namespace Theme

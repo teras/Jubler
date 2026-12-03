@@ -500,7 +500,7 @@ private:
             watcher->setFuture(QtConcurrent::run([]() { return RecipeCatalog::fetch(); }));
             chosen = chooser.choose();
         } else {
-            QApplication::setOverrideCursor(Qt::WaitCursor);
+            QApplication::setOverrideCursor(Theme::waitCursor());
             QFutureWatcher<std::optional<QList<Recipe>>> watcher;
             QEventLoop loop;
             connect(&watcher, &QFutureWatcher<std::optional<QList<Recipe>>>::finished, &loop, &QEventLoop::quit);

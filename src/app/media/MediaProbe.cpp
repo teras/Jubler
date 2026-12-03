@@ -25,6 +25,7 @@
 
 
 #include "app/media/LibAv.h"
+#include "app/Theme.h"
 #include "core/i18n/I18N.h"
 #include "core/media/MediaCache.h"
 #include "core/media/MediaFile.h"
@@ -228,7 +229,7 @@ MediaInfo infoNow(const QString &path) {
         wait.quit();
     });
     if (!finished) {
-        QApplication::setOverrideCursor(Qt::WaitCursor);
+        QApplication::setOverrideCursor(Theme::waitCursor());
         wait.exec(QEventLoop::ExcludeUserInputEvents);
         QApplication::restoreOverrideCursor();
     }
