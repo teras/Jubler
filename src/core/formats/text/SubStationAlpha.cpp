@@ -128,15 +128,25 @@ const QRegularExpression &SubStationAlpha::getPattern() {
     return pat;
 }
 
+// The styles section is optional (players fall back to a Default style), so
+// it is not required. A file is Advanced SubStation when it says it is v4+:
+// its styles section, its ScriptType or its Layer event column; any other
+// [Script Info] file with dialogue lines is SSA. Both sides test the same
+// marks, as the extension may pick either format first.
+namespace {
+const QString v4PlusMark = QStringLiteral(
+    "(?:\\[v4(?:\\+ Styles| Styles\\+)\\]|^[ \\t]*ScriptType:[ \\t]*v4\\.00\\+|^[ \\t]*Format:[ \\t]*Layer[ \\t]*,)");
+const QString dialogue = QStringLiteral("Dialogue:.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?");
+}  // namespace
+
 const QRegularExpression &SubStationAlpha::getTestPattern() {
-    static const QRegularExpression pat(
-        QStringLiteral("(?i)(?s)\\[Script Info\\].*?\\[V4 Styles\\].*?Dialogue:.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?") + nl);
+    static const QRegularExpression pat(QStringLiteral("(?i)(?s)(?m)\\A(?!.*") + v4PlusMark + QStringLiteral(").*?\\[Script Info\\].*?")
+                                        + dialogue + nl);
     return pat;
 }
 
 const QRegularExpression &AdvancedSubStation::getTestPattern() {
-    static const QRegularExpression pat(
-        QStringLiteral("(?i)(?s)\\[Script Info\\].*?\\[v4(?:(\\+ Styles)|( Styles\\+))\\].*?Dialogue:.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?,.*?") + nl);
+    static const QRegularExpression pat(QStringLiteral("(?i)(?s)(?m)\\[Script Info\\].*?") + v4PlusMark + QStringLiteral(".*?") + dialogue + nl);
     return pat;
 }
 
