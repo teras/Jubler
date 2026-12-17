@@ -9,7 +9,6 @@
 #include <QMimeData>
 #include <QUrl>
 
-#include "core/os/Debug.h"
 #include "core/os/SystemDependent.h"
 
 #ifdef JUBLER_HAS_DBUS
@@ -33,11 +32,7 @@ QStringList fromPortal(const QMimeData *data) {
         QDBusInterface transfer(QStringLiteral("org.freedesktop.portal.Documents"), QStringLiteral("/org/freedesktop/portal/documents"),
                                 QStringLiteral("org.freedesktop.portal.FileTransfer"));
         const QDBusReply<QStringList> files = transfer.call(QStringLiteral("RetrieveFiles"), QString::fromUtf8(key), QVariantMap());
-        if (files.isValid()) {
-            Debug::debug(QStringLiteral("Drop: from the file transfer portal: ") + files.value().join(QStringLiteral(", ")));
-            return files.value();
-        }
-        Debug::debug(QStringLiteral("Drop: the file transfer portal failed: ") + files.error().message());
+        if (files.isValid()) return files.value();
     }
     return {};
 }
@@ -56,7 +51,6 @@ QStringList paths(const QMimeData *data) {
     QStringList out;
     for (const QUrl &u : data->urls())
         if (u.isLocalFile()) out.append(u.toLocalFile());
-    if (SystemDependent::isFlatpak()) Debug::debug(QStringLiteral("Drop: no file transfer key, paths: ") + out.join(QStringLiteral(", ")));
     return out;
 }
 

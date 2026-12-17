@@ -445,6 +445,9 @@ std::unique_ptr<AudioPreviewData> AppMediaFile::getAudioPreview(const WaveGrid &
     return peaks_ ? peaks_->getAudioPreview(grid) : nullptr;
 }
 
+// Key frames are collected by the audio analysis, in the same pass over the
+// file. A video without audio has none, and this is intended: with no speech
+// there is nothing to subtitle, so there is nothing to snap to either.
 QVector<double> AppMediaFile::keyframes(double from, double to) const {
     return peaks_ ? peaks_->keyframes(from, to) : QVector<double>();
 }
