@@ -161,7 +161,7 @@ public:
     bool isMovingPlayhead() const { return moving_; }
     // Forwarded from the bar and the waveform off the subtitles (same width):
     // they pan, the handle is grabbed on the ruler only.
-    void forwardMousePress(QMouseEvent *e) { pressPan(e); }
+    void forwardMousePress(QMouseEvent *e) { pressPan(e, false); }
     void forwardMouseMove(QMouseEvent *e) { mouseMoveEvent(e); }
     void forwardMouseRelease(QMouseEvent *e) { mouseReleaseEvent(e); }
 
@@ -187,7 +187,8 @@ private:
     // The handle: a triangle on the top edge, grabbed a little beyond it.
     static constexpr double HANDLE_WIDTH = 16.5, HANDLE_HEIGHT = 18, HANDLE_GRAB = 13;
     void inertiaStep();
-    void pressPan(QMouseEvent *e);
+    void pressPan(QMouseEvent *e, bool own);
+    double handleClamp(double t) const;
     bool onHandle(double x) const;
     void hover(double x);
     void releaseHandle();
@@ -200,6 +201,9 @@ private:
     bool hovered_ = false, held_ = false, moving_ = false;
     double pressX0_ = 0, grip_ = 0, handleTime_ = 0;
     double pressX_ = -1, pressStart_ = 0;   // the drag: pointer and window start at the press
+    // A press on the ruler itself that may still be a click (no move, no throw
+    // stopped by it): let go, the playhead goes there.
+    bool clickPending_ = false;
     // Inertia after the release: recent pointer positions (ms, x) and the
     // velocity in seconds of time per second, decaying with friction.
     QList<QPair<qint64, double>> samples_;
