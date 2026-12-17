@@ -291,7 +291,7 @@ void Timeline::mouseReleaseEvent(QMouseEvent *e) {
             selected_.clear();
             calcOverlaps();
             repaintAll();
-            parent_->setSelectedSub({}, true);
+            parent_->setSelectedSub(QList<int>{}, true);   // {} alone picks the int overload: row 0
         }
         return;
     }
@@ -529,17 +529,24 @@ void Ruler::mousePressEvent(QMouseEvent *e) {
         grip_ = pressX0_ - (playhead_ - view_->getStart()) / view_->getDuration() * width();
         return;
     }
-    pressPan(e);
+    pressPan(e, true);
 }
 
 // Grab the time and drag it: dragging right shows earlier times.
-void Ruler::pressPan(QMouseEvent *e) {
+void Ruler::pressPan(QMouseEvent *e, bool own) {
     if (e->button() != Qt::LeftButton) return;
+    clickPending_ = own && !inertia_->isActive();   // a touch that stops a throw is not a click
     inertia_->stop();   // a touch stops a throw
     pressX_ = e->position().x();
     pressStart_ = view_->getStart();
     samples_ = {{clock_.elapsed(), pressX_}};
     setCursor(Qt::ClosedHandCursor);
+}
+
+// Short of the end: the video stands on the next frame, still in view.
+double Ruler::handleClamp(double t) const {
+    const double start = view_->getStart(), duration = view_->getDuration();
+    return std::clamp(t, start, start + duration - std::max(0.05, duration / std::max(1, width())));
 }
 
 void Ruler::mouseMoveEvent(QMouseEvent *e) {
@@ -548,13 +555,13 @@ void Ruler::mouseMoveEvent(QMouseEvent *e) {
         moving_ = true;
         const double start = view_->getStart(), duration = view_->getDuration();
         const double t = start + (e->position().x() - grip_) * duration / std::max(1, width());
-        // Short of the end: the video stands on the next frame, still in view.
-        handleTime_ = std::clamp(t, start, start + duration - std::max(0.05, duration / std::max(1, width())));
+        handleTime_ = handleClamp(t);
         emit playheadMoved(handleTime_);
         return;
     }
     if (pressX_ < 0) hover(e->position().x());
     if (pressX_ < 0 || width() <= 0) return;
+    if (std::abs(e->position().x() - pressX_) >= QApplication::startDragDistance()) clickPending_ = false;
     const qint64 now = clock_.elapsed();
     samples_.append({now, e->position().x()});
     while (samples_.size() > 2 && now - samples_.first().first > VELOCITY_WINDOW_MS) samples_.removeFirst();
@@ -580,6 +587,13 @@ void Ruler::mouseReleaseEvent(QMouseEvent *e) {
     pressX_ = -1;
     samples_.clear();
     setCursor(Qt::OpenHandCursor);
+    if (std::exchange(clickPending_, false) && view_->getDuration() > 0 && width() > 0) {
+        // A click: the playhead goes there, as if the handle were dragged there.
+        emit playheadMoved(handleClamp(view_->getStart() + e->position().x() * view_->getDuration() / width()));
+        emit playheadReleased();
+        hover(e->position().x());
+        return;
+    }
     if (fresh && std::abs(pxPerSecond) >= MIN_SPEED_PX && width() > 0) {
         velocity_ = -pxPerSecond * view_->getDuration() / width();   // dragging right shows earlier times
         lastStep_ = now;
