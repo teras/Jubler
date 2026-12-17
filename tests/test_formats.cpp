@@ -348,6 +348,29 @@ static std::unique_ptr<Subtitles> loadString(const QString &text, const QString 
 
 // SSA/ASS: tags, header data and field layout survive load → save.
 static void testSubStationParity() {
+    // No styles section: still SubStation, with a Default style; ASS when it
+    // says v4+ (ScriptType or the Layer column), whatever the extension.
+    {
+        const QString assNoStyles = QStringLiteral(
+            "[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,one\nDialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,two\n");
+        const QString layerOnly = QString(assNoStyles).remove(QStringLiteral("ScriptType: v4.00+\n"));
+        const QString ssaNoStyles = QStringLiteral(
+            "[Script Info]\nScriptType: v4.00\n\n[Events]\nFormat: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+            "Dialogue: Marked=0,0:00:01.00,0:00:02.00,Default,,0,0,0,,one\nDialogue: Marked=0,0:00:03.00,0:00:04.00,Default,,0,0,0,,two\n");
+        auto fmtOf = [](const Subtitles &s) { return s.getSubFile().getFormat() ? s.getSubFile().getFormat()->getName() : QString(); };
+        for (const QString &ext : {QStringLiteral("txt"), QStringLiteral("ass"), QStringLiteral("ssa")}) {
+            auto a = loadString(assNoStyles, ext);
+            CHECK_EQ(fmtOf(*a), QStringLiteral("AdvancedSubStation"), "ASS without styles detected");
+            CHECK_EQ(a->size(), 2, "ASS without styles: entries");
+            CHECK_EQ(a->get(1)->getText(), QStringLiteral("two"), "ASS without styles: text");
+            CHECK_EQ(a->getStyleList().size(), 1, "ASS without styles: a Default style");
+            CHECK_EQ(fmtOf(*loadString(layerOnly, ext)), QStringLiteral("AdvancedSubStation"), "Layer column means ASS");
+            auto b = loadString(ssaNoStyles, ext);
+            CHECK_EQ(fmtOf(*b), QStringLiteral("SubStationAlpha"), "SSA without styles detected");
+            CHECK_EQ(b->size(), 2, "SSA without styles: entries");
+        }
+    }
     const QString src = QStringLiteral(
         "[Script Info]\n; a comment\nTitle: T\nScriptType: v4.00+\nWrapStyle: 0\nScaledBorderAndShadow: yes\nYCbCr Matrix: TV.709\nCustom Key: keepme\nPlayResX: 1920\nPlayResY: 1080\n\n"
         "[Aegisub Project Garbage]\nAudio File: foo.wav\n\n"
