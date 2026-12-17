@@ -16,7 +16,6 @@
 #include "core/i18n/I18N.h"
 #include "core/os/FileCommunicator.h"
 #include "core/options/Prefs.h"
-#include "core/os/Debug.h"
 #include "core/os/SystemDependent.h"
 #include "core/subs/Subtitles.h"
 
@@ -109,9 +108,6 @@ std::optional<SubFile> getSaveFile(QWidget *parent, Subtitles *subs, AppMediaFil
         folder = hostFolder(video->getPath());
         if (!folder.isEmpty()) name = QFileInfo(video->getPath()).completeBaseName();
     }
-    Debug::debug(QStringLiteral("Save dialog: document %1 (located %2), video %3, folder %4")
-                     .arg(current.getSaveFile(), current.hasLocation() ? QStringLiteral("yes") : QStringLiteral("no"),
-                          video ? video->getPath() : QString(), folder.isEmpty() ? QStringLiteral("(last)") : folder));
     if (folder.isEmpty()) folder = startDir();
     if (folder.endsWith(QLatin1Char('/'))) folder.chop(1);
     QString suggested = folder + QLatin1Char('/') + name + QLatin1Char('.') + ext;
