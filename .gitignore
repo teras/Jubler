@@ -52,6 +52,6 @@ Thumbs.db
 # Stray directory created by an unexpanded "$HOME" path
 /$HOME/
 
-# Port notes: kept out of the repository
-/docs/port/
+# Old port notes, kept out of the repository
+/attic/
 __pycache__/
