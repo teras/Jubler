@@ -10,11 +10,11 @@
 #include <QString>
 #include <QStringList>
 
-// Every charset the Java Jubler could read and write: the Qt/ICU converters,
-// plus built-in tables (generated from the Java runtime) for the Java
-// charsets ICU lacks — the Mac Icelandic/Croatian/Romanian/Thai/Arabic/Hebrew
-// families, ISO-8859-16, Johab, the HKSCS/Solaris/IBM variants — and the
-// UTF-32 "with BOM" charsets.
+// The charsets subtitle files are written in: the Qt/ICU converters, plus
+// built-in tables (generated from the Java runtime) for the ones ICU lacks
+// but subtitles still use (ISO-8859-16, x-SJIS_0213), and the UTF-32 "with
+// BOM" charsets. The other Java-only charsets (classic Mac OS, EBCDIC and
+// IBM/Solaris variants, Johab) are not offered.
 namespace Charsets {
 
 bool isSupported(const QString &name);

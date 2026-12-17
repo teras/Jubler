@@ -6,14 +6,12 @@
 
 #include "core/os/Charsets.h"
 
-#include <QHash>
-#include <QMutex>
 #include <QRegularExpression>
 #include <QSet>
 #include <QStringDecoder>
 #include <QStringEncoder>
-#include <QtEndian>
-#include <memory>
+#include <algorithm>
+#include <utility>
 
 #include "core/os/CharsetTables.h"
 
@@ -23,16 +21,7 @@ namespace {
 
 // ---- built-in tables ----------------------------------------------------------------------
 
-struct Decoded { quint32 cps[2]; int count; };
-
-struct Codec {
-    QString name;
-    int maxBytes = 1;
-    QHash<quint32, Decoded> decode;     // key: bytes packed big-endian | length << 24
-    QHash<quint32, int> prefixes;       // byte sequences that need more bytes (value unused)
-    QHash<quint32, QByteArray> encode;  // single code point
-    QHash<quint64, QByteArray> encodePair;
-};
+using CharsetTables::Table;
 
 quint32 key(const unsigned char *b, int len) {
     quint32 k = quint32(len) << 24;
@@ -40,53 +29,40 @@ quint32 key(const unsigned char *b, int len) {
     return k;
 }
 
-const CharsetTables::Table *findTable(const QString &name) {
+void appendKey(QByteArray &out, quint32 k) {
+    const int len = int(k >> 24);
+    for (int i = len - 1; i >= 0; --i) out += char((k >> (8 * i)) & 0xFF);
+}
+
+const Table *findTable(const QString &name) {
     for (int i = 0; i < CharsetTables::TABLE_COUNT; ++i)
         for (const QString &alias : QString::fromLatin1(CharsetTables::TABLES[i].names).split(QLatin1Char('|')))
             if (alias.compare(name, Qt::CaseInsensitive) == 0) return &CharsetTables::TABLES[i];
     return nullptr;
 }
 
-std::shared_ptr<const Codec> loadCodec(const CharsetTables::Table &t) {
-    static QMutex mutex;
-    static QHash<const CharsetTables::Table *, std::shared_ptr<const Codec>> cache;
-    QMutexLocker lock(&mutex);
-    if (auto c = cache.value(&t)) return c;
-    auto codec = std::make_shared<Codec>();
-    codec->name = QString::fromLatin1(t.names).section(QLatin1Char('|'), 0, 0);
-    codec->maxBytes = t.maxBytes;
-    const QByteArray raw = qUncompress(t.data, t.size);
-    const auto *p = reinterpret_cast<const unsigned char *>(raw.constData());
-    const auto *end = p + raw.size();
-    auto u32 = [&p]() { const quint32 v = qFromLittleEndian<quint32>(p); p += 4; return v; };
-    quint32 n = u32();
-    for (quint32 i = 0; i < n && p < end; ++i) {
-        const int len = *p++;
-        const unsigned char *bytes = p;
-        p += len;
-        Decoded d{{0, 0}, *p++};
-        for (int c = 0; c < d.count; ++c) d.cps[c] = u32();
-        codec->decode.insert(key(bytes, len), d);
-        for (int l = 1; l < len; ++l) codec->prefixes.insert(key(bytes, l), 0);
-    }
-    n = u32();
-    for (quint32 i = 0; i < n && p < end; ++i) {
-        const int count = *p++;
-        quint32 cps[2] = {0, 0};
-        for (int c = 0; c < count; ++c) cps[c] = u32();
-        const int len = *p++;
-        const QByteArray bytes(reinterpret_cast<const char *>(p), len);
-        p += len;
-        if (count == 1) codec->encode.insert(cps[0], bytes);
-        else codec->encodePair.insert(quint64(cps[0]) << 32 | cps[1], bytes);
-    }
-    cache.insert(&t, codec);
-    return codec;
+const CharsetTables::Decode *findDecode(const Table &t, quint32 k) {
+    const auto *end = t.decode + t.decodeCount;
+    const auto *it = std::lower_bound(t.decode, end, k, [](const CharsetTables::Decode &d, quint32 v) { return d.bytes < v; });
+    return it != end && it->bytes == k ? it : nullptr;
 }
 
-std::shared_ptr<const Codec> builtin(const QString &name) {
-    const CharsetTables::Table *t = findTable(name);
-    return t ? loadCodec(*t) : nullptr;
+bool isPrefix(const Table &t, quint32 k) {
+    return std::binary_search(t.prefixes, t.prefixes + t.prefixCount, k);
+}
+
+const CharsetTables::Encode *findEncode(const Table &t, quint32 cp) {
+    const auto *end = t.encode + t.encodeCount;
+    const auto *it = std::lower_bound(t.encode, end, cp, [](const CharsetTables::Encode &e, quint32 v) { return e.cp < v; });
+    return it != end && it->cp == cp ? it : nullptr;
+}
+
+const CharsetTables::EncodePair *findEncodePair(const Table &t, quint32 cp1, quint32 cp2) {
+    const auto *end = t.encodePairs + t.encodePairCount;
+    const auto *it = std::lower_bound(t.encodePairs, end, std::make_pair(cp1, cp2), [](const CharsetTables::EncodePair &e, const std::pair<quint32, quint32> &v) {
+        return std::make_pair(e.cp1, e.cp2) < v;
+    });
+    return it != end && it->cp1 == cp1 && it->cp2 == cp2 ? it : nullptr;
 }
 
 void appendCp(QString &out, quint32 cp) {
@@ -97,23 +73,27 @@ void appendCp(QString &out, quint32 cp) {
         out += QChar(char16_t(cp));
 }
 
-QString decodeTable(const Codec &c, const QByteArray &bytes, bool *error) {
+QString decodeTable(const Table &t, const QByteArray &bytes, bool *error) {
     QString out;
     out.reserve(bytes.size());
     const auto *b = reinterpret_cast<const unsigned char *>(bytes.constData());
     const int n = int(bytes.size());
     for (int i = 0; i < n;) {
         bool done = false;
-        for (int len = 1; len <= c.maxBytes && i + len <= n; ++len) {
+        for (int len = 1; len <= t.maxBytes && i + len <= n; ++len) {
             const quint32 k = key(b + i, len);
-            const auto it = c.decode.constFind(k);
-            if (it != c.decode.constEnd()) {
-                for (int j = 0; j < it->count; ++j) appendCp(out, it->cps[j]);
+            if (const CharsetTables::Decode *d = findDecode(t, k)) {
+                if (d->cp & CharsetTables::PAIR) {
+                    const CharsetTables::Pair &p = t.pairs[d->cp & ~CharsetTables::PAIR];
+                    appendCp(out, p.cp1);
+                    appendCp(out, p.cp2);
+                } else
+                    appendCp(out, d->cp);
                 i += len;
                 done = true;
                 break;
             }
-            if (!c.prefixes.contains(k)) break;
+            if (!isPrefix(t, k)) break;
         }
         if (!done) {   // malformed or unmappable
             out += QChar(QChar::ReplacementCharacter);
@@ -124,22 +104,20 @@ QString decodeTable(const Codec &c, const QByteArray &bytes, bool *error) {
     return out;
 }
 
-QByteArray encodeTable(const Codec &c, const QString &text, bool *unmappable) {
+QByteArray encodeTable(const Table &t, const QString &text, bool *unmappable) {
     QByteArray out;
     out.reserve(text.size());
     const QList<uint> cps = text.toUcs4();
     for (int i = 0; i < cps.size(); ++i) {
         if (i + 1 < cps.size()) {
-            const auto pair = c.encodePair.constFind(quint64(cps[i]) << 32 | cps[i + 1]);
-            if (pair != c.encodePair.constEnd()) {
-                out += *pair;
+            if (const CharsetTables::EncodePair *pair = findEncodePair(t, cps[i], cps[i + 1])) {
+                appendKey(out, pair->bytes);
                 ++i;
                 continue;
             }
         }
-        const auto it = c.encode.constFind(cps[i]);
-        if (it != c.encode.constEnd())
-            out += *it;
+        if (const CharsetTables::Encode *e = findEncode(t, cps[i]))
+            appendKey(out, e->bytes);
         else {
             out += '?';
             if (unmappable) *unmappable = true;
@@ -350,7 +328,7 @@ QString decode(const QByteArray &bytes, const QString &nameIn, bool *error) {
         if (error) *error = dec.hasError();
         return s;
     }
-    if (const auto c = builtin(name)) return decodeTable(*c, bytes, error);
+    if (const Table *t = findTable(name)) return decodeTable(*t, bytes, error);
     return QString();
 }
 
@@ -373,9 +351,9 @@ QByteArray encode(const QString &text, const QString &nameIn, EncodeStatus *stat
         if (enc.hasError() && status) *status = EncodeStatus::Unmappable;
         return out;
     }
-    if (const auto c = builtin(name)) {
+    if (const Table *t = findTable(name)) {
         bool unmappable = false;
-        const QByteArray out = encodeTable(*c, text, &unmappable);
+        const QByteArray out = encodeTable(*t, text, &unmappable);
         if (unmappable && status) *status = EncodeStatus::Unmappable;
         return out;
     }

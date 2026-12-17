@@ -74,7 +74,8 @@ void EncodingChooser::setEncoding(const QString &enc) {
 }
 
 void EncodingChooser::buildPresets() {
-    // (label, charset spec) pairs of the Java preset menu; the spec is
+    // (label, charset spec) pairs of the preset menu (the Java one, without
+    // the charsets no longer offered, plus Shift_JIS-2004); the spec is
     // resolved to the runtime's canonical name, entries the runtime lacks are
     // omitted (and so are sub-menus that end up empty).
     using Item = QPair<const char *, const char *>;
@@ -84,22 +85,20 @@ void EncodingChooser::buildPresets() {
     static const QList<Group> groups{
         {N__("West European"), {{N__("Western"), {{"ISO-8859-1", "ISO-8859-1"}, {"ISO-8859-15", "ISO-8859-15"}, {"windows-1252", "windows-1252"}, {"IBM850", "IBM850"}, {"MacRoman", "macintosh"}}},
                            {N__("Greek"), {{"ISO-8859-7", "ISO-8859-7"}, {"windows-1253", "windows-1253"}, {"MacGreek", "x-mac-greek"}}},
-                           {N__("Icelandic"), {{"MacIceland", "x-MacIceland"}}},
                            {N__("South European"), {{"ISO-8859-3", "ISO-8859-3"}}}}},
         {N__("East European"), {{N__("Baltic"), {{"ISO-8859-4", "ISO-8859-4"}, {"ISO-8859-13", "ISO-8859-13"}, {"windows-1257", "windows-1257"}}},
                            {N__("Central European"), {{"ISO-8859-2", "ISO-8859-2"}, {"windows-1250", "windows-1250"}, {"IBM852", "IBM852"}, {"MacCentralEurope", "x-mac-centraleurroman"}}},
-                           {N__("Croatian"), {{"MacCroatian", "x-MacCroatian"}}},
                            {N__("Cyrillic"), {{"ISO-8859-5", "ISO-8859-5"}, {"windows-1251", "windows-1251"}, {"IBM855", "IBM855"}, {"IBM866", "IBM866"}, {"MacCyrillic", "x-mac-cyrillic"}, {"MacUkraine", "x-MacUkraine"}, {"KOI8-R", "KOI8-R"}, {"KOI8-U", "KOI8-U"}}},
-                           {N__("Romanian"), {{"ISO-8859-16", "ISO-8859-16"}, {"MacRomania", "x-MacRomania"}}}}},
+                           {N__("Romanian"), {{"ISO-8859-16", "ISO-8859-16"}}}}},
         {N__("East Asian"), {{N__("Chinese Simplified"), {{"ISO-2022-CN", "ISO-2022-CN"}, {"GB2312", "GB2312"}, {"GBK", "GBK"}, {"GB18030", "GB18030"}}},
                         {N__("Chinese Traditional"), {{"Big5", "Big5"}, {"Big5-HKSCS", "Big5-HKSCS"}, {"EUC-TW", "EUC-TW"}}},
-                        {N__("Japanese"), {{"ISO-2022-JP", "ISO-2022-JP"}, {"EUC-JP", "EUC-JP"}, {"Shift_JIS", "Shift_JIS"}, {"windows-31j", "windows-31j"}}},
-                        {N__("Korean"), {{"ISO-2022-KR", "ISO-2022-KR"}, {"EUC-KR", "EUC-KR"}, {"windows-949", "windows-949"}, {"Johab", "x-Johab"}}}}},
-        {N__("SE and SW Asian"), {{N__("Thai"), {{"ISO-8859-11", "ISO-8859-11"}, {"windows-874", "windows-874"}, {"TIS-620", "TIS-620"}, {"MacThai", "x-MacThai"}}},
+                        {N__("Japanese"), {{"ISO-2022-JP", "ISO-2022-JP"}, {"EUC-JP", "EUC-JP"}, {"Shift_JIS", "Shift_JIS"}, {"Shift_JIS-2004", "x-SJIS_0213"}, {"windows-31j", "windows-31j"}}},
+                        {N__("Korean"), {{"ISO-2022-KR", "ISO-2022-KR"}, {"EUC-KR", "EUC-KR"}, {"windows-949", "windows-949"}}}}},
+        {N__("SE and SW Asian"), {{N__("Thai"), {{"ISO-8859-11", "ISO-8859-11"}, {"windows-874", "windows-874"}, {"TIS-620", "TIS-620"}}},
                              {N__("Turkish"), {{"ISO-8859-9", "ISO-8859-9"}, {"windows-1254", "windows-1254"}, {"IBM857", "IBM857"}, {"MacTurkish", "x-mac-turkish"}}},
                              {N__("Vietnamese"), {{"windows-1258", "windows-1258"}}}}},
-        {N__("Middle Eastern"), {{N__("Arabic"), {{"ISO-8859-6", "ISO-8859-6"}, {"windows-1256", "windows-1256"}, {"IBM864", "IBM864"}, {"MacArabic", "x-MacArabic"}}},
-                            {N__("Hebrew"), {{"ISO-8859-8", "ISO-8859-8"}, {"windows-1255", "windows-1255"}, {"IBM862", "IBM862"}, {"MacHebrew", "x-MacHebrew"}}}}},
+        {N__("Middle Eastern"), {{N__("Arabic"), {{"ISO-8859-6", "ISO-8859-6"}, {"windows-1256", "windows-1256"}, {"IBM864", "IBM864"}}},
+                            {N__("Hebrew"), {{"ISO-8859-8", "ISO-8859-8"}, {"windows-1255", "windows-1255"}, {"IBM862", "IBM862"}}}}},
     };
     auto addItems = [this](QMenu *m, const QList<Item> &items) {
         int added = 0;

@@ -788,23 +788,26 @@ int main(int argc, char **argv) {
     return testFinish("test_formats");
 }
 
-// Every charset of the Java preset menu is available, with the Java bytes.
+// Every charset of the preset menu is available; the built-in tables give the Java bytes.
 static void testCharsets() {
     const char *presets[] = {"UTF-8", "UTF-16", "UTF-16LE", "UTF-16BE", "UTF-32", "UTF-32LE", "UTF-32BE", "ISO-8859-1", "ISO-8859-15",
-                             "windows-1252", "IBM850", "macintosh", "ISO-8859-7", "windows-1253", "x-mac-greek", "x-MacIceland", "ISO-8859-3",
+                             "windows-1252", "IBM850", "macintosh", "ISO-8859-7", "windows-1253", "x-mac-greek", "ISO-8859-3",
                              "ISO-8859-4", "ISO-8859-13", "windows-1257", "ISO-8859-2", "windows-1250", "IBM852", "x-mac-centraleurroman",
-                             "x-MacCroatian", "ISO-8859-5", "windows-1251", "IBM855", "IBM866", "x-mac-cyrillic", "x-MacUkraine", "KOI8-R",
-                             "KOI8-U", "ISO-8859-16", "x-MacRomania", "ISO-2022-CN", "GB2312", "GBK", "GB18030", "Big5", "Big5-HKSCS",
-                             "EUC-TW", "ISO-2022-JP", "EUC-JP", "Shift_JIS", "windows-31j", "ISO-2022-KR", "EUC-KR", "windows-949",
-                             "x-Johab", "ISO-8859-11", "windows-874", "TIS-620", "x-MacThai", "ISO-8859-9", "windows-1254", "IBM857",
-                             "x-mac-turkish", "windows-1258", "ISO-8859-6", "windows-1256", "IBM864", "x-MacArabic", "ISO-8859-8",
-                             "windows-1255", "IBM862", "x-MacHebrew"};
+                             "ISO-8859-5", "windows-1251", "IBM855", "IBM866", "x-mac-cyrillic", "x-MacUkraine", "KOI8-R",
+                             "KOI8-U", "ISO-8859-16", "ISO-2022-CN", "GB2312", "GBK", "GB18030", "Big5", "Big5-HKSCS",
+                             "EUC-TW", "ISO-2022-JP", "EUC-JP", "Shift_JIS", "x-SJIS_0213", "windows-31j", "ISO-2022-KR", "EUC-KR",
+                             "windows-949", "ISO-8859-11", "windows-874", "TIS-620", "ISO-8859-9", "windows-1254", "IBM857",
+                             "x-mac-turkish", "windows-1258", "ISO-8859-6", "windows-1256", "IBM864", "ISO-8859-8",
+                             "windows-1255", "IBM862"};
     for (const char *p : presets)
         CHECK(Charsets::isSupported(QLatin1String(p)), qPrintable(QStringLiteral("preset charset available: %1").arg(QLatin1String(p))));
+    // The Java-only charsets no longer offered.
+    for (const char *gone : {"x-MacThai", "x-MacIceland", "x-Johab", "x-IBM300", "x-Big5-Solaris"})
+        CHECK(!Charsets::isSupported(QLatin1String(gone)), qPrintable(QStringLiteral("charset not offered: %1").arg(QLatin1String(gone))));
     struct R { const char *cs; const char *text; const char *hex; };
-    const R refs[] = {{"x-MacIceland", "Ðþ", "DCDF"}, {"ISO-8859-16", "ȘțĂ", "AAFEC3"}, {"x-Johab", "한글", "D0658B69"},
-                      {"x-MacHebrew", "שלום", "F9ECE5ED"}, {"x-MacThai", "ภาษา", "C0D2C9D2"}, {"x-MS950-HKSCS-XP", "香港", "ADBBB4E4"},
-                      {"X-UTF-32BE-BOM", "A", "0000FEFF00000041"}};
+    // x-SJIS_0213: a character beyond the BMP, a kana + combining mark written as one code, and 0x5C as a trail byte.
+    const R refs[] = {{"ISO-8859-16", "ȘțĂ", "AAFEC3"}, {"x-SJIS_0213", "𠀋", "87A0"}, {"x-SJIS_0213", "か\u309A", "82F5"},
+                      {"x-SJIS_0213", "表示", "955C8EA6"}, {"X-UTF-32BE-BOM", "A", "0000FEFF00000041"}};
     for (const R &r : refs) {
         Charsets::EncodeStatus st;
         const QByteArray bytes = Charsets::encode(QString::fromUtf8(r.text), QLatin1String(r.cs), &st);
@@ -815,13 +818,17 @@ static void testCharsets() {
         CHECK(!err, r.cs);
     }
     Charsets::EncodeStatus st;
-    Charsets::encode(QStringLiteral("Ș"), QStringLiteral("x-MacRomania"), &st);
+    CHECK(Charsets::encode(QStringLiteral("aΩ"), QStringLiteral("ISO-8859-16"), &st) == QByteArray("a?"), "unmappable written as ?");
     CHECK(st == Charsets::EncodeStatus::Unmappable, "unmappable reported");
     bool err = false;
-    CHECK_EQ(Charsets::decode(QByteArray("\xD0", 1), QStringLiteral("x-Johab"), &err), QString(QChar::ReplacementCharacter), "incomplete Johab byte");
+    CHECK_EQ(Charsets::decode(QByteArray("\x81", 1), QStringLiteral("x-SJIS_0213"), &err), QString(QChar::ReplacementCharacter), "incomplete Shift_JIS-2004 byte");
     CHECK(err, "malformed reported");
-    CHECK(Charsets::isSingleByte(QStringLiteral("x-MacIceland")) && !Charsets::isSingleByte(QStringLiteral("x-Johab")), "single byte");
-    CHECK(Charsets::availableNames().contains(QStringLiteral("x-Johab")), "built-in listed");
+    err = false;
+    CHECK_EQ(Charsets::decode(QByteArray("a\x81\x7F" "b", 4), QStringLiteral("x-SJIS_0213"), &err), QString::fromUtf8("a\uFFFD\x7F" "b"), "invalid trail byte");
+    CHECK(err, "invalid trail byte reported");
+    CHECK(Charsets::isSingleByte(QStringLiteral("ISO-8859-16")) && !Charsets::isSingleByte(QStringLiteral("x-SJIS_0213")), "single byte");
+    CHECK(Charsets::availableNames().contains(QStringLiteral("x-SJIS_0213")), "built-in listed");
+    CHECK(!Charsets::availableNames().contains(QStringLiteral("x-MacThai")), "dropped charset not listed");
     // Hunspell's spellings of charset names.
     CHECK(Charsets::isSupported(QStringLiteral("ISO8859-16")) && Charsets::isSupported(QStringLiteral("microsoft-cp1251")), "Hunspell charset names");
     // Java's UTF semantics: UTF-32 without BOM, BOM-less input big-endian.
