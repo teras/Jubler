@@ -76,10 +76,22 @@ jobs:
           fetch-depth: 0
       - name: Prepare the container
         uses: pkgforge-dev/anylinux-setup-action@v5
+      # FFmpeg, libplacebo and libmpv from an earlier run, when built from the
+      # same versions (packaging/media-cache.sh); saved again only when rebuilt.
+      - uses: actions/cache/restore@v6
+        with:
+          path: media-cache
+          key: media-linux-${{ matrix.arch }}-${{ hashFiles('packaging/linux/build-media.sh', 'packaging/media-cache.sh') }}-${{ github.run_id }}
+          restore-keys: media-linux-${{ matrix.arch }}-${{ hashFiles('packaging/linux/build-media.sh', 'packaging/media-cache.sh') }}-
       - name: Build the AppImage
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          sh packaging/linux/make-appimage.sh "${{ needs.prepare.outputs.version }}"
+          MEDIA_CACHE=$PWD/media-cache sh packaging/linux/make-appimage.sh "${{ needs.prepare.outputs.version }}"
+      - if: ${{ !cancelled() && hashFiles('media-cache.rebuilt') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: media-cache
+          key: media-linux-${{ matrix.arch }}-${{ hashFiles('packaging/linux/build-media.sh', 'packaging/media-cache.sh') }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v7
         with:
           name: jubler-appimage-${{ matrix.arch }}-${{ needs.prepare.outputs.version }}
@@ -104,14 +116,24 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Install build dependencies
-        run: brew install pkgconf librsvg
+      # FFmpeg, libplacebo and libmpv from an earlier run, when built from the
+      # same versions (packaging/media-cache.sh); saved again only when rebuilt.
+      - uses: actions/cache/restore@v6
+        with:
+          path: media-cache
+          key: media-macos-${{ matrix.name }}-${{ hashFiles('packaging/macos/build-media.sh', 'packaging/media-cache.sh') }}-${{ github.run_id }}
+          restore-keys: media-macos-${{ matrix.name }}-${{ hashFiles('packaging/macos/build-media.sh', 'packaging/media-cache.sh') }}-
       - name: Build, sign and notarize
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
           APPLE_NOTARY_JSON: ${{ secrets.APPLE_NOTARY_JSON }}
-        run: bash packaging/macos/make-dmg.sh "${{ needs.prepare.outputs.version }}" "${{ matrix.suffix }}"
+        run: MEDIA_CACHE=$PWD/media-cache bash packaging/macos/make-dmg.sh "${{ needs.prepare.outputs.version }}" "${{ matrix.suffix }}"
+      - if: ${{ !cancelled() && hashFiles('media-cache.rebuilt') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: media-cache
+          key: media-macos-${{ matrix.name }}-${{ hashFiles('packaging/macos/build-media.sh', 'packaging/media-cache.sh') }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v7
         with:
           name: jubler-macos-${{ matrix.name }}-${{ needs.prepare.outputs.version }}
@@ -148,9 +170,32 @@ jobs:
             mingw-w64-ucrt-x86_64-openssl
             mingw-w64-ucrt-x86_64-zlib
             mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-nasm
+            make
+            diffutils
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # FFmpeg, libplacebo and libmpv from an earlier run, when built from the
+      # same versions (packaging/media-cache.sh); saved again only when rebuilt.
+      - uses: actions/cache/restore@v6
+        with:
+          path: media-cache
+          key: media-windows-${{ hashFiles('packaging/windows/build-media.sh', 'packaging/media-cache.sh') }}-${{ github.run_id }}
+          restore-keys: media-windows-${{ hashFiles('packaging/windows/build-media.sh', 'packaging/media-cache.sh') }}-
+      - name: FFmpeg, libplacebo and libmpv with only what Jubler uses
+        run: |
+          ffmpeg=$(sed -n 's/^#define FFMPEG_VERSION "n\{0,1\}\([0-9.]*\).*/\1/p' "$MINGW_PREFIX/include/libavutil/ffversion.h")
+          placebo=$(pkg-config --modversion libplacebo)
+          mpv=$(pacman -Q mingw-w64-ucrt-x86_64-mpv | cut -d' ' -f2 | cut -d- -f1)
+          echo "FFmpeg $ffmpeg, libplacebo $placebo, mpv $mpv"
+          MEDIA_CACHE=$PWD/media-cache WORK=/tmp/media bash packaging/windows/build-media.sh "$ffmpeg" "$placebo" "$mpv"
+      - if: ${{ !cancelled() && hashFiles('media-cache.rebuilt') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: media-cache
+          key: media-windows-${{ hashFiles('packaging/windows/build-media.sh', 'packaging/media-cache.sh') }}-${{ github.run_id }}
       - name: Build
         run: |
           # pkg-config as in the local cross build: the MSYS2 root as sysroot,

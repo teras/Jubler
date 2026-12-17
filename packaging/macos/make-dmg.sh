@@ -42,8 +42,15 @@ mkdir -p "$DEPS"
 curl -fsSL "https://micro.mamba.pm/api/micromamba/$CONDA_PLATFORM/latest" | tar -xj -C "$DEPS" bin/micromamba
 export MAMBA_ROOT_PREFIX=$DEPS/mamba
 CONDA_OVERRIDE_OSX=$MACOS_MIN "$DEPS/bin/micromamba" create -y -p "$DEPS/env" -c conda-forge --override-channels \
-    "qt6-main=$QT_VERSION" mpv ffmpeg hunspell openssl zlib cxx-compiler ninja
+    "qt6-main=$QT_VERSION" mpv ffmpeg hunspell openssl zlib dav1d-dev expat c-compiler cxx-compiler ninja meson nasm pkgconf
 LIBS=$DEPS/env
+# The icon renderer apart, so that it changes nothing in the libraries above.
+# Homebrew builds it from source on Intel (LLVM, Rust, ...), for hours.
+"$DEPS/bin/micromamba" create -y -p "$DEPS/tools" -c conda-forge --override-channels librsvg
+# FFmpeg, libplacebo and libmpv rebuilt with only what Jubler uses, over the
+# environment's (packaging/macos/build-media.sh).
+MACOSX_DEPLOYMENT_TARGET=$MACOS_MIN WORK=$WORK/media \
+    "$DEPS/bin/micromamba" run -p "$LIBS" bash "$ROOT/packaging/macos/build-media.sh" "$LIBS"
 
 # --- Build --------------------------------------------------------------------
 # Only the conda-forge libraries, never what the build machine has in Homebrew.
@@ -53,7 +60,7 @@ LIBS=$DEPS/env
 export PKG_CONFIG_LIBDIR=$LIBS/lib/pkgconfig
 "$DEPS/bin/micromamba" run -p "$LIBS" cmake -S "$ROOT" -B "$WORK" -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOS_MIN -DCMAKE_PREFIX_PATH="$LIBS" \
-      -DPKG_CONFIG_EXECUTABLE="$(command -v pkgconf)" -DPKG_CONFIG_ARGN="--define-prefix;--maximum-traverse-depth=1"
+      -DPKG_CONFIG_EXECUTABLE="$LIBS/bin/pkgconf" -DPKG_CONFIG_ARGN="--define-prefix;--maximum-traverse-depth=1"
 "$DEPS/bin/micromamba" run -p "$LIBS" cmake --build "$WORK"
 ctest --test-dir "$WORK" --output-on-failure
 
@@ -62,8 +69,8 @@ icns() {   # icns <svg> <name>
     local set=$WORK/$2.iconset
     rm -rf "$set" && mkdir -p "$set"
     for s in 16 32 128 256 512; do
-        rsvg-convert -w $s -h $s -a "$1" -o "$set/icon_${s}x${s}.png"
-        rsvg-convert -w $((s * 2)) -h $((s * 2)) -a "$1" -o "$set/icon_${s}x${s}@2x.png"
+        "$DEPS/tools/bin/rsvg-convert" -w $s -h $s -a "$1" -o "$set/icon_${s}x${s}.png"
+        "$DEPS/tools/bin/rsvg-convert" -w $((s * 2)) -h $((s * 2)) -a "$1" -o "$set/icon_${s}x${s}@2x.png"
     done
     iconutil -c icns "$set" -o "$APP/Contents/Resources/$2.icns"
 }
@@ -75,6 +82,16 @@ icns "$ROOT/resources/logo/subfile.svg" JublerDocument
 "$LIBS/lib/qt6/bin/macdeployqt" "$APP" -verbose=1
 # What macdeployqt leaves outside: the non-Qt libraries.
 python3 "$ROOT/packaging/macos/bundle-libs.py" "$APP" "$LIBS/lib"
+# ICU's data with only what Qt uses (packaging/icu-trim.py), in place of the
+# library under the same name, the same identity and the version ICU asks for.
+icudata=$(find "$APP/Contents/Frameworks" -name 'libicudata*.dylib' -type f | head -n 1)
+icu_id=$(otool -D "$icudata" | sed -n 2p)
+icu_compat=$(otool -L "$(find "$APP/Contents/Frameworks" -name 'libicuuc*.dylib' -type f | head -n 1)" \
+             | awk -v n="${icu_id##*/}" 'index($1, n) { gsub(/,/, "", $4); print $4; exit }')
+icu_asm=$("$DEPS/bin/micromamba" run -p "$LIBS" python3 "$ROOT/packaging/icu-trim.py" "$icudata" "$WORK/icu" macho)
+"$DEPS/bin/micromamba" run -p "$LIBS" clang -dynamiclib -mmacosx-version-min="$MACOS_MIN" -install_name "$icu_id" \
+    -compatibility_version "$icu_compat" -current_version "$icu_compat" -o "$WORK/icu/libicudata.dylib" "$icu_asm"
+cp "$WORK/icu/libicudata.dylib" "$icudata"
 # Nothing may still point outside the bundle and the system.
 leaks=$(find "$APP" -type f \( -perm +111 -o -name '*.dylib' \) -exec otool -L {} \; 2>/dev/null \
         | grep -E '^\s+/' | grep -v -E '^\s+(/System/|/usr/lib/)' | sort -u || true)
@@ -143,7 +160,8 @@ hdiutil detach "$WORK/rw"
 hdiutil detach "$TEMPLATE_DIR/mnt"
 mkdir -p "$(dirname "$DMG")"
 rm -f "$DMG"
-hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -o "$DMG"
+# LZMA (macOS 10.15 and newer): about a third smaller than zlib.
+hdiutil convert "$RW" -format ULMO -o "$DMG"
 codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 
 # --- Notarization ---------------------------------------------------------------

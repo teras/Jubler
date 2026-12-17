@@ -41,4 +41,16 @@ while [ "${#scan[@]}" -gt 0 ]; do
     scan=("${added[@]}")
 done
 
+# The build keeps the symbols in the executable; the libraries come stripped.
+strip "$out/jubler.exe"
+
+# ICU's data with only what Qt uses (packaging/icu-trim.py), in place of the
+# library under the same name. A data-only DLL: an entry point that does nothing.
+icudata=$(find "$out" -maxdepth 1 -name 'libicudt*.dll' | head -n 1)
+work=$(mktemp -d)
+asm=$(python3 "$(dirname "$0")/../icu-trim.py" "$icudata" "$work" pe)
+printf 'int __stdcall DllEntry(void *h, unsigned r, void *p) { (void) h; (void) r; (void) p; return 1; }\n' > "$work/entry.c"
+gcc -shared -nostdlib -Wl,-e,DllEntry -o "$icudata" "$asm" "$work/entry.c"
+rm -rf "$work"
+
 echo "Deployed $(find "$out" -type f | wc -l) files into $out"
