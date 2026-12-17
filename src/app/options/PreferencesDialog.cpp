@@ -435,7 +435,7 @@ public:
             const Recipe &r = Recipes::getList()[row];
             static const QRegularExpression bad(QStringLiteral("[^a-zA-Z0-9_-]+"));
             QString name = QString(r.name).replace(bad, QStringLiteral("_"));
-            QString f = QFileDialog::getSaveFileName(this, __("Save recipe"), FileCommunicator::getDefaultDirPath() + QLatin1Char('/') + name + QStringLiteral(".json"), __("Recipe files (*.json)"));
+            QString f = QFileDialog::getSaveFileName(this, __("Save recipe"), FileCommunicator::getDefaultDirPath() + name + QStringLiteral(".json"), __("Recipe files (*.json)"));
             if (f.isEmpty()) return;
             if (!f.endsWith(QLatin1String(".json"), Qt::CaseInsensitive)) f += QStringLiteral(".json");
             const QString err = Recipes::saveToFile(r, f);
