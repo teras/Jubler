@@ -67,7 +67,7 @@ Licensed under the GNU Affero General Public License v3 (AGPL-3.0)
 ### Automation
 - **Command-line tools** for batch processing
 - **External tool integration** - run command-line tools (speech recognition, sync and more) on the open subtitles, audio or video
-- **Plugin system** for subtitle download providers (see [docs/PLUGINS.md](docs/PLUGINS.md))
+- **Plugin system** for subtitle download providers (see [PLUGINS.md](PLUGINS.md))
 
 ---
 
