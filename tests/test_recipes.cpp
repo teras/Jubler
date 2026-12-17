@@ -17,10 +17,13 @@
 #include "core/subs/SubFile.h"
 #include "core/formats/SubFormat.h"
 #include <QFile>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
-#ifdef Q_OS_UNIX
+#ifdef Q_OS_WIN
+#include <windows.h>
+#else
 #include <csignal>
 #endif
 
@@ -155,15 +158,61 @@ static void testUnparsableSlotsKept() {
     CHECK(!Prefs::contains(QStringLiteral("external.recipes.recipe4")), "terminator after the kept slot");
 }
 
-#ifdef Q_OS_UNIX
-static QString writeScript(const QTemporaryDir &dir, const QString &body) {
-    const QString path = dir.filePath(QStringLiteral("tool.sh"));
-    QFile f(path);
-    CHECK(f.open(QIODevice::WriteOnly), "script written");
-    f.write(("#!/bin/sh\n" + body).toUtf8());
-    f.close();
-    f.setPermissions(f.permissions() | QFileDevice::ExeOwner);
-    return path;
+// The external tool of these tests is this program itself (main: --tool), so
+// they run the same on every system.
+static Recipe toolRecipe(const QString &name, const QString &args) {
+    Recipe r(name);
+    r.path = QCoreApplication::applicationFilePath();
+    r.command = QStringLiteral("%x --tool ") + args;
+    return r;
+}
+
+static int runTool(const QStringList &a) {
+    auto write = [](const QString &path, const QByteArray &data) {
+        QFile f(path);
+        return f.open(QIODevice::WriteOnly) && f.write(data) == data.size() ? 0 : 2;
+    };
+    const QString mode = a.value(0);
+    if (mode == QLatin1String("short"))   // one entry, whatever was sent
+        return write(a.value(1), "1\n00:00:01,000 --> 00:00:02,000\nA\n");
+    if (mode == QLatin1String("wav")) {   // the first 4 bytes of the WAV as the text
+        QFile in(a.value(1));
+        if (!in.open(QIODevice::ReadOnly)) return 2;
+        return write(a.value(2), "1\n00:00:01,000 --> 00:00:02,000\n" + in.read(4) + "\n");
+    }
+    if (mode == QLatin1String("copy")) {
+        QFile in(a.value(1));
+        return in.open(QIODevice::ReadOnly) ? write(a.value(2), in.readAll()) : 2;
+    }
+    if (mode == QLatin1String("sleep")) {
+        QThread::sleep(60);
+        return 0;
+    }
+    if (mode == QLatin1String("spawn")) {   // a child of its own, its pid written, then waited for
+        QProcess child;
+        child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--tool"), QStringLiteral("sleep")});
+        if (!child.waitForStarted()) return 2;
+        if (write(a.value(1), QByteArray::number(child.processId()) + '\n')) return 2;
+        child.waitForFinished(-1);
+        return 0;
+    }
+    return 3;
+}
+
+static bool processGone(qint64 pid) {
+    if (pid <= 0) return false;
+#ifdef Q_OS_WIN
+    HANDLE h = OpenProcess(SYNCHRONIZE, FALSE, DWORD(pid));
+    if (!h) return true;
+    const bool ended = WaitForSingleObject(h, 0) == WAIT_OBJECT_0;
+    CloseHandle(h);
+    return ended;
+#else
+    // A zombie waiting for its (sub)reaper has terminated too.
+    QFile stat(QStringLiteral("/proc/%1/stat").arg(pid));
+    const bool zombie = stat.open(QIODevice::ReadOnly) && stat.readAll().contains(") Z ");
+    return ::kill(pid_t(pid), 0) != 0 || zombie;
+#endif
 }
 
 // Runs the recipe to its end (or calls `during` once it is running).
@@ -187,10 +236,7 @@ static std::pair<bool, QString> runRecipe(const RecipeRun &run, const std::funct
 }
 
 static void testExecutorPatchSizeMismatch() {
-    QTemporaryDir dir;
-    Recipe r(QStringLiteral("Short"));
-    r.path = writeScript(dir, QStringLiteral("printf '1\\n00:00:01,000 --> 00:00:02,000\\nA\\n' > \"$1\"\n"));
-    r.command = QStringLiteral("%x %o");
+    Recipe r = toolRecipe(QStringLiteral("Short"), QStringLiteral("short %o"));
     r.outputMode = OutputMode::PATCH_TEXT;
     Subtitles current;
     current.add(std::make_shared<SubEntry>(1.0, 2.0, QStringLiteral("one")));
@@ -204,11 +250,8 @@ static void testExecutorPatchSizeMismatch() {
 }
 
 static void testExecutorWav() {
-    QTemporaryDir dir;
-    Recipe r(QStringLiteral("Wav"));
     // The tool sees the extracted WAV and turns its first 4 bytes into a subtitle.
-    r.path = writeScript(dir, QStringLiteral("printf '1\\n00:00:01,000 --> 00:00:02,000\\n%s\\n' \"$(head -c 4 \"$1\")\" > \"$2\"\n"));
-    r.command = QStringLiteral("%x %w %o");
+    Recipe r = toolRecipe(QStringLiteral("Wav"), QStringLiteral("wav %w %o"));
     Subtitles current;
     current.add(std::make_shared<SubEntry>(1.0, 2.0, QStringLiteral("one")));
     RecipeRun run;
@@ -237,10 +280,7 @@ static void testExecutorWav() {
 
 // A frame-based wire format round-trips at the document's frame rate.
 static void testExecutorFrameFormat() {
-    QTemporaryDir dir;
-    Recipe r(QStringLiteral("Copy"));
-    r.path = writeScript(dir, QStringLiteral("cp \"$1\" \"$2\"\n"));
-    r.command = QStringLiteral("%x %i %o");
+    Recipe r = toolRecipe(QStringLiteral("Copy"), QStringLiteral("copy %i %o"));
     r.setFormat(Availabilities::formats().findFromName(QStringLiteral("MicroDVD")));
     SubFile sf(QStringLiteral("/tmp/fps.sub"), SubFile::EXTENSION_GIVEN);
     sf.setFPS(23.976f);
@@ -269,9 +309,7 @@ static void testExecutorFrameFormat() {
 static void testExecutorCancelKillsTree() {
     QTemporaryDir dir;
     const QString pidFile = dir.filePath(QStringLiteral("child.pid"));
-    Recipe r(QStringLiteral("Slow"));
-    r.path = writeScript(dir, QStringLiteral("sleep 60 &\necho $! > '%1'\nwait\n").arg(pidFile));
-    r.command = QStringLiteral("%x");
+    Recipe r = toolRecipe(QStringLiteral("Slow"), QStringLiteral("spawn \"%1\"").arg(pidFile));
     Subtitles current;
     current.add(std::make_shared<SubEntry>(1.0, 2.0, QStringLiteral("one")));
     RecipeRun run;
@@ -290,33 +328,28 @@ static void testExecutorCancelKillsTree() {
     CHECK(f.open(QIODevice::ReadOnly), "grandchild started");
     const QByteArray pidLine = f.readAll();
     CHECK(pidLine.endsWith('\n'), "grandchild pid written");
-    const pid_t child = pid_t(QString::fromLatin1(pidLine).trimmed().toInt());
+    const qint64 child = QString::fromLatin1(pidLine).trimmed().toLongLong();
     bool gone = false;
     for (int i = 0; i < 50 && !gone; ++i) {
-        // A zombie waiting for its (sub)reaper has terminated too.
-        QFile stat(QStringLiteral("/proc/%1/stat").arg(child));
-        const bool zombie = stat.open(QIODevice::ReadOnly) && stat.readAll().contains(") Z ");
-        gone = child > 0 && (::kill(child, 0) != 0 || zombie);
+        gone = processGone(child);
         if (!gone) QThread::msleep(100);
     }
     CHECK(gone, "grandchild killed with the tool");
 }
-#endif
 
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--tool")) return runTool(app.arguments().mid(2));
     testInitPrefs();
     testJsonRoundTrip();
     testKeyValidation();
     testCommandLine();
     testOutputModes();
     testUnparsableSlotsKept();
-#ifdef Q_OS_UNIX
     testExecutorPatchSizeMismatch();
     testExecutorWav();
     testExecutorFrameFormat();
     testExecutorCancelKillsTree();
-#endif
     if (g_failures) std::fprintf(stderr, "%d failure(s)\n", g_failures);
     return g_failures ? 1 : 0;
 }
