@@ -70,7 +70,7 @@ QString displayPath(const QString &path) {
     const QString host = hostPath(path);
     if (!host.isNull()) return host;
     if (isFlatpak()) return QFileInfo(path).fileName();
-    return path;
+    return QDir::toNativeSeparators(path);
 }
 
 bool shouldSupportChangeScaling() { return !isMacOS(); }

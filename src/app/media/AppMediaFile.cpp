@@ -225,7 +225,7 @@ void AppMediaFile::setSelectorEnabled(bool enabled) {
 
 std::shared_ptr<VideoFile> AppMediaFile::guessVideo(const Subtitles *subs) {
     QString base = subs ? subs->getSubFile().getStrippedFile() : QString();
-    if (base.isEmpty()) base = FileCommunicator::getDefaultDirPath() + QLatin1Char('/') + __("Untitled");
+    if (base.isEmpty()) base = FileCommunicator::getDefaultDirPath() + __("Untitled");
     const QString placeholder = base + MediaFilters::videoExtensions().first();
     const QFileInfo bi(base);
     const QDir dir = bi.dir();

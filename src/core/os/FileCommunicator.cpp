@@ -141,19 +141,19 @@ QString stripFileFromExtension(const QString &path) {
     return pos > 0 ? path.left(pos) : path;
 }
 
+// Qt's own form, with '/' on every system; a folder remembered by the Java
+// Jubler on Windows has backslashes. Shown to the user through displayPath.
 QString getDefaultDirPath() {
-    const QString sep = QDir::separator();
-    const QString basic = QDir::homePath() + sep;
-    QString c = Prefs::getString(QStringLiteral("system.lastdirpath"), basic);
-    if (!c.endsWith(sep))
-        c += sep;
+    QString c = QDir::fromNativeSeparators(Prefs::getString(QStringLiteral("system.lastdirpath"), QDir::homePath() + QLatin1Char('/')));
+    if (!c.endsWith(QLatin1Char('/')))
+        c += QLatin1Char('/');
     return c;
 }
 
 void setDefaultDir(const QString &dir) {
     if (!QFileInfo(dir).isDir())
         throw std::invalid_argument(__("File {0} is not a directory", dir).toStdString());
-    Prefs::set(QStringLiteral("system.lastdirpath"), dir + QDir::separator());
+    Prefs::set(QStringLiteral("system.lastdirpath"), QDir::fromNativeSeparators(dir) + QLatin1Char('/'));
 }
 
 void deleteRecursive(const QString &dir) {
