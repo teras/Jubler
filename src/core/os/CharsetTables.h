@@ -6,18 +6,33 @@
 
 #pragma once
 
-// The decode/encode tables of the Java charsets Qt/ICU lacks, generated from
-// the Java runtime (tools/charsets/GenCharsetTables.java). Each blob is a
-// qCompress() stream of: u32 count, then per decode entry {u8 byteLen,
-// bytes, u8 cpCount, u32 codepoints}; u32 count, then per encode entry
-// {u8 cpCount, u32 codepoints, u8 byteLen, bytes} (little-endian).
+#include <cstdint>
+
+// The decode/encode tables of the charsets Qt/ICU lacks but subtitle files
+// still use, generated from the Java runtime
+// (tools/charsets/GenCharsetTables.java). They are sorted constant arrays,
+// searched in place: nothing is unpacked or copied, so a table costs memory
+// only for the pages a lookup reads.
+//
+// A byte sequence of 1-3 bytes is one number: its length in the top byte, the
+// bytes big-endian below (0x0200814F is the two bytes 81 4F).
 namespace CharsetTables {
+
+constexpr std::uint32_t PAIR = 0x80000000u;   // Decode::cp flag: the rest indexes `pairs`
+
+struct Decode { std::uint32_t bytes, cp; };
+struct Pair { std::uint32_t cp1, cp2; };
+struct Encode { std::uint32_t cp, bytes; };
+struct EncodePair { std::uint32_t cp1, cp2, bytes; };
 
 struct Table {
     const char *names;   // canonical Java name first, then its aliases, '|'-separated
     int maxBytes;        // longest byte sequence of a character
-    const unsigned char *data;
-    int size;
+    const Decode *decode; int decodeCount;              // sorted by bytes
+    const std::uint32_t *prefixes; int prefixCount;     // sorted: sequences that need more bytes
+    const Pair *pairs; int pairCount;                   // two-code-point decodings
+    const Encode *encode; int encodeCount;              // sorted by cp
+    const EncodePair *encodePairs; int encodePairCount; // sorted by (cp1, cp2): pairs written as one code
 };
 
 extern const Table TABLES[];
