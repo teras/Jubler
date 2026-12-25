@@ -39,6 +39,7 @@ protected:
     StepEnabled stepEnabled() const override { return StepUpEnabled | StepDownEnabled; }
     void keyPressEvent(QKeyEvent *e) override;
     void focusInEvent(QFocusEvent *e) override;
+    bool event(QEvent *e) override;
 
 private:
     void updateSpeedFromCaret();

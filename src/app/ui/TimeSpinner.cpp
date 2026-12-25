@@ -111,6 +111,25 @@ void TimeSpinner::keyPressEvent(QKeyEvent *e) {
     QAbstractSpinBox::keyPressEvent(e);
 }
 
+// The line edit claims modified keys for its text editing (Ctrl+U clears the
+// line, Ctrl+E and Ctrl+F move the caret on Linux and macOS), which mean
+// nothing in a fixed time mask: the application's shortcuts get them first.
+// Clipboard keys stay with the field; without a shortcut the key still
+// reaches it as a key press. The spin box is the focus widget (its line edit
+// a proxy), so the override is asked of it.
+bool TimeSpinner::event(QEvent *e) {
+    if (e->type() == QEvent::ShortcutOverride) {
+        auto *ke = static_cast<QKeyEvent *>(e);
+        const Qt::KeyboardModifiers mods = ke->modifiers() & (Qt::ControlModifier | Qt::MetaModifier | Qt::AltModifier);
+        if (mods && !ke->matches(QKeySequence::Copy) && !ke->matches(QKeySequence::Cut) && !ke->matches(QKeySequence::Paste)
+            && !ke->matches(QKeySequence::SelectAll)) {
+            e->ignore();
+            return true;
+        }
+    }
+    return QAbstractSpinBox::event(e);
+}
+
 void TimeSpinner::focusInEvent(QFocusEvent *e) {
     QAbstractSpinBox::focusInEvent(e);
     const int dot = dot_;
