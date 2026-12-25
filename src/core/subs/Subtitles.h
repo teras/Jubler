@@ -50,8 +50,9 @@ public:
     // seconds, keeping them in the slot of the earliest such entry.
     void sort(double mintime, double maxtime);
     void insertSubs(const SubEntryPtr &location, const Subtitles &newsubs);
-    // Append s1, then s2 shifted so that it starts `dt` seconds after the end
-    // of s1; returns the first entry of the appended s2 (for selection).
+    // Append s1, then s2 shifted so that its first subtitle starts `dt`
+    // seconds after the end of s1; returns the first entry of the appended s2
+    // (for selection).
     SubEntryPtr joinSubs(const Subtitles &s1, const Subtitles &s2, double dt);
     int addSorted(const SubEntryPtr &sub);
     void add(const SubEntryPtr &sub);
@@ -97,6 +98,8 @@ public:
 
     // Max finish time in seconds.
     double getMaxTime() const;
+    // Earliest start time in seconds (0 when empty).
+    double getMinTime() const;
     // Append the entries and merge the styles of `newsubs` (loading / joining).
     void appendSubs(const Subtitles &newsubs, bool priorityToNewStyle);
 

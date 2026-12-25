@@ -8,6 +8,7 @@
 
 #include <QString>
 #include <exception>
+#include <functional>
 
 // Diagnostic logging, port of the Java `DEBUG`: messages go to stderr and to
 // the log file next to the per-user data (rotated at start: the previous log
@@ -21,4 +22,7 @@ QString logFilePath();
 // gets them). The command line echoes only with --debug.
 void setConsole(bool on);
 bool console();
+// Where the console echo goes instead of stderr, the message as it is (no
+// time stamp): the command line writes it with its own output. Null: stderr.
+void setConsoleWriter(std::function<void(const QString &)> writer);
 }  // namespace Debug

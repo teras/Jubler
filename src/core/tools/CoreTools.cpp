@@ -201,18 +201,23 @@ void Fixer::affect(SubEntry &sub) {
                 newstart += dt + gap_;
                 sub.getStartTime().setTime(newstart);
                 sub.getFinishTime().setTime(newstart + curdur);
-            } else if (mindur >= avail) {
-                sub.getStartTime().setTime(lowerlimit);
-                sub.getFinishTime().setTime(lowerlimit + avail);
             } else {
-                const double dcur = curdur - mindur;
-                const double factor = (avail - mindur) / (dcur + 2 * gap_);
-                const double newdur = dcur * factor + mindur;
-                double newbegin = lowerlimit;
-                if (prev)
-                    newbegin += gap_ * factor;  // gap only between subtitles (not before the first)
-                sub.getStartTime().setTime(newbegin);
-                sub.getFinishTime().setTime(newbegin + newdur);
+                // Squeezed between its neighbours. The first subtitle has none
+                // before it to share room with: it keeps its start.
+                const double floor = prev ? lowerlimit : std::min(curstart, upperlimit);
+                const double room = upperlimit - floor;
+                const double gaps = prev ? 2 * gap_ : gap_;   // gap only between subtitles (not before the first)
+                if (mindur >= room) {
+                    sub.getStartTime().setTime(floor);
+                    sub.getFinishTime().setTime(floor + room);
+                } else {
+                    const double dcur = curdur - mindur;
+                    const double factor = (room - mindur) / (dcur + gaps);
+                    const double newdur = dcur * factor + mindur;
+                    const double newbegin = floor + (prev ? gap_ * factor : 0);
+                    sub.getStartTime().setTime(newbegin);
+                    sub.getFinishTime().setTime(newbegin + newdur);
+                }
             }
         }
     }
@@ -659,7 +664,9 @@ QString SubJoin::executeParams(const QMap<QString, QString> &params, bool) {
     double dt;
     try { dt = parseDoubleParameter(params, QStringLiteral("gap")); } catch (const FilterException &e) { return e.message(); }
     if (std::isnan(dt)) dt = 0;
-    const double offset = dt + current->getMaxTime();
+    // The help's "begins after the current file ends": its first subtitle is
+    // placed `gap` seconds after the last end, whatever time it had.
+    const double offset = dt + current->getMaxTime() - other->getMinTime();
     for (const SubEntryPtr &it : other->entries()) {
         auto se = std::make_shared<SubEntry>(*it);
         se->getStartTime().addTime(offset);

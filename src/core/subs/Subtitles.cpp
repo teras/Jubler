@@ -202,7 +202,7 @@ void Subtitles::insertSubs(const SubEntryPtr &location, const Subtitles &newsubs
 
 SubEntryPtr Subtitles::joinSubs(const Subtitles &s1, const Subtitles &s2, double dt) {
     appendSubs(s1, false);
-    const double maxtime = s1.getMaxTime() + dt;
+    const double maxtime = s1.getMaxTime() + dt - s2.getMinTime();
     SubEntryPtr selected;
     for (int i = 0; i < s2.size(); ++i) {
         auto newentry = std::make_shared<SubEntry>(*s2.elementAt(i));
@@ -214,6 +214,13 @@ SubEntryPtr Subtitles::joinSubs(const Subtitles &s1, const Subtitles &s2, double
     }
     revalidateStyles();  // the copies point at s2's style objects; re-link by name
     return selected;
+}
+
+double Subtitles::getMinTime() const {
+    if (sublist_.isEmpty()) return 0;
+    double min = sublist_.first()->getStartTime().toSeconds();
+    for (const SubEntryPtr &e : sublist_) min = std::min(min, e->getStartTime().toSeconds());
+    return min;
 }
 
 double Subtitles::getMaxTime() const {

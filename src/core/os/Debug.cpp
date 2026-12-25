@@ -21,7 +21,10 @@ namespace Debug {
 namespace {
 QFile *g_log = nullptr;
 std::atomic<bool> g_console{true};
+std::function<void(const QString &)> g_writer;
 }
+
+void setConsoleWriter(std::function<void(const QString &)> writer) { g_writer = std::move(writer); }
 
 void setConsole(bool on) { g_console = on; }
 bool console() { return g_console; }
@@ -50,8 +53,10 @@ void debug(const QString &msg) {
     const QString line = QDateTime::currentDateTime().toString(Qt::ISODateWithMs) + QLatin1Char(' ') + msg;
     static std::mutex mutex;   // worker threads and FFmpeg's own threads log too
     std::lock_guard<std::mutex> lock(mutex);
-    if (g_console)
-        std::fprintf(stderr, "%s\n", line.toUtf8().constData());
+    if (g_console) {
+        if (g_writer) g_writer(msg);
+        else std::fprintf(stderr, "%s\n", line.toUtf8().constData());
+    }
     if (g_log) {
         QTextStream out(g_log);
         out << line << '\n';

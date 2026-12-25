@@ -20,6 +20,7 @@
 #include <QTimer>
 #include <QTranslator>
 #include <clocale>
+#include <cstdio>
 #include <cmath>
 #include <exception>
 #include <utility>
@@ -252,6 +253,11 @@ int main(int argc, char *argv[]) {
         bool debug = false;
         CommandLine::guiFiles(args, &debug);
         Debug::setConsole(debug);
+        // Plain lines on standard output, as the command line's own (CommandLine::run).
+        Debug::setConsoleWriter([](const QString &line) {
+            std::fprintf(stdout, "%s\n", line.toUtf8().constData());
+            std::fflush(stdout);
+        });
         std::setlocale(LC_NUMERIC, "C");
         QCoreApplication::setApplicationName(QStringLiteral("Jubler"));
         QCoreApplication::setApplicationVersion(Version::current());

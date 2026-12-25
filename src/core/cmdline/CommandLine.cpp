@@ -209,9 +209,15 @@ int run(const QStringList &args, QTextStream &out, QTextStream &err) {
     // Diagnostics of the formats and tools reach the console only with --debug.
     struct ConsoleGuard {
         bool before = Debug::console();
-        ~ConsoleGuard() { Debug::setConsole(before); }
+        ~ConsoleGuard() {
+            Debug::setConsole(before);
+            Debug::setConsoleWriter(nullptr);
+        }
     } consoleGuard;
     Debug::setConsole(false);
+    // One stream and one layout for all of it: the command line's own lines
+    // and those of the formats and tools.
+    Debug::setConsoleWriter([&out](const QString &line) { out << line << "\n"; });
     static const QStringList valued = {QStringLiteral("--load"), QStringLiteral("-l"), QStringLiteral("--save"), QStringLiteral("-s"),
                                        QStringLiteral("--execute"), QStringLiteral("-x"), QStringLiteral("--remove"), QStringLiteral("-r"),
                                        QStringLiteral("--swap"), QStringLiteral("--help-tool")};

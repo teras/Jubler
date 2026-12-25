@@ -83,7 +83,9 @@ MediaSelector::MediaSelector(QWidget *parent) : QWidget(parent) {
     auto row = [&](QLineEdit *&field, QPushButton *&button, const QString &fieldTip, const QString &buttonTip) {
         auto *h = new QHBoxLayout();
         field = new QLineEdit(this);
-        field->setReadOnly(true);
+        // A typed path is taken on Enter or when the field is left; in the
+        // Flatpak only the portal's file chooser opens files.
+        field->setReadOnly(SystemDependent::isFlatpak());
         field->setMinimumWidth(320);
         field->setToolTip(fieldTip);
         button = new QPushButton(__("Browse"), this);
@@ -112,6 +114,23 @@ MediaSelector::MediaSelector(QWidget *parent) : QWidget(parent) {
         AudioStreamChooser::choose(mfile_, shownStreams_.at(i));
     });
 
+    // A typed path that is no file goes back to the one in use.
+    connect(vfName_, &QLineEdit::editingFinished, this, [this]() {
+        if (!mfile_ || vfName_->isReadOnly()) return;
+        const QString typed = QDir::fromNativeSeparators(vfName_->text().trimmed());
+        const QString cur = mfile_->getVideoFile() ? mfile_->getVideoFile()->getPath() : QString();
+        if (QFileInfo(typed).isFile() && QFileInfo(typed).absoluteFilePath() != QFileInfo(cur).absoluteFilePath())
+            mfile_->setVideoPath(QFileInfo(typed).absoluteFilePath());
+        updateFiles();
+    });
+    connect(afName_, &QLineEdit::editingFinished, this, [this]() {
+        if (!mfile_ || afName_->isReadOnly() || !afName_->isEnabled()) return;
+        const QString typed = QDir::fromNativeSeparators(afName_->text().trimmed());
+        const QString cur = mfile_->getAudioFile() ? mfile_->getAudioFile()->getPath() : QString();
+        if (QFileInfo(typed).isFile() && QFileInfo(typed).absoluteFilePath() != QFileInfo(cur).absoluteFilePath())
+            mfile_->setAudioPath(QFileInfo(typed).absoluteFilePath());
+        updateFiles();
+    });
     connect(vBrowse_, &QPushButton::clicked, this, [this]() {
         if (!mfile_) return;
         const QString cur = mfile_->getVideoFile() ? mfile_->getVideoFile()->getPath() : QString();
@@ -202,6 +221,8 @@ bool MediaSelector::isValidSelection() const {
 
 void MediaSelector::setSelectorEnabled(bool enabled) {
     vBrowse_->setEnabled(enabled);
+    vfName_->setReadOnly(!enabled || SystemDependent::isFlatpak());
+    afName_->setReadOnly(!enabled || SystemDependent::isFlatpak());
     externalAudio_->setEnabled(enabled);
     const AudioFile *a = mfile_ ? mfile_->getAudioFile() : nullptr;
     aBrowse_->setEnabled(enabled && a && !a->isSameAsVideo());

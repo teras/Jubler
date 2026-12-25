@@ -261,8 +261,18 @@ QString TimeBaseTool::executeParams(const QMap<QString, QString> &params, bool d
     } catch (const FilterException &e) {
         return e.message();
     }
+    const auto inOrder = [subs]() {
+        const QList<SubEntryPtr> &l = subs->entries();
+        for (int i = 1; i < l.size(); ++i)
+            if (l[i]->getStartTime() < l[i - 1]->getStartTime()) return false;
+        return true;
+    };
+    const bool wasInOrder = inOrder();
     if (!affect(list))
         return QStringLiteral("Tool execution failed");
+    // A document in time order stays so (a shifted range passing its neighbours).
+    if (wasInOrder && !inOrder())
+        subs->sort(-std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity());
     const int alsomark = parseMarkParam(params, QStringLiteral("alsomark"));
     if (alsomark >= 0)
         for (const SubEntryPtr &e : list)
