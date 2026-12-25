@@ -1957,8 +1957,20 @@ void MainWindow::closeEvent(QCloseEvent *e) {
 void MainWindow::closeWindow(bool unsaveCheck, bool keepApplicationAlive) {
     bool confirmed = false;
     if (isUnsaved() && unsaveCheck && !isEmptyContent()) {
-        if (QMessageBox::question(this, __("Quit confirmation"), __("Subtitles are not saved.\nDo you really want to close this window?")) != QMessageBox::Yes)
-            return;
+        // The platform's own question: Save, Don't Save (Discard), Cancel.
+        QMessageBox box(QMessageBox::Warning, __("Quit confirmation"), __("Do you want to save the changes to {0}?", documentName()),
+                        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
+        box.setInformativeText(__("Your changes will be lost if you don't save them."));
+        box.setDefaultButton(QMessageBox::Save);
+        box.setEscapeButton(QMessageBox::Cancel);
+        const int answer = box.exec();
+        if (answer == QMessageBox::Cancel) return;
+        if (answer == QMessageBox::Save) {
+            const QPointer<MainWindow> self(this);
+            if (subs_ && subs_->getSubFile().hasLocation()) fileSave();
+            else fileSaveAs();
+            if (!self || isUnsaved()) return;   // not saved (cancelled, or an error shown): the window stays
+        }
         confirmed = true;
     }
     const bool last = AppContext::windows().size() - (AppContext::windows().contains(this) ? 1 : 0) == 0;

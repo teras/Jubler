@@ -170,7 +170,7 @@ public:
 // Listed for the catalog (the texts QPlatformTheme asks for).
 [[maybe_unused]] const char *const STANDARD_BUTTONS[] = {N__("OK"), N__("Save"), N__("Save All"), N__("Open"), N__("Yes"), N__("Yes to All"), N__("No"),
                                                          N__("No to All"), N__("Abort"), N__("Retry"), N__("Ignore"), N__("Close"), N__("Cancel"),
-                                                         N__("Discard"), N__("Help"), N__("Apply"), N__("Reset"), N__("Restore Defaults")};
+                                                         N__("Discard"), N__("Don't Save"), N__("Help"), N__("Apply"), N__("Reset"), N__("Restore Defaults")};
 
 bool loadJublerCatalog(QTranslator &t, const QLocale &locale) {
     // A jubler_<lang>.qm next to the binary (i18n/) wins over the embedded one,
