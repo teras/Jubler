@@ -11,15 +11,63 @@
 #include <QDropEvent>
 #include <QHeaderView>
 #include <QMimeData>
+#include <QApplication>
+#include <QPainter>
 #include <QScrollBar>
+#include <QStyledItemDelegate>
 
 #include "app/DroppedFiles.h"
+#include "app/Theme.h"
 #include "app/ui/SubtitleTableModel.h"
 #include "core/options/AutoSaveOptions.h"
 
 namespace {
 constexpr int MIN_COLUMN_WIDTH = 10;
 constexpr int MAX_COLUMN_WIDTH = 400;
+constexpr int MARK_STRIPE = 5;
+
+// Selected rows are painted here, the same on every platform: one solid band in
+// the palette's active highlight, also when the table has no focus. Platform
+// styles otherwise draw a pale or translucent selection (macOS without focus,
+// Windows 11 with gaps between the cells) that is hard to tell from the
+// pink/yellow/cyan quality marks. A marked row keeps its mark as a stripe at
+// its left edge while selected.
+class SelectionDelegate : public QStyledItemDelegate {
+public:
+    explicit SelectionDelegate(QTableView *view) : QStyledItemDelegate(view), view_(view) {}
+
+    void paint(QPainter *p, const QStyleOptionViewItem &option, const QModelIndex &index) const override {
+        if (!(option.state & QStyle::State_Selected)) {
+            QStyledItemDelegate::paint(p, option, index);
+            return;
+        }
+        QStyleOptionViewItem o(option);
+        initStyleOption(&o, index);
+        const QColor highlight = o.palette.color(QPalette::Active, QPalette::Highlight);
+        const QColor text = o.palette.color(QPalette::Active, QPalette::HighlightedText);
+        p->fillRect(o.rect, highlight);
+        const QVariant bg = index.data(Qt::BackgroundRole);
+        const int mark = bg.canConvert<QBrush>() ? markOf(bg.value<QBrush>().color()) : 0;
+        const bool stripe = mark > 0 && view_->horizontalHeader()->visualIndex(index.column()) == 0;
+        if (stripe) p->fillRect(QRect(o.rect.left(), o.rect.top(), MARK_STRIPE, o.rect.height()), SubtitleTableModel::markColor(mark, false));
+        o.state &= ~(QStyle::State_Selected | QStyle::State_HasFocus | QStyle::State_MouseOver);
+        o.backgroundBrush = Qt::NoBrush;
+        o.palette.setColor(QPalette::Text, text);
+        if (stripe) o.rect.adjust(MARK_STRIPE, 0, 0, 0);
+        const QWidget *w = option.widget;
+        QStyle *style = w ? w->style() : QApplication::style();
+        style->drawControl(QStyle::CE_ItemViewItem, &o, p, w);
+    }
+
+private:
+    // The light (full strength) colour of a mark, for the stripe.
+    static int markOf(const QColor &shown) {
+        for (int m = 1; m <= 5; ++m)
+            if (SubtitleTableModel::markColor(m, Theme::isDark()) == shown) return m;
+        return 0;
+    }
+    QTableView *view_;
+};
 }  // namespace
 
 SubtitleTableView::SubtitleTableView(QWidget *parent) : QTableView(parent) {
@@ -42,6 +90,7 @@ SubtitleTableView::SubtitleTableView(QWidget *parent) : QTableView(parent) {
     horizontalHeader()->setMaximumSectionSize(400);
     setAcceptDrops(true);
     setShowGrid(false);
+    setItemDelegate(new SelectionDelegate(this));
     setAlternatingRowColors(false);
     setWordWrap(false);
     connect(horizontalHeader(), &QHeaderView::sectionResized, this, [this](int, int, int) {
