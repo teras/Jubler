@@ -686,6 +686,10 @@ I sottotitoli interessati torneranno allo stile predefinito.</translation>
         <translation>Chiude la finestra</translation>
     </message>
     <message>
+        <source>Close window</source>
+        <translation>Chiudi finestra</translation>
+    </message>
+    <message>
         <source>Color Chooser</source>
         <translation>Selettore colore</translation>
     </message>
@@ -2087,10 +2091,6 @@ Ricominciare dall'inizio?</translation>
         <translation>Nuovo</translation>
     </message>
     <message>
-        <source>New UI elements will be performed after you restart Jubler</source>
-        <translation>I nuovi elementi UI verranno applicati dopo il riavvio di Jubler</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Nuovi plugin trovati</translation>
     </message>
@@ -3345,6 +3345,10 @@ Vuoi usarle in questa versione?</translation>
     <message>
         <source>The name shown to the user next to this field when the recipe runs. If left empty, the key is used.</source>
         <translation>Il nome mostrato all'utente accanto a questo campo quando la ricetta viene eseguita. Se lasciato vuoto, viene usata la chiave.</translation>
+    </message>
+    <message>
+        <source>The new interface settings take effect after Jubler restarts.</source>
+        <translation>Le nuove impostazioni dell'interfaccia avranno effetto al riavvio di Jubler.</translation>
     </message>
     <message>
         <source>The new parent subtitles file</source>

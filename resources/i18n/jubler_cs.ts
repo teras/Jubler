@@ -686,6 +686,10 @@ Všechny titulky s tímto stylem se vrátí do stylu výchozího (default)</tran
         <translation>Zavře dialogové okno</translation>
     </message>
     <message>
+        <source>Close window</source>
+        <translation>Zavřít okno</translation>
+    </message>
+    <message>
         <source>Color Chooser</source>
         <translation>Výběr barvy</translation>
     </message>
@@ -2087,10 +2091,6 @@ Začít od začátku?</translation>
         <translation>Nový</translation>
     </message>
     <message>
-        <source>New UI elements will be performed after you restart Jubler</source>
-        <translation>Nové prvky UI se projeví po restartu Jubleru</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Nalezeny nové zásuvné moduly</translation>
     </message>
@@ -3345,6 +3345,10 @@ Chcete je použít v této verzi?</translation>
     <message>
         <source>The name shown to the user next to this field when the recipe runs. If left empty, the key is used.</source>
         <translation>Název zobrazený uživateli vedle tohoto pole při spuštění receptu. Pokud zůstane prázdný, použije se klíč.</translation>
+    </message>
+    <message>
+        <source>The new interface settings take effect after Jubler restarts.</source>
+        <translation>Nová nastavení rozhraní se projeví po restartu Jubleru.</translation>
     </message>
     <message>
         <source>The new parent subtitles file</source>

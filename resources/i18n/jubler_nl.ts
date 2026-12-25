@@ -686,6 +686,10 @@ Alle ondertitels met deze stijl vallen terug naar standaard waarde</translation>
         <translation>Sluit dit dialoog scherm</translation>
     </message>
     <message>
+        <source>Close window</source>
+        <translation>Venster sluiten</translation>
+    </message>
+    <message>
         <source>Color Chooser</source>
         <translation>Kleuren kiezer</translation>
     </message>
@@ -2087,10 +2091,6 @@ Start zoeken vanaf begin?</translation>
         <translation>Nieuw</translation>
     </message>
     <message>
-        <source>New UI elements will be performed after you restart Jubler</source>
-        <translation>Nieuwe UI-elementen worden toegepast nadat u Jubler opnieuw hebt opgestart</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Nieuwe plug-ins gevonden</translation>
     </message>
@@ -3345,6 +3345,10 @@ Wilt u ze in deze versie gebruiken?</translation>
     <message>
         <source>The name shown to the user next to this field when the recipe runs. If left empty, the key is used.</source>
         <translation>De naam die aan de gebruiker naast dit veld wordt getoond wanneer het recept wordt uitgevoerd. Indien leeg, wordt de sleutel gebruikt.</translation>
+    </message>
+    <message>
+        <source>The new interface settings take effect after Jubler restarts.</source>
+        <translation>De nieuwe interface-instellingen worden van kracht nadat Jubler opnieuw is opgestart.</translation>
     </message>
     <message>
         <source>The new parent subtitles file</source>

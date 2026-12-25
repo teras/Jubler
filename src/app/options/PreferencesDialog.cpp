@@ -341,7 +341,7 @@ public:
             Options::setLanguage(lang);
             restart = true;
         }
-        if (restart) QMessageBox::information(this, __("UI Options"), __("New UI elements will be performed after you restart Jubler"));
+        if (restart) QMessageBox::information(this, __("UI Options"), __("The new interface settings take effect after Jubler restarts."));
     }
 
 private:

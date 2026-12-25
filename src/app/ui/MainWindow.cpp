@@ -1960,9 +1960,11 @@ void MainWindow::closeEvent(QCloseEvent *e) {
 
 void MainWindow::closeWindow(bool unsaveCheck, bool keepApplicationAlive) {
     bool confirmed = false;
+    const auto isLast = [this]() { return AppContext::windows().size() - (AppContext::windows().contains(this) ? 1 : 0) == 0; };
     if (isUnsaved() && unsaveCheck && !isEmptyContent()) {
         // The platform's own question: Save, Don't Save (Discard), Cancel.
-        QMessageBox box(QMessageBox::Warning, __("Quit confirmation"), __("Do you want to save the changes to {0}?", documentName()),
+        const QString title = isLast() && !keepApplicationAlive ? __("Quit confirmation") : __("Close window");
+        QMessageBox box(QMessageBox::Warning, title, __("Do you want to save the changes to {0}?", documentName()),
                         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
         box.setInformativeText(__("Your changes will be lost if you don't save them."));
         box.setDefaultButton(QMessageBox::Save);
@@ -1977,7 +1979,7 @@ void MainWindow::closeWindow(bool unsaveCheck, bool keepApplicationAlive) {
         }
         confirmed = true;
     }
-    const bool last = AppContext::windows().size() - (AppContext::windows().contains(this) ? 1 : 0) == 0;
+    const bool last = isLast();
     // The quit question comes first: a refused quit must leave the window as it was.
     if (last && !keepApplicationAlive && !AppContext::requestQuit(this, confirmed ? this : nullptr))
         return;

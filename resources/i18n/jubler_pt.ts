@@ -686,6 +686,10 @@ Todas as legendas contendo este estilo voltarão para o padrão</translation>
         <translation>Fechar essa caixa de diálogo</translation>
     </message>
     <message>
+        <source>Close window</source>
+        <translation>Fechar janela</translation>
+    </message>
+    <message>
         <source>Color Chooser</source>
         <translation>Seletor de Cores</translation>
     </message>
@@ -2088,10 +2092,6 @@ Iniciar do começo.</translation>
         <translation>Novo</translation>
     </message>
     <message>
-        <source>New UI elements will be performed after you restart Jubler</source>
-        <translation>Os novos elementos da interface serão aplicados após você reiniciar o Jubler</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Novos plugins encontrados</translation>
     </message>
@@ -3346,6 +3346,10 @@ Deseja usá-las nesta versão?</translation>
     <message>
         <source>The name shown to the user next to this field when the recipe runs. If left empty, the key is used.</source>
         <translation>O nome mostrado ao usuário ao lado deste campo quando a receita é executada. Se ficar vazio, a chave é usada.</translation>
+    </message>
+    <message>
+        <source>The new interface settings take effect after Jubler restarts.</source>
+        <translation>As novas configurações da interface terão efeito após reiniciar o Jubler.</translation>
     </message>
     <message>
         <source>The new parent subtitles file</source>

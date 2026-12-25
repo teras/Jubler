@@ -686,6 +686,10 @@ All subtitles having this style will fall back to default</source>
         <translation>Κλείσιμο του παραθύρου διαλόγου</translation>
     </message>
     <message>
+        <source>Close window</source>
+        <translation>Κλείσιμο παραθύρου</translation>
+    </message>
+    <message>
         <source>Color Chooser</source>
         <translation>Επιλογή χρώματος</translation>
     </message>
@@ -2088,10 +2092,6 @@ Start from the beginnning.</source>
         <translation>Νέο</translation>
     </message>
     <message>
-        <source>New UI elements will be performed after you restart Jubler</source>
-        <translation>Οι αλλαγές στη διεπαφή θα εφαρμοστούν μετά την επανεκκίνηση του Jubler</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Βρέθηκαν νέα πρόσθετα</translation>
     </message>
@@ -3346,6 +3346,10 @@ Do you want to use them in this version?</source>
     <message>
         <source>The name shown to the user next to this field when the recipe runs. If left empty, the key is used.</source>
         <translation>Το όνομα που εμφανίζεται στον χρήστη δίπλα σε αυτό το πεδίο όταν τρέχει η συνταγή. Αν μείνει κενό, χρησιμοποιείται το κλειδί.</translation>
+    </message>
+    <message>
+        <source>The new interface settings take effect after Jubler restarts.</source>
+        <translation>Οι νέες ρυθμίσεις της διεπαφής εφαρμόζονται μετά την επανεκκίνηση του Jubler.</translation>
     </message>
     <message>
         <source>The new parent subtitles file</source>

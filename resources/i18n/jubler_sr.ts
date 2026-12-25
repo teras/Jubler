@@ -686,6 +686,10 @@ Svi subtitlovi koji koriste ovaj stil ce biti vraceni na fabricki podesno</trans
         <translation>Zatvori ovaj dijalog</translation>
     </message>
     <message>
+        <source>Close window</source>
+        <translation>Zatvori prozor</translation>
+    </message>
+    <message>
         <source>Color Chooser</source>
         <translation>Izbor boja</translation>
     </message>
@@ -2088,10 +2092,6 @@ Startuj od pocetka.</translation>
         <translation>Novi</translation>
     </message>
     <message>
-        <source>New UI elements will be performed after you restart Jubler</source>
-        <translation>Novi UI elementi će biti primenjeni nakon ponovnog pokretanja Jublera</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Pronađeni novi dodaci</translation>
     </message>
@@ -3346,6 +3346,10 @@ Da li želite da ih koristite u ovoj verziji?</translation>
     <message>
         <source>The name shown to the user next to this field when the recipe runs. If left empty, the key is used.</source>
         <translation>Naziv prikazan korisniku pored ovog polja kada se recept pokrene. Ako se ostavi prazno, koristi se ključ.</translation>
+    </message>
+    <message>
+        <source>The new interface settings take effect after Jubler restarts.</source>
+        <translation>Nova podešavanja interfejsa primenjuju se nakon ponovnog pokretanja Jublera.</translation>
     </message>
     <message>
         <source>The new parent subtitles file</source>

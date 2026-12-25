@@ -686,6 +686,10 @@ All subtitles having this style will fall back to default</source>
         <translation>Bu diyalog kutusunu kapat</translation>
     </message>
     <message>
+        <source>Close window</source>
+        <translation>Pencereyi kapat</translation>
+    </message>
+    <message>
         <source>Color Chooser</source>
         <translation>Renk Seçici</translation>
     </message>
@@ -2087,10 +2091,6 @@ Baştan başla.</translation>
         <translation>Yeni</translation>
     </message>
     <message>
-        <source>New UI elements will be performed after you restart Jubler</source>
-        <translation>Yeni UI öğeleri Jubler'ı yeniden başlattıktan sonra uygulanacak</translation>
-    </message>
-    <message>
         <source>New plugins found</source>
         <translation>Yeni eklentiler bulundu</translation>
     </message>
@@ -3345,6 +3345,10 @@ Bunları bu sürümde kullanmak ister misiniz?</translation>
     <message>
         <source>The name shown to the user next to this field when the recipe runs. If left empty, the key is used.</source>
         <translation>Tarif çalıştığında bu alanın yanında kullanıcıya gösterilen ad. Boş bırakılırsa anahtar kullanılır.</translation>
+    </message>
+    <message>
+        <source>The new interface settings take effect after Jubler restarts.</source>
+        <translation>Yeni arayüz ayarları Jubler yeniden başlatıldıktan sonra geçerli olur.</translation>
     </message>
     <message>
         <source>The new parent subtitles file</source>
