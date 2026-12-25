@@ -9,7 +9,7 @@
     </message>
     <message>
         <source>  -current-</source>
-        <translation>  -τρέχων-</translation>
+        <translation>  -τρέχον-</translation>
     </message>
     <message>
         <source> — Failure</source>
@@ -29,19 +29,19 @@
     </message>
     <message>
         <source>&amp;Edit</source>
-        <translation>&amp;ΕEπεξεργασία</translation>
+        <translation>&amp;Επεξεργασία</translation>
     </message>
     <message>
         <source>&amp;File</source>
-        <translation>&amp;ΑAρχείο</translation>
+        <translation>&amp;Αρχείο</translation>
     </message>
     <message>
         <source>&amp;Help</source>
-        <translation>&amp;ΒBοήθεια</translation>
+        <translation>&amp;Βοήθεια</translation>
     </message>
     <message>
         <source>&amp;Tools</source>
-        <translation>Ε&amp;ρrγαλεία</translation>
+        <translation>Ε&amp;ργαλεία</translation>
     </message>
     <message>
         <source>-No parent available-</source>
@@ -145,11 +145,11 @@
     </message>
     <message>
         <source>Add/substract timing values with [ARROW-UP]/[ARROW-DOWN] keys</source>
-        <translation>Προσθήκη αφαίρεση χρόνου με τα πλήκτρα [ARROW-UP]/[ARROW-DOWN]</translation>
+        <translation>Πρόσθεση/αφαίρεση χρόνου με τα πλήκτρα [ARROW-UP]/[ARROW-DOWN]</translation>
     </message>
     <message>
         <source>Advanced options</source>
-        <translation>Προχωρημένες ιδιότητες</translation>
+        <translation>Προχωρημένες επιλογές</translation>
     </message>
     <message>
         <source>After</source>
@@ -177,7 +177,7 @@
     </message>
     <message>
         <source>All Video files</source>
-        <translation>Αρχεία βίντεο</translation>
+        <translation>Όλα τα αρχεία βίντεο</translation>
     </message>
     <message>
         <source>All files</source>
@@ -186,8 +186,8 @@
     <message>
         <source>All preferences have been reset to defaults.
 Please exit Jubler and restart it to apply the changes.</source>
-        <translation>Όλες οι προτιμήσεις επαναφέρθηκαν στις προεπιλογές.
-Παρακαλώ κλείστε το Jubler και επανεκκινήστε το για να εφαρμοστούν οι αλλαγές.</translation>
+        <translation>Όλες οι προτιμήσεις επανήλθαν στις προεπιλογές.
+Κλείσε το Jubler και ξεκίνησέ το ξανά για να εφαρμοστούν οι αλλαγές.</translation>
     </message>
     <message>
         <source>All subtitle files</source>
@@ -223,7 +223,7 @@ Please exit Jubler and restart it to apply the changes.</source>
 Please check the log file for details.</source>
         <translation>Παρουσιάστηκε μη αναμενόμενο σφάλμα.
 
-Ελέγξτε το αρχείο καταγραφής για λεπτομέρειες.</translation>
+Δες το αρχείο καταγραφής για λεπτομέρειες.</translation>
     </message>
     <message>
         <source>An unexpected error occurred:
@@ -233,7 +233,7 @@ Please check the log file for details.</source>
         <translation>Παρουσιάστηκε μη αναμενόμενο σφάλμα:
 {0}
 
-Ελέγξτε το αρχείο καταγραφής για λεπτομέρειες.</translation>
+Δες το αρχείο καταγραφής για λεπτομέρειες.</translation>
     </message>
     <message>
         <source>Analyse audio</source>
@@ -273,17 +273,17 @@ Please check the log file for details.</source>
     </message>
     <message>
         <source>Are you sure you want to delete the override styles of this subtitle?</source>
-        <translation>Θέλετε σίγουρα να διαγράψετε τις επιπρόσθετες μορφές αυτού του υποτίτλου;</translation>
+        <translation>Θέλεις σίγουρα να διαγράψεις τις επιπρόσθετες μορφές αυτού του υποτίτλου;</translation>
     </message>
     <message>
         <source>Are you sure you want to delete this style?
 All subtitles having this style will fall back to default</source>
-        <translation>Είστε σίγουροι πως θέλετε να σβήσετε αυτό το θέμα;
-Όσοι υπότιτλοι το χρησιμοποιούν θα χρησιμοποιήσουν το προκαθορισμένο</translation>
+        <translation>Θέλεις σίγουρα να διαγράψεις αυτή τη μορφή;
+Όσοι υπότιτλοι τη χρησιμοποιούν θα πάρουν την προεπιλεγμένη</translation>
     </message>
     <message>
         <source>Attach a video to this document first, then search for its subtitles.</source>
-        <translation>Επισυνάψτε πρώτα ένα βίντεο σε αυτό το έγγραφο και μετά αναζητήστε τους υποτίτλους του.</translation>
+        <translation>Σύνδεσε πρώτα ένα βίντεο σε αυτό το έγγραφο και μετά αναζήτησε τους υπότιτλούς του.</translation>
     </message>
     <message>
         <source>Audio stream</source>
@@ -303,7 +303,7 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Authentication failed — check your API key.</source>
-        <translation>Η ταυτοποίηση απέτυχε — ελέγξτε το κλειδί API σας.</translation>
+        <translation>Η ταυτοποίηση απέτυχε — έλεγξε το κλειδί API.</translation>
     </message>
     <message>
         <source>Author</source>
@@ -383,15 +383,15 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Border</source>
-        <translation>Περίβλημα</translation>
+        <translation>Πλαίσιο</translation>
     </message>
     <message>
         <source>Border size</source>
-        <translation>Μέγεθος περιβλήματος</translation>
+        <translation>Μέγεθος πλαισίου</translation>
     </message>
     <message>
         <source>Border style</source>
-        <translation>Μορφή περιβλήματος</translation>
+        <translation>Είδος πλαισίου</translation>
     </message>
     <message>
         <source>Bottom</source>
@@ -399,7 +399,7 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Bottom left</source>
-        <translation>Κάτων αριστερά</translation>
+        <translation>Κάτω αριστερά</translation>
     </message>
     <message>
         <source>Bottom right</source>
@@ -491,7 +491,7 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Change affected subtitles' color</source>
-        <translation>Αλλαγή χρώματος υποτίτλων που θα επιρεαστούν</translation>
+        <translation>Αλλαγή χρώματος των υποτίτλων που επηρεάζονται</translation>
     </message>
     <message>
         <source>Change audio volume ({0})</source>
@@ -503,11 +503,11 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Change focus from Text area to Time editor</source>
-        <translation>Επικέντρωση από το κείμενο στην επεξεργασία χρόνων</translation>
+        <translation>Μεταφορά εστίασης από το κείμενο στους χρόνους</translation>
     </message>
     <message>
         <source>Change focus from one timing to the other with the [ENTER] key</source>
-        <translation>Αλλαγή που επικεντρώνεται από το ένα χρόνο στον άλλο με το πλήκτρο [ENTER]</translation>
+        <translation>Μεταφορά εστίασης από τον έναν χρόνο στον άλλο με το πλήκτρο [ENTER]</translation>
     </message>
     <message>
         <source>Change information</source>
@@ -555,7 +555,7 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Characters per minute</source>
-        <translation>Χαρακτήρες το λεπτό</translation>
+        <translation>Χαρακτήρες ανά λεπτό</translation>
     </message>
     <message>
         <source>Characters per second</source>
@@ -603,15 +603,15 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Choose a PIN to protect secret values:</source>
-        <translation>Επιλέξτε ένα PIN για την προστασία των μυστικών τιμών:</translation>
+        <translation>Διάλεξε ένα PIN για την προστασία των μυστικών τιμών:</translation>
     </message>
     <message>
         <source>Choose a new PIN:</source>
-        <translation>Επιλέξτε νέο PIN:</translation>
+        <translation>Διάλεξε νέο PIN:</translation>
     </message>
     <message>
         <source>Choose which color to edit</source>
-        <translation>Επιλέξτε ποιο χρώμα θα επεξεργαστείτε</translation>
+        <translation>Διάλεξε ποιο χρώμα θα επεξεργαστείς</translation>
     </message>
     <message>
         <source>Cleanup style</source>
@@ -627,11 +627,11 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Clone</source>
-        <translation>Κλώνος</translation>
+        <translation>Κλωνοποίηση</translation>
     </message>
     <message>
         <source>Clone current</source>
-        <translation>Κλώνος τρέχοντος</translation>
+        <translation>Κλωνοποίηση τρέχοντος</translation>
     </message>
     <message>
         <source>Close</source>
@@ -671,11 +671,11 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Comments about these subtitles</source>
-        <translation>Σχόλια σχετικά με αυτούς τους υπότιτλους</translation>
+        <translation>Σχόλια σχετικά με αυτούς τους υποτίτλους</translation>
     </message>
     <message>
         <source>Computer Translated subtitles should be only for personal use, and not for distribution.</source>
-        <translation>Οι αυτόματα μεταφρασμένοι υπότιτλοι ΔΕΝ είναι για διακίνηση.</translation>
+        <translation>Οι αυτόματα μεταφρασμένοι υπότιτλοι προορίζονται μόνο για προσωπική χρήση και όχι για διανομή.</translation>
     </message>
     <message>
         <source>Configure</source>
@@ -747,7 +747,7 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Could not load file. Possibly an encoding error.</source>
-        <translation>Αδυναμία φόρτωσης αρχείο. Πιθανό λάθος κωδικοποίησης.</translation>
+        <translation>Αδυναμία φόρτωσης αρχείου. Πιθανό λάθος κωδικοποίησης.</translation>
     </message>
     <message>
         <source>Could not load recipe: {0}</source>
@@ -803,11 +803,11 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Currently you have {0}</source>
-        <translation>Αυτή τη στιγμή έχετε {0}</translation>
+        <translation>Αυτή τη στιγμή έχεις {0}</translation>
     </message>
     <message>
         <source>Custom</source>
-        <translation>Προκαθορισμένος</translation>
+        <translation>Προσαρμοσμένος</translation>
     </message>
     <message>
         <source>Cut</source>
@@ -921,7 +921,7 @@ Parenting will be cancelled</source>
     </message>
     <message>
         <source>Display the advanced options for this style</source>
-        <translation>Εμφάνισε τις προηγμένες ιδιότητες αυτής της μορφής</translation>
+        <translation>Εμφάνιση των προχωρημένων επιλογών αυτής της μορφής</translation>
     </message>
     <message>
         <source>Display/hide font attributes</source>
@@ -929,7 +929,7 @@ Parenting will be cancelled</source>
     </message>
     <message>
         <source>Display/hide styles for this subtitle</source>
-        <translation>Εμφάνιση/απόκρυψη στυλ αυτού του υπότιτλου</translation>
+        <translation>Εμφάνιση/απόκρυψη στυλ αυτού του υποτίτλου</translation>
     </message>
     <message>
         <source>Display/hide subtitle timings</source>
@@ -941,7 +941,7 @@ Parenting will be cancelled</source>
     </message>
     <message>
         <source>Do you want to quit without saving?</source>
-        <translation>Θέλετε να εγκαταλείψετε χωρίς αποθήκευση;</translation>
+        <translation>Θέλεις να βγεις χωρίς αποθήκευση;</translation>
     </message>
     <message>
         <source>Do you want to save the changes to {0}?</source>
@@ -1017,7 +1017,7 @@ Parenting will be cancelled</source>
     </message>
     <message>
         <source>Drag to move through the video</source>
-        <translation>Σύρετε για μετακίνηση μέσα στο βίντεο</translation>
+        <translation>Σύρε για μετακίνηση μέσα στο βίντεο</translation>
     </message>
     <message>
         <source>Dropdown</source>
@@ -1029,7 +1029,7 @@ Parenting will be cancelled</source>
     </message>
     <message>
         <source>Duration of the subtitle</source>
-        <translation>Διάρκεια του υπότιτλου</translation>
+        <translation>Διάρκεια του υποτίτλου</translation>
     </message>
     <message>
         <source>Duration time is too big</source>
@@ -1065,7 +1065,7 @@ Parenting will be cancelled</source>
     </message>
     <message>
         <source>Edit regular expression replace list</source>
-        <translation>Διόρθωση των regular expressions αντικατάστασης</translation>
+        <translation>Επεξεργασία του καταλόγου αντικαταστάσεων με κανονικές εκφράσεις</translation>
     </message>
     <message>
         <source>Edit style</source>
@@ -1101,7 +1101,7 @@ Parenting will be cancelled</source>
     </message>
     <message>
         <source>Enable only plugins you trust. Changes apply after you restart Jubler.</source>
-        <translation>Ενεργοποιήστε μόνο πρόσθετα που εμπιστεύεστε. Οι αλλαγές εφαρμόζονται μετά την επανεκκίνηση του Jubler.</translation>
+        <translation>Ενεργοποίησε μόνο πρόσθετα που εμπιστεύεσαι. Οι αλλαγές εφαρμόζονται μετά την επανεκκίνηση του Jubler.</translation>
     </message>
     <message>
         <source>Enable or disable installed plugins</source>
@@ -1113,7 +1113,7 @@ Parenting will be cancelled</source>
     </message>
     <message>
         <source>Enable this option if you want to change the default color of the pasted subtitles</source>
-        <translation>Επιλέξτε εδώ αν θέλετε να αλλάξετε το χρώμα των επικολλημένων υποτίτλων</translation>
+        <translation>Ενεργοποίησε αυτή την επιλογή αν θέλεις να αλλάξεις το χρώμα των επικολλημένων υποτίτλων</translation>
     </message>
     <message>
         <source>Encoding</source>
@@ -1124,14 +1124,14 @@ Parenting will be cancelled</source>
 Current subtitles contain a specific character which is not mappable with the selected encoding.
 Please consider using a Unicode encoding instead (like UTF-8).</source>
         <translation>Λάθος κωδικοποίησης.
-Οι τρέχοντες υπότιτλοι εμπεριέχουν έναν ειδικό χαρακτήρα που δεν ταιριάζει με την επιλεγμένη κωδικοποίηση.
-Ίσως χρειάζεται μια Unicode κωδικοποίηση (όπως η UTF-8).</translation>
+Οι τρέχοντες υπότιτλοι περιέχουν χαρακτήρα που δεν υπάρχει στην επιλεγμένη κωδικοποίηση.
+Σκέψου να χρησιμοποιήσεις μια κωδικοποίηση Unicode (όπως η UTF-8).</translation>
     </message>
     <message>
         <source>Encoding error.
 The encoding you have selected is not supported. Please use a supported encoding (e.g. UTF-8).</source>
         <translation>Λάθος κωδικοποίησης.
-Η κωδικοσελίδα που επιλέξατε δεν υποστηρίζεται. Παρακαλώ χρησιμοποιήστε μια συμβατή κωδικοσελίδα (π.χ. UTF-8).</translation>
+Η κωδικοποίηση που επέλεξες δεν υποστηρίζεται. Χρησιμοποίησε μια υποστηριζόμενη κωδικοποίηση (π.χ. UTF-8).</translation>
     </message>
     <message>
         <source>Encoding, frame rate and subtitle format</source>
@@ -1169,31 +1169,31 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Enter a PIN to encrypt/decrypt your subtitle provider keys</source>
-        <translation>Εισαγάγετε ένα PIN για την κρυπτογράφηση/αποκρυπτογράφηση των κλειδιών των παρόχων υποτίτλων</translation>
+        <translation>Δώσε ένα PIN για την κρυπτογράφηση/αποκρυπτογράφηση των κλειδιών των παρόχων υποτίτλων</translation>
     </message>
     <message>
         <source>Enter something to search for.</source>
-        <translation>Πληκτρολογήστε κάτι για αναζήτηση.</translation>
+        <translation>Πληκτρολόγησε κάτι για αναζήτηση.</translation>
     </message>
     <message>
         <source>Enter your Azure PIN to encrypt/decrypt your key</source>
-        <translation>Εισαγάγετε το Azure PIN σας για κρυπτογράφηση/αποκρυπτογράφηση του κλειδιού σας</translation>
+        <translation>Δώσε το Azure PIN για την κρυπτογράφηση/αποκρυπτογράφηση του κλειδιού σου</translation>
     </message>
     <message>
         <source>Enter your OpenSubtitles.com API key.</source>
-        <translation>Εισαγάγετε το κλειδί API του OpenSubtitles.com.</translation>
+        <translation>Δώσε το κλειδί API του OpenSubtitles.com.</translation>
     </message>
     <message>
         <source>Enter your PIN to unlock secret values:</source>
-        <translation>Εισάγετε το PIN για ξεκλείδωμα των μυστικών τιμών:</translation>
+        <translation>Δώσε το PIN για να ξεκλειδώσεις τις μυστικές τιμές:</translation>
     </message>
     <message>
         <source>Enter your SubDL API key.</source>
-        <translation>Εισαγάγετε το κλειδί API του SubDL.</translation>
+        <translation>Δώσε το κλειδί API του SubDL.</translation>
     </message>
     <message>
         <source>Enter your SubSource API key.</source>
-        <translation>Εισαγάγετε το κλειδί API του SubSource.</translation>
+        <translation>Δώσε το κλειδί API του SubSource.</translation>
     </message>
     <message>
         <source>Equally divide overriding duration</source>
@@ -1319,7 +1319,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>File already exists. Do you want to overwrite it?</source>
-        <translation>Το αρχείο υπάρχει ήδη. Θέλετε να το αντικαταστήσετε;</translation>
+        <translation>Το αρχείο υπάρχει ήδη. Θέλεις να το αντικαταστήσεις;</translation>
     </message>
     <message>
         <source>File not found: {0}</source>
@@ -1331,7 +1331,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>File {0} already exists. Do you want to overwrite it?</source>
-        <translation>Το αρχείο {0} υπάρχει ήδη. Θέλετε να το αντικαταστήσετε;</translation>
+        <translation>Το αρχείο {0} υπάρχει ήδη. Θέλεις να το αντικαταστήσεις;</translation>
     </message>
     <message>
         <source>File {0} is not a directory</source>
@@ -1339,15 +1339,15 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>File {0} is unwritable</source>
-        <translation>Το αρχείο {0} δε μπορεί να γραφτεί</translation>
+        <translation>Δεν είναι δυνατή η εγγραφή στο αρχείο {0}</translation>
     </message>
     <message>
         <source>Filename of the audio/video file. Use the "Browse" button to change it.</source>
-        <translation>Όνομα αρχείου ήχου/βίντεο. Χρησιμοποιήστε το κουμπί "Περιήγηση" για να το αλλάξετε.</translation>
+        <translation>Όνομα αρχείου ήχου/βίντεο. Χρησιμοποίησε το κουμπί «Περιήγηση» για να το αλλάξεις.</translation>
     </message>
     <message>
         <source>Filename of the external audio file. Use the "Browse" button to change it.</source>
-        <translation>Όνομα εξωτερικού αρχείου ήχου. Χρησιμοποιήστε το κουμπί "Περιήγηση" για να το αλλάξετε.</translation>
+        <translation>Όνομα εξωτερικού αρχείου ήχου. Χρησιμοποίησε το κουμπί «Περιήγηση» για να το αλλάξεις.</translation>
     </message>
     <message>
         <source>Filipino</source>
@@ -1379,7 +1379,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Finish spell checking</source>
-        <translation>Τερματισμός διαδικασίας αναγνώρισης λαθών</translation>
+        <translation>Τερματισμός ορθογραφικού ελέγχου</translation>
     </message>
     <message>
         <source>Finnish</source>
@@ -1419,7 +1419,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>For more info see here:</source>
-        <translation>Για περισσότερες πληροφορίες δείτε εδώ:</translation>
+        <translation>Για περισσότερες πληροφορίες δες εδώ:</translation>
     </message>
     <message>
         <source>Format</source>
@@ -1431,7 +1431,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Frames per second</source>
-        <translation>Πλαίσια ανά δευτερόλεπτο</translation>
+        <translation>Καρέ ανά δευτερόλεπτο</translation>
     </message>
     <message>
         <source>French</source>
@@ -1459,11 +1459,11 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Get FPS from the video file</source>
-        <translation>Εύρεση καρέ/δευτερόλεπτα από το αρχείο βίντεο</translation>
+        <translation>Λήψη των FPS από το αρχείο βίντεο</translation>
     </message>
     <message>
         <source>Get a free API key from your account panel at %1</source>
-        <translation>Αποκτήστε ένα δωρεάν κλειδί API από τον πίνακα του λογαριασμού σας στο %1</translation>
+        <translation>Απόκτησε δωρεάν κλειδί API από τον πίνακα του λογαριασμού σου στο %1</translation>
     </message>
     <message>
         <source>Go backwards by 10 seconds</source>
@@ -1471,7 +1471,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Go backwards by 30 seconds</source>
-        <translation>Πίσω κατά 30 δευτερόλεπτα</translation>
+        <translation>Επιστροφή κατά 30 δευτερόλεπτα</translation>
     </message>
     <message>
         <source>Go backwards by one frame</source>
@@ -1523,7 +1523,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Hide the advanced options for this style</source>
-        <translation>Απόκρυψε τις προηγμένες ιδιότητες αυτής της μορφής</translation>
+        <translation>Απόκρυψη των προχωρημένων επιλογών αυτής της μορφής</translation>
     </message>
     <message>
         <source>Hindi</source>
@@ -1531,15 +1531,15 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Hold Alt to skip snapping and freely move subtitles</source>
-        <translation>Κρατήστε Alt για παράλειψη κουμπώματος και ελεύθερη μετακίνηση υπότιτλων</translation>
+        <translation>Κράτα πατημένο το Alt για ελεύθερη μετακίνηση των υποτίτλων χωρίς κούμπωμα</translation>
     </message>
     <message>
         <source>Hold Ctrl to select multiple subtitles</source>
-        <translation>Κρατήστε Ctrl για επιλογή πολλαπλών υπότιτλων</translation>
+        <translation>Κράτα πατημένο το Ctrl για επιλογή πολλών υποτίτλων</translation>
     </message>
     <message>
         <source>Hold Shift to select up to the selected subtitle</source>
-        <translation>Κρατήστε Shift για επιλογή μέχρι τον επιλεγμένο υπότιτλο</translation>
+        <translation>Κράτα πατημένο το Shift για επιλογή μέχρι τον επιλεγμένο υπότιτλο</translation>
     </message>
     <message>
         <source>How the tool's output is applied: replace the whole subtitle, or update only the text / only the timing / both — matched line by line. For Replace, the user picks per run whether to overwrite this window or open a new one.</source>
@@ -1547,7 +1547,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>How to navigate with keyboard</source>
-        <translation>Πώς να μετακινήστε με το πληκτρολόγιο</translation>
+        <translation>Πλοήγηση με το πληκτρολόγιο</translation>
     </message>
     <message>
         <source>Hungarian</source>
@@ -1559,7 +1559,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Icelandic</source>
-        <translation>Ισλανδικής</translation>
+        <translation>Ισλανδικά</translation>
     </message>
     <message>
         <source>Icon theme</source>
@@ -1571,15 +1571,15 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Ignore</source>
-        <translation>Αδιαφόρησε</translation>
+        <translation>Παράβλεψη</translation>
     </message>
     <message>
         <source>Ignore case</source>
-        <translation>Αδιαφορία για τα κεφαλαία/μικρά</translation>
+        <translation>Χωρίς διάκριση πεζών/κεφαλαίων</translation>
     </message>
     <message>
         <source>Ignore the case of the found text</source>
-        <translation>Αγνόηση κεφαλαίων/μικρών στο κείμενο που βρέθηκε</translation>
+        <translation>Χωρίς διάκριση πεζών/κεφαλαίων στο κείμενο αναζήτησης</translation>
     </message>
     <message>
         <source>Illegal group reference</source>
@@ -1623,7 +1623,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>In order to use Azure Translation service, you need to provide some parameters.</source>
-        <translation>Για να χρησιμοποιήσετε την υπηρεσία μετάφρασης Azure, πρέπει να παρέχετε ορισμένες παραμέτρους.</translation>
+        <translation>Για να χρησιμοποιήσεις την υπηρεσία μετάφρασης Azure, πρέπει να δώσεις ορισμένες παραμέτρους.</translation>
     </message>
     <message>
         <source>In place proportionally</source>
@@ -1631,7 +1631,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Index</source>
-        <translation>Κατάλογος</translation>
+        <translation>Α/Α</translation>
     </message>
     <message>
         <source>Indonesian</source>
@@ -1663,7 +1663,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Into which time moment do you want to go to</source>
-        <translation>Σε ποια χρονική στιγμή επιθυμείτε να πάτε</translation>
+        <translation>Σε ποια χρονική στιγμή θέλεις να πας</translation>
     </message>
     <message>
         <source>Invalid Base URL</source>
@@ -1747,11 +1747,11 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Jubler is free software — please consider supporting its development</source>
-        <translation>Το Jubler είναι ελεύθερο λογισμικό — σκεφτείτε να υποστηρίξετε την ανάπτυξή του</translation>
+        <translation>Το Jubler είναι ελεύθερο λογισμικό — σκέψου να υποστηρίξεις την ανάπτυξή του</translation>
     </message>
     <message>
         <source>Jubler mascot</source>
-        <translation>Μασκώτ του Jubler</translation>
+        <translation>Μασκότ του Jubler</translation>
     </message>
     <message>
         <source>Key</source>
@@ -1831,7 +1831,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Light Green</source>
-        <translation>Ελαφρό πράσινο</translation>
+        <translation>Ανοιχτό πράσινο</translation>
     </message>
     <message>
         <source>Line fill percentage</source>
@@ -1851,7 +1851,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Load</source>
-        <translation>Φόρτωσε</translation>
+        <translation>Φόρτωση</translation>
     </message>
     <message>
         <source>Load recipe</source>
@@ -1863,15 +1863,15 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Lock the duration of the subtitle</source>
-        <translation>Κλείδωσε τη διάρκεια του υπότιτλου</translation>
+        <translation>Κλείδωσε τη διάρκεια του υποτίτλου</translation>
     </message>
     <message>
         <source>Lock the start time of the subtitle</source>
-        <translation>Κλείδωσε το χρόνο έναρξης του υπότιτλου</translation>
+        <translation>Κλείδωσε το χρόνο έναρξης του υποτίτλου</translation>
     </message>
     <message>
         <source>Lock the stop time of the subtitle</source>
-        <translation>Κλείδωσε το χρόνο τερματισμού του υπότιτλου</translation>
+        <translation>Κλείδωσε το χρόνο τερματισμού του υποτίτλου</translation>
     </message>
     <message>
         <source>Longest characters per line</source>
@@ -2003,11 +2003,11 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Minimum subtitle length</source>
-        <translation>Ελάχιστο μήκος υπότιτλου</translation>
+        <translation>Ελάχιστο μήκος υποτίτλου</translation>
     </message>
     <message>
         <source>Minimum subtitle lines</source>
-        <translation>Ελάχιστες γραμμές υπότιτλου</translation>
+        <translation>Ελάχιστες γραμμές υποτίτλου</translation>
     </message>
     <message>
         <source>Missing bundled resource: {0}</source>
@@ -2035,7 +2035,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>New UI elements will be performed after you restart Jubler</source>
-        <translation>Τα νέα στοιχεία UI θα εφαρμοστούν αφού επανεκκινήσετε το Jubler</translation>
+        <translation>Οι αλλαγές στη διεπαφή θα εφαρμοστούν μετά την επανεκκίνηση του Jubler</translation>
     </message>
     <message>
         <source>New plugins found</source>
@@ -2075,7 +2075,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Next page</source>
-        <translation>Προηγούμενη σελίδα</translation>
+        <translation>Επόμενη σελίδα</translation>
     </message>
     <message>
         <source>No</source>
@@ -2119,7 +2119,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>No plugins are installed. Put a plugin in the plugins folder and restart Jubler.</source>
-        <translation>Δεν υπάρχουν εγκατεστημένα πρόσθετα. Βάλτε ένα πρόσθετο στον φάκελο πρόσθετων και επανεκκινήστε το Jubler.</translation>
+        <translation>Δεν υπάρχουν εγκατεστημένα πρόσθετα. Βάλε ένα πρόσθετο στον φάκελο πρόσθετων και ξεκίνησε ξανά το Jubler.</translation>
     </message>
     <message>
         <source>No preferences of the Java Jubler were found.</source>
@@ -2211,7 +2211,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Open a video first to match by hash.</source>
-        <translation>Ανοίξτε πρώτα ένα βίντεο για αντιστοίχιση με βάση το αποτύπωμα.</translation>
+        <translation>Άνοιξε πρώτα ένα βίντεο για αντιστοίχιση με βάση το αποτύπωμα.</translation>
     </message>
     <message>
         <source>Open plugins folder</source>
@@ -2227,7 +2227,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>OpenSubtitles API key not set — use Configure.</source>
-        <translation>Δεν έχει οριστεί το κλειδί API του OpenSubtitles — χρησιμοποιήστε τη Ρύθμιση.</translation>
+        <translation>Δεν έχει οριστεί το κλειδί API του OpenSubtitles — χρησιμοποίησε τη Ρύθμιση.</translation>
     </message>
     <message>
         <source>Operation failed.</source>
@@ -2239,7 +2239,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Original Jubler mascot</source>
-        <translation>Αυθεντική μασκότ Jubler</translation>
+        <translation>Η αρχική μασκότ του Jubler</translation>
     </message>
     <message>
         <source>Original language</source>
@@ -2299,7 +2299,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Paste special options</source>
-        <translation>Χαρακτηριστικά ειδικής επικόλλησης</translation>
+        <translation>Επιλογές ειδικής επικόλλησης</translation>
     </message>
     <message>
         <source>Paste subtitles</source>
@@ -2315,7 +2315,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Percentage of subtitles to divide</source>
-        <translation>Επί της εκατό ποσοστό για το διαχωρισμό</translation>
+        <translation>Ποσοστό διαχωρισμού υποτίτλων</translation>
     </message>
     <message>
         <source>Persian</source>
@@ -2323,7 +2323,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Pin is not saved and needed to be provided every time you launch Jubler.</source>
-        <translation>Το Pin δεν αποθηκεύεται και πρέπει να παρέχεται κάθε φορά που εκκινείτε το Jubler.</translation>
+        <translation>Το PIN δεν αποθηκεύεται και πρέπει να δίνεται κάθε φορά που ξεκινάς το Jubler.</translation>
     </message>
     <message>
         <source>Pink</source>
@@ -2331,11 +2331,11 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Play current subtitle</source>
-        <translation>Παίξε τον τρέχων υπότιτλο</translation>
+        <translation>Παίξε τον τρέχοντα υπότιτλο</translation>
     </message>
     <message>
         <source>Play the video. Click to pause at the right moment, then pick the subtitle that belongs there.</source>
-        <translation>Ξεκινήστε την αναπαραγωγή του βίντεο. Κάντε κλικ για παύση τη σωστή στιγμή και μετά επιλέξτε τον υπότιτλο που ανήκει εκεί.</translation>
+        <translation>Ξεκίνα την αναπαραγωγή του βίντεο. Κάνε κλικ για παύση τη σωστή στιγμή και μετά διάλεξε τον υπότιτλο που ανήκει εκεί.</translation>
     </message>
     <message>
         <source>Play/Pause video playback</source>
@@ -2343,7 +2343,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Please exit Jubler and restart it to apply the changes.</source>
-        <translation>Παρακαλώ κλείστε το Jubler και επανεκκινήστε το για να εφαρμοστούν οι αλλαγές.</translation>
+        <translation>Κλείσε το Jubler και ξεκίνησέ το ξανά για να εφαρμοστούν οι αλλαγές.</translation>
     </message>
     <message>
         <source>Plugin changes</source>
@@ -2371,7 +2371,7 @@ Start from the beginnning.</source>
     </message>
     <message>
         <source>Prefer compact subtitles</source>
-        <translation>Προτίμηση συμπιεσμένων υπότιτλων</translation>
+        <translation>Προτίμηση συμπαγών υποτίτλων</translation>
     </message>
     <message>
         <source>Preference files</source>
@@ -2389,13 +2389,13 @@ Start from the beginnning.</source>
         <source>Preferences imported successfully.
 Consider exiting Jubler and restarting it to apply the new preferences.</source>
         <translation>Οι προτιμήσεις εισήχθησαν επιτυχώς.
-Εξετάστε το ενδεχόμενο να κλείσετε το Jubler και να το επανεκκινήσετε για να εφαρμοστούν οι νέες προτιμήσεις.</translation>
+Σκέψου να κλείσεις το Jubler και να το ξεκινήσεις ξανά για να εφαρμοστούν οι νέες προτιμήσεις.</translation>
     </message>
     <message>
         <source>Preferences of the older, Java based, Jubler were found.
 Do you want to use them in this version?</source>
         <translation>Βρέθηκαν προτιμήσεις της παλαιότερης έκδοσης του Jubler σε Java.
-Θέλετε να τις χρησιμοποιήσετε σε αυτή την έκδοση;</translation>
+Θέλεις να τις χρησιμοποιήσεις σε αυτή την έκδοση;</translation>
     </message>
     <message>
         <source>Prepend subtitles</source>
@@ -2415,7 +2415,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Previous page</source>
-        <translation>Επόμενη σελίδα</translation>
+        <translation>Προηγούμενη σελίδα</translation>
     </message>
     <message>
         <source>Primary</source>
@@ -2431,7 +2431,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Provide the desired parent for this subtitles file</source>
-        <translation>Δώστε το επιθυμητό πατρικό αρχείο υποτίτλων</translation>
+        <translation>Δώσε το επιθυμητό πατρικό αρχείο υποτίτλων</translation>
     </message>
     <message>
         <source>Provider</source>
@@ -2439,11 +2439,11 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Put subtitles at the end of the current subtitles</source>
-        <translation>Τοποθέτησε τους υπότιτλους στο τέλος των τρεχόντων υποτίτλων</translation>
+        <translation>Τοποθέτησε τους υποτίτλους στο τέλος των τρεχόντων υποτίτλων</translation>
     </message>
     <message>
         <source>Put subtitles in the beginning of the current subtitles</source>
-        <translation>Τοποθέτησε τους υπότιτλους στην αρχή των τρεχόντων υποτίτλων</translation>
+        <translation>Τοποθέτησε τους υποτίτλους στην αρχή των τρεχόντων υποτίτλων</translation>
     </message>
     <message>
         <source>Quality</source>
@@ -2515,7 +2515,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Register a free account and create an API key at %1</source>
-        <translation>Δημιουργήστε έναν δωρεάν λογαριασμό και ένα κλειδί API στο %1</translation>
+        <translation>Δημιούργησε δωρεάν λογαριασμό και κλειδί API στο %1</translation>
     </message>
     <message>
         <source>Regular Expression</source>
@@ -2527,7 +2527,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Regular expressions to be executed</source>
-        <translation>Θα εκτελεστούν τα επόμενα regular expressions</translation>
+        <translation>Κανονικές εκφράσεις προς εκτέλεση</translation>
     </message>
     <message>
         <source>Relative offset of the model subtitles. It is based on index, not time.</source>
@@ -2567,11 +2567,11 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Repeat for a second point; the subtitles are then shifted or stretched to match.</source>
-        <translation>Επαναλάβετε για ένα δεύτερο σημείο· οι υπότιτλοι τότε μετατοπίζονται ή τεντώνονται ώστε να ταιριάξουν.</translation>
+        <translation>Επανάλαβε για ένα δεύτερο σημείο· οι υπότιτλοι τότε μετατοπίζονται ή τεντώνονται ώστε να ταιριάξουν.</translation>
     </message>
     <message>
         <source>Repeat the PIN:</source>
-        <translation>Επαναλάβετε το PIN:</translation>
+        <translation>Επανάλαβε το PIN:</translation>
     </message>
     <message>
         <source>Replace</source>
@@ -2603,7 +2603,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Replace...</source>
-        <translation>Αντικατάσταση με...</translation>
+        <translation>Αντικατάσταση...</translation>
     </message>
     <message>
         <source>Replacement</source>
@@ -2635,7 +2635,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Retry</source>
-        <translation>Επανάληψη</translation>
+        <translation>Νέα προσπάθεια</translation>
     </message>
     <message>
         <source>Revert</source>
@@ -2683,7 +2683,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Save</source>
-        <translation>Αποθήκευσε</translation>
+        <translation>Αποθήκευση</translation>
     </message>
     <message>
         <source>Save All</source>
@@ -2703,7 +2703,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Save progress</source>
-        <translation>Διαδικασία αποθήκευσης</translation>
+        <translation>Πρόοδος αποθήκευσης</translation>
     </message>
     <message>
         <source>Save recipe</source>
@@ -2763,15 +2763,15 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Select a recipe to save.</source>
-        <translation>Επίλεξε μια συνταγή για αποθήκευση.</translation>
+        <translation>Διάλεξε μια συνταγή για αποθήκευση.</translation>
     </message>
     <message>
         <source>Select a recipe to see what it does.</source>
-        <translation>Επιλέξτε μια συνταγή για να δείτε τι κάνει.</translation>
+        <translation>Διάλεξε μια συνταγή για να δεις τι κάνει.</translation>
     </message>
     <message>
         <source>Select a subtitle first.</source>
-        <translation>Επιλέξτε πρώτα έναν υπότιτλο.</translation>
+        <translation>Διάλεξε πρώτα έναν υπότιτλο.</translation>
     </message>
     <message>
         <source>Select all subtitles</source>
@@ -2815,19 +2815,19 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Select the color to use in order to mark the area</source>
-        <translation>Επιλέξτε το χρώμα με το οποίο θα σημειωθεί η περιοχή</translation>
+        <translation>Διάλεξε το χρώμα με το οποίο θα σημειωθεί η περιοχή</translation>
     </message>
     <message>
         <source>Select the desired style from the drop down list</source>
-        <translation>Επιλέξτε τη μορφή από το μενού</translation>
+        <translation>Διάλεξε τη μορφή από τη λίστα</translation>
     </message>
     <message>
         <source>Select the mark color from the drop down list</source>
-        <translation>Επιλέξτε το χρώμα προς χρήση από τη λίστα</translation>
+        <translation>Διάλεξε το χρώμα σημείωσης από τη λίστα</translation>
     </message>
     <message>
         <source>Select the recipes to import:</source>
-        <translation>Επίλεξε τις συνταγές προς εισαγωγή:</translation>
+        <translation>Διάλεξε τις συνταγές προς εισαγωγή:</translation>
     </message>
     <message>
         <source>Select...</source>
@@ -2863,7 +2863,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Set the outline color of the style</source>
-        <translation>Θέσε το χρώμα περιθωρίου της μορφής</translation>
+        <translation>Θέσε το χρώμα περιγράμματος της μορφής</translation>
     </message>
     <message>
         <source>Set the primary color of the style</source>
@@ -2895,7 +2895,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Set your SubSource API key to download subtitles — use Configure.</source>
-        <translation>Ορίστε το κλειδί API του SubSource για τη λήψη υποτίτλων — χρησιμοποιήστε τη Ρύθμιση.</translation>
+        <translation>Όρισε το κλειδί API του SubSource για τη λήψη υποτίτλων — χρησιμοποίησε τη Ρύθμιση.</translation>
     </message>
     <message>
         <source>Shadow</source>
@@ -2915,15 +2915,15 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Shift time</source>
-        <translation>Μετακύλιση χρόνου</translation>
+        <translation>Μετατόπιση χρόνου</translation>
     </message>
     <message>
         <source>Shift time by absolute value</source>
-        <translation>Μετακίνηση υποτίτλων κατ' απόλυτη τιμή</translation>
+        <translation>Μετατόπιση χρόνου κατά απόλυτη τιμή</translation>
     </message>
     <message>
         <source>Shortcuts</source>
-        <translation>Συντομογραφίες</translation>
+        <translation>Συντομεύσεις</translation>
     </message>
     <message>
         <source>Show columns</source>
@@ -2967,7 +2967,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Snap subtitles to edges</source>
-        <translation>Κούμπωμα υπότιτλων στις άκρες</translation>
+        <translation>Κούμπωμα υποτίτλων στις άκρες</translation>
     </message>
     <message>
         <source>Snap to subtitle</source>
@@ -3011,19 +3011,19 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Spell Checker Error</source>
-        <translation>Σφάλμα διορθωτή λαθών</translation>
+        <translation>Σφάλμα ορθογραφικού ελέγχου</translation>
     </message>
     <message>
         <source>Spell check</source>
-        <translation>Διόρθωση λαθών</translation>
+        <translation>Ορθογραφικός έλεγχος</translation>
     </message>
     <message>
         <source>Spell checker</source>
-        <translation>Διορθωτής λαθών</translation>
+        <translation>Ορθογραφικός έλεγχος</translation>
     </message>
     <message>
         <source>Speller changes</source>
-        <translation>Αλλαγές στον διορθωτή</translation>
+        <translation>Αλλαγές ορθογραφικού ελέγχου</translation>
     </message>
     <message>
         <source>Split at given subtitle line (in percent)</source>
@@ -3035,7 +3035,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Split file</source>
-        <translation>Διαχωρισμός αρχείων</translation>
+        <translation>Διαχωρισμός αρχείου</translation>
     </message>
     <message>
         <source>Split subtitles</source>
@@ -3067,7 +3067,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Start time of the subtitle</source>
-        <translation>Χρόνος έναρξης του υπότιτλου</translation>
+        <translation>Χρόνος έναρξης του υποτίτλου</translation>
     </message>
     <message>
         <source>Statistics</source>
@@ -3075,7 +3075,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Stop time of the subtitle</source>
-        <translation>Χρόνος λήξης του υπότιτλου</translation>
+        <translation>Χρόνος λήξης του υποτίτλου</translation>
     </message>
     <message>
         <source>Stream index</source>
@@ -3107,15 +3107,15 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>SubDL API key not set — use Configure.</source>
-        <translation>Δεν έχει οριστεί το κλειδί API του SubDL — χρησιμοποιήστε τη Ρύθμιση.</translation>
+        <translation>Δεν έχει οριστεί το κλειδί API του SubDL — χρησιμοποίησε τη Ρύθμιση.</translation>
     </message>
     <message>
         <source>SubDL rejected this title — try simplifying it.</source>
-        <translation>Το SubDL απέρριψε αυτόν τον τίτλο — δοκιμάστε να τον απλοποιήσετε.</translation>
+        <translation>Το SubDL απέρριψε αυτόν τον τίτλο — δοκίμασε να τον απλοποιήσεις.</translation>
     </message>
     <message>
         <source>SubSource downloads need an API key (searching works without one) — use Configure.</source>
-        <translation>Οι λήψεις από το SubSource χρειάζονται κλειδί API (η αναζήτηση λειτουργεί χωρίς αυτό) — χρησιμοποιήστε τη Ρύθμιση.</translation>
+        <translation>Οι λήψεις από το SubSource χρειάζονται κλειδί API (η αναζήτηση λειτουργεί χωρίς αυτό) — χρησιμοποίησε τη Ρύθμιση.</translation>
     </message>
     <message>
         <source>Subscription Key</source>
@@ -3155,7 +3155,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Subtitles need to be saved</source>
-        <translation>Χρειάζετε να αποθηκευτούν οι υπότιτλοι</translation>
+        <translation>Οι υπότιτλοι πρέπει να αποθηκευτούν</translation>
     </message>
     <message>
         <source>Success</source>
@@ -3179,7 +3179,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Synchronize data from the following subtitles</source>
-        <translation>Συγχρονισμός υποτίτλων από τους επόμενους υπότιτλους</translation>
+        <translation>Συγχρονισμός με βάση τους παρακάτω υποτίτλους</translation>
     </message>
     <message>
         <source>Synchronize subtitles using the video</source>
@@ -3187,7 +3187,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>Target language</source>
-        <translation>Γλώσσα αποτελεσμάτων</translation>
+        <translation>Γλώσσα προορισμού</translation>
     </message>
     <message>
         <source>Text</source>
@@ -3215,7 +3215,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>The amount of time in order to shift the subtitles</source>
-        <translation>Ο χρόνος όπου θα μετακινηθούν οι υπότιτλοι</translation>
+        <translation>Ο χρόνος κατά τον οποίο θα μετακινηθούν οι υπότιτλοι</translation>
     </message>
     <message>
         <source>The audio stream that is heard, shown as the waveform and given to the external tools</source>
@@ -3227,11 +3227,11 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>The central time point which the recoding occurs. Usually left to 0 to apply evenly to the whole file.</source>
-        <translation>Η κεντρική χρονική στιγμή όπου θα γίνει ο διαχωρισμός. Συνήθως παραμένει 0 ώστε να εφαρμοσθεί ομοιόμορφα σε όλο το αρχείο.</translation>
+        <translation>Η κεντρική χρονική στιγμή γύρω από την οποία γίνεται ο επανυπολογισμός. Συνήθως μένει 0 ώστε να εφαρμοστεί ομοιόμορφα σε όλο το αρχείο.</translation>
     </message>
     <message>
         <source>The color to use for the pasted subtitles</source>
-        <translation>Το χρώμα που θα χρησιμοποιηθεί για τους επικολλημένους υπότιτλους</translation>
+        <translation>Το χρώμα που θα χρησιμοποιηθεί για τους επικολλημένους υποτίτλους</translation>
     </message>
     <message>
         <source>The command template. Placeholders: {0}.</source>
@@ -3259,11 +3259,11 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>The file is empty: it has no subtitles.</source>
-        <translation>Το αρχείο είναι κενό: δεν περιέχει υπότιτλους.</translation>
+        <translation>Το αρχείο είναι κενό: δεν περιέχει υποτίτλους.</translation>
     </message>
     <message>
         <source>The file is not a text file: it has no subtitles.</source>
-        <translation>Το αρχείο δεν είναι αρχείο κειμένου: δεν περιέχει υπότιτλους.</translation>
+        <translation>Το αρχείο δεν είναι αρχείο κειμένου: δεν περιέχει υποτίτλους.</translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>
@@ -3283,7 +3283,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>The name of this style. Remember to hit [RETURN] to store the name</source>
-        <translation>Το όνομα της μορφής. Μη ξεχάσετε να πατήσετε [RETURN] για να αποθηκεύσετε το όνομα</translation>
+        <translation>Το όνομα της μορφής. Μην ξεχάσεις να πατήσεις [RETURN] για να αποθηκευτεί το όνομα</translation>
     </message>
     <message>
         <source>The name shown to the user next to this field when the recipe runs. If left empty, the key is used.</source>
@@ -3291,7 +3291,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>The new parent subtitles file</source>
-        <translation>Το νέο πατρικό αρχείο υποτίτλων υποτίτλων</translation>
+        <translation>Το νέο πατρικό αρχείο υποτίτλων</translation>
     </message>
     <message>
         <source>The pre-selected language, as a 2-letter ISO 639 code (for example en, fr, de).</source>
@@ -3363,7 +3363,7 @@ Do you want to use them in this version?</source>
     </message>
     <message>
         <source>The {0} format could not write the subtitles</source>
-        <translation>Η μορφή {0} δεν μπόρεσε να γράψει τους υπότιτλους</translation>
+        <translation>Η μορφή {0} δεν μπόρεσε να γράψει τους υποτίτλους</translation>
     </message>
     <message>
         <source>Theme variation</source>
@@ -3377,11 +3377,11 @@ Do you want to use them in this version?</source>
         <source>This file does not exist.
 Please provide a valid file name.</source>
         <translation>Αυτό το αρχείο δεν υπάρχει.
-Παρακαλώ δώσετε ένα πραγματικό αρχείο.</translation>
+Δώσε ένα έγκυρο όνομα αρχείου.</translation>
     </message>
     <message>
         <source>This file has only image-based subtitles, which cannot be imported as text.</source>
-        <translation>Αυτό το αρχείο έχει μόνο υπότιτλους σε μορφή εικόνας, που δεν μπορούν να εισαχθούν ως κείμενο.</translation>
+        <translation>Αυτό το αρχείο έχει μόνο υποτίτλους σε μορφή εικόνας, που δεν μπορούν να εισαχθούν ως κείμενο.</translation>
     </message>
     <message>
         <source>This program is distributed under the terms of the GNU Affero General Public License, version 3.</source>
@@ -3413,9 +3413,9 @@ You will need to exit Jubler for the changes to take full effect.
 
 Are you sure you want to continue?</source>
         <translation>Αυτό θα διαγράψει όλες τις προτιμήσεις και θα τις επαναφέρει στις προεπιλογές.
-Θα πρέπει να κλείσετε το Jubler για να τεθούν πλήρως σε ισχύ οι αλλαγές.
+Θα πρέπει να κλείσεις το Jubler για να τεθούν πλήρως σε ισχύ οι αλλαγές.
 
-Είστε βέβαιοι ότι θέλετε να συνεχίσετε;</translation>
+Θέλεις σίγουρα να συνεχίσεις;</translation>
     </message>
     <message>
         <source>This will replace all current preferences with the ones of the Java Jubler.
@@ -3423,7 +3423,7 @@ Are you sure you want to continue?</source>
 Are you sure you want to continue?</source>
         <translation>Όλες οι τρέχουσες προτιμήσεις θα αντικατασταθούν από εκείνες του Jubler σε Java.
 
-Θέλετε σίγουρα να συνεχίσετε;</translation>
+Θέλεις σίγουρα να συνεχίσεις;</translation>
     </message>
     <message>
         <source>Tick this when the tool cannot write to an exact output file but instead writes its own-named file into a folder you give it (e.g. whisper --output_dir). Jubler then passes %o as a fresh empty folder and loads whatever subtitle the tool leaves there.</source>
@@ -3451,7 +3451,7 @@ Are you sure you want to continue?</source>
     </message>
     <message>
         <source>To use them, enable them in Preferences → Plugins and restart Jubler.</source>
-        <translation>Για να τα χρησιμοποιήσετε, ενεργοποιήστε τα από τις Προτιμήσεις → Πρόσθετα και επανεκκινήστε το Jubler.</translation>
+        <translation>Για να τα χρησιμοποιήσεις, ενεργοποίησέ τα από τις Προτιμήσεις → Πρόσθετα και ξεκίνησε ξανά το Jubler.</translation>
     </message>
     <message>
         <source>Tool failed (exit code {0}).</source>
@@ -3527,15 +3527,15 @@ Are you sure you want to continue?</source>
     </message>
     <message>
         <source>Treat newline as character</source>
-        <translation>Καθόρισε τη διάρκεια ανά χαρακτήρα (σε χιλιοστοδευτερόλεπτα)</translation>
+        <translation>Μέτρηση της αλλαγής γραμμής ως χαρακτήρα</translation>
     </message>
     <message>
         <source>Treat non-alphanumeric as character</source>
-        <translation>Θεώρηση μη αλφαριθμητικών ως χαρακτήρα</translation>
+        <translation>Μέτρηση των μη αλφαριθμητικών ως χαρακτήρων</translation>
     </message>
     <message>
         <source>Treat space as character</source>
-        <translation>Καθόρισε τη διάρκεια ανά χαρακτήρα (σε χιλιοστοδευτερόλεπτα)</translation>
+        <translation>Μέτρηση του κενού ως χαρακτήρα</translation>
     </message>
     <message>
         <source>Turkish</source>
@@ -3560,7 +3560,7 @@ Are you sure you want to continue?</source>
     <message>
         <source>Unable to start spell checker:
 {0}</source>
-        <translation>Αδυναμία εκκίνησης του διορθωτή λαθών:
+        <translation>Αδυναμία εκκίνησης του ορθογραφικού ελέγχου:
 {0}</translation>
     </message>
     <message>
@@ -3569,7 +3569,7 @@ Are you sure you want to continue?</source>
     </message>
     <message>
         <source>Undo</source>
-        <translation>Ακύρωση</translation>
+        <translation>Αναίρεση</translation>
     </message>
     <message>
         <source>Unexpected download response.</source>
@@ -3617,20 +3617,20 @@ Are you sure you want to continue?</source>
     </message>
     <message>
         <source>Use a custom factor in order to perform the recoding</source>
-        <translation>Χρήση ενός προκαθορισμένου πολλαπλασιαστή για να γίνει ο υπολογισμός ταχύτητας</translation>
+        <translation>Χρήση προσαρμοσμένου πολλαπλασιαστή για τον επανυπολογισμό</translation>
     </message>
     <message>
         <source>Use a different audio stream</source>
-        <translation>Χρησιμοποιήστε διαφορετική πηγή ήχου</translation>
+        <translation>Χρησιμοποίησε διαφορετική ροή ήχου</translation>
     </message>
     <message>
         <source>Use all above replacing scenarios</source>
-        <translation>Χρήση όλων των ανωτέρω σεναρίων</translation>
+        <translation>Χρήση όλων των παραπάνω σεναρίων</translation>
     </message>
     <message>
         <source>Use an audio stream outside from this video file.
 (E.g. a WAV or MP3 file)</source>
-        <translation>Χρησιμοποιήστε διαφορετική πηγή ήχου από αυτή που έχει το αρχείο βίντεο.
+        <translation>Χρησιμοποίησε ροή ήχου από άλλο αρχείο, εκτός του αρχείου βίντεο.
 (Π.χ. ένα αρχείο WAV ή MP3)</translation>
     </message>
     <message>
@@ -3639,7 +3639,7 @@ Are you sure you want to continue?</source>
     </message>
     <message>
         <source>Use none of the above replacing scenarios</source>
-        <translation>Χρήση κανενός από τα ανώτερα σενάρια</translation>
+        <translation>Χρήση κανενός από τα παραπάνω σενάρια</translation>
     </message>
     <message>
         <source>Use predefined encodings</source>
@@ -3651,19 +3651,19 @@ Are you sure you want to continue?</source>
     </message>
     <message>
         <source>Use the following FPS in order to automatically compute the desired recoding</source>
-        <translation>Χρήση του επόμενου FPS για να υπολογισθεί αυτόματα ο πολλαπλασιαστής</translation>
+        <translation>Χρήση των παρακάτω FPS για τον αυτόματο υπολογισμό του πολλαπλασιαστή</translation>
     </message>
     <message>
         <source>Use the following audio/video file</source>
-        <translation>Χρησιμοποίησε το επόμενο αρχείο ήχου/βίντεο</translation>
+        <translation>Χρησιμοποίησε το παρακάτω αρχείο ήχου/βίντεο</translation>
     </message>
     <message>
         <source>Use the following subtitles</source>
-        <translation>Χρήση των επόμενων υποτίτλων</translation>
+        <translation>Χρήση των παρακάτω υποτίτλων</translation>
     </message>
     <message>
         <source>Use the following time (inclusive) in order to create the new splitted subtitles</source>
-        <translation>Χρήση έως και τον επόμενο χρόνο για την κατασκευή νέων διαχωρισμένων υποτίτλων</translation>
+        <translation>Χρήση του παρακάτω χρόνου (συμπεριλαμβανομένου) για τη δημιουργία των νέων υποτίτλων</translation>
     </message>
     <message>
         <source>Use the selected amount of time as space between the two subtitles</source>
@@ -3683,11 +3683,11 @@ Are you sure you want to continue?</source>
     </message>
     <message>
         <source>Vertical</source>
-        <translation>Οριζόντια</translation>
+        <translation>Κάθετο</translation>
     </message>
     <message>
         <source>Vertical margin</source>
-        <translation>Οριζόντιο περιθώριο</translation>
+        <translation>Κάθετο περιθώριο</translation>
     </message>
     <message>
         <source>Video preview unavailable: the media player could not be initialized</source>
@@ -3699,7 +3699,7 @@ Are you sure you want to continue?</source>
     </message>
     <message>
         <source>Welcome to the (Jubler) world!</source>
-        <translation>Καλώς ήρθατε στον κόσμο του (Jubler)!</translation>
+        <translation>Καλώς ήρθες στον κόσμο του (Jubler)!</translation>
     </message>
     <message>
         <source>West European</source>
@@ -3771,7 +3771,7 @@ Are you sure you want to continue?</source>
     </message>
     <message>
         <source>Y Scale</source>
-        <translation>Κλίμακα στον Χ</translation>
+        <translation>Κλίμακα στον Υ</translation>
     </message>
     <message>
         <source>Yellow</source>
@@ -3788,8 +3788,8 @@ Are you sure you want to continue?</source>
     <message>
         <source>You are using an old Azure key format. For security reasons this key will be destroyed and needs to be re-entered.
 Please go to Azure translation configuration and enter your key again.</source>
-        <translation>Χρησιμοποιείτε παλιά μορφή κλειδιού Azure. Για λόγους ασφαλείας αυτό το κλειδί θα καταστραφεί και πρέπει να εισαχθεί ξανά.
-Παρακαλώ πηγαίνετε στη διαμόρφωση μετάφρασης Azure και εισάγετε ξανά το κλειδί σας.</translation>
+        <translation>Χρησιμοποιείς παλιά μορφή κλειδιού Azure. Για λόγους ασφαλείας αυτό το κλειδί θα καταστραφεί και πρέπει να δοθεί ξανά.
+Πήγαινε στη ρύθμιση της μετάφρασης Azure και δώσε ξανά το κλειδί σου.</translation>
     </message>
     <message>
         <source>Your changes will be lost if you don't save them.</source>
