@@ -204,15 +204,34 @@ QIcon logo() {
     return ic;
 }
 
-QCursor waitCursor() {
+QIcon windowIcon() {
+#ifdef Q_OS_LINUX
+    return QIcon::fromTheme(QGuiApplication::desktopFileName(), logo());
+#else
+    return logo();
+#endif
+}
+
+QCursor waitCursor() { return cursor(Qt::WaitCursor); }
+
+QCursor cursor(Qt::CursorShape shape) {
 #ifdef Q_OS_MACOS
-    QImage spin(QStringLiteral(":/qt-project.org/mac/cursors/images/spincursor.png"));
-    if (!spin.isNull()) {
-        spin.setColorSpace(QColorSpace());
-        return QCursor(QPixmap::fromImage(spin));
+    // Qt's own images for these shapes (qcocoacursor.mm), with their hot spots.
+    const char *name = nullptr;
+    int hx = -1, hy = -1;
+    if (shape == Qt::WaitCursor || shape == Qt::BusyCursor) name = "spincursor.png";
+    else if (shape == Qt::SizeAllCursor) { name = "sizeallcursor.png"; hx = 8; hy = 8; }
+    if (name) {
+        QImage img(QStringLiteral(":/qt-project.org/mac/cursors/images/") + QLatin1String(name));
+        if (!img.isNull()) {
+            img.setColorSpace(QColorSpace());
+            return QCursor(QPixmap::fromImage(img), hx, hy);
+        }
+        // Without Qt's image, a system cursor rather than the crashing path.
+        return QCursor(shape == Qt::SizeAllCursor ? Qt::ClosedHandCursor : Qt::ArrowCursor);
     }
 #endif
-    return QCursor(Qt::WaitCursor);
+    return QCursor(shape);
 }
 
 }  // namespace Theme

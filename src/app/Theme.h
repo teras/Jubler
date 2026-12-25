@@ -42,9 +42,17 @@ bool isDark();
 void applyVariation(int variation);
 // The application logo in several sizes.
 QIcon logo();
+// The windows' icon: on Linux the icon theme's entry named after the desktop file, so the
+// compositor is given an icon name (drawn at any size) instead of fixed-size pixels; the logo
+// when the theme has none.
+QIcon windowIcon();
 // The pointer while the application waits. On macOS Qt draws it from an image
 // with a colour profile, and Qt 6.11.0-6.11.1 crash handing such an image to
 // the system (QTBUG-147602): the same image, without the profile.
 QCursor waitCursor();
+// The cursor of a shape. On macOS, Qt 6.11.0-6.11.1 draw some shapes (the move cursor)
+// from an image with a colour profile and crash handing it to the system (QTBUG-147602):
+// those come from the same image without its profile.
+QCursor cursor(Qt::CursorShape shape);
 
 }  // namespace Theme

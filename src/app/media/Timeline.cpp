@@ -15,6 +15,7 @@
 #include <cmath>
 #include <utility>
 
+#include "app/Theme.h"
 #include "app/media/SubPreview.h"
 #include "app/media/WavePreview.h"
 #include "app/ui/MainWindow.h"
@@ -99,8 +100,9 @@ void Timeline::updateCursor(const Hit &h, bool mouseDown) {
         case MouseLocation::LEFT: c = Qt::SizeHorCursor; break;
         case MouseLocation::RIGHT: c = Qt::SizeHorCursor; break;
     }
-    setCursor(c);
-    if (wave_) wave_->setCursor(c);
+    const QCursor cur = Theme::cursor(c);
+    setCursor(cur);
+    if (wave_) wave_->setCursor(cur);
 }
 
 Timeline::Hit Timeline::findAnyAction(int x, bool mouseDown) {
