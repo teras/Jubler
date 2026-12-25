@@ -14,10 +14,6 @@
 #include <cmath>
 #include <cstdio>
 
-#ifdef Q_OS_UNIX
-#include <unistd.h>
-#endif
-
 #include "core/cmdline/CommandLine.h"
 #include "core/os/Debug.h"
 #include "core/os/Escapes.h"
@@ -406,7 +402,7 @@ static void testFixerShiftChain() {
 // Replacing text keeps the inline formatting on the characters it belongs
 // to. Text copied from a group keeps its own; literal replacement text takes
 // the formatting of the matched text it stands for (between the groups around
-// it), and where there is none, of the character before it, as typing there.
+// it), and where there is none, of the matched character next to it.
 static void testRegexKeepsFormatting() {
     const QString out = QStringLiteral("/tmp/jubler-qt-regex.srt");
     auto regex = [&](const QString &rule) {
@@ -417,7 +413,7 @@ static void testRegexKeepsFormatting() {
         return texts;
     };
     QStringList t = regex(QStringLiteral("regex:pattern=(\\w+) text:replace=[$1] TEXT"));
-    CHECK_EQ(t.value(6), QStringLiteral("<font color=\"#ff0000\">Red</font> and [<font color=\"#00ff00\">green</font>] TEXT."), "group keeps its colour, literals the text around");
+    CHECK_EQ(t.value(6), QStringLiteral("<font color=\"#ff0000\">Red</font> and <font color=\"#00ff00\">[green</font>] TEXT."), "group keeps its colour, literals the matched text's");
     CHECK_EQ(t.value(8), QStringLiteral("<font size=\"27\">[Larger] TEXT</font> here."), "a match inside a span stays inside");
     CHECK_EQ(t.value(9), QStringLiteral("<font color=\"#ff0000\" size=\"18\">Big red</font> and <font color=\"#0000ff\" size=\"13\">small [blue</font>] TEXT."),
              "the bracket typed after a blue space is blue");
@@ -529,31 +525,19 @@ static void testEmptyFileMessage() {
     CHECK(e.contains(QStringLiteral("Could not read")), "missing file message");
 }
 
-// Diagnostics of the formats (an ITT without ttp:frameRate) reach stderr only
-// with --debug.
+// Diagnostics of the formats (an ITT without ttp:frameRate) reach the
+// command line's output (plain lines) only with --debug.
 static void testQuietWithoutDebug() {
-#ifdef Q_OS_UNIX
-    auto stderrOf = [](const QStringList &args) {
-        std::fflush(stderr);
-        const QString capture = QStringLiteral("/tmp/jubler-qt-stderr-%1.txt").arg(QCoreApplication::applicationPid());
-        const int saved = dup(2);
-        FILE *f = std::fopen(capture.toUtf8().constData(), "w");
-        dup2(fileno(f), 2);
-        cli(args);
-        std::fflush(stderr);
-        dup2(saved, 2);
-        close(saved);
-        std::fclose(f);
-        const QString text = readTextFile(capture);
-        QFile::remove(capture);
-        return text;
+    auto debugOf = [](const QStringList &args) {
+        QString out;
+        cli(args, &out);
+        return out;
     };
     const QString itt = g_fixtures + QStringLiteral("/simple.itt");
     CHECK(!readTextFile(itt).contains(QStringLiteral("frameRate")), "fixture has no ttp:frameRate");
-    CHECK(!stderrOf({QStringLiteral("--load"), itt}).contains(QStringLiteral("frameRate")), "no diagnostics without --debug");
-    CHECK(stderrOf({QStringLiteral("--debug"), QStringLiteral("--load"), itt}).contains(QStringLiteral("frameRate")), "diagnostics with --debug");
+    CHECK(!debugOf({QStringLiteral("--load"), itt}).contains(QStringLiteral("frameRate")), "no diagnostics without --debug");
+    CHECK(debugOf({QStringLiteral("--debug"), QStringLiteral("--load"), itt}).contains(QStringLiteral("frameRate")), "diagnostics with --debug");
     CHECK(Debug::console(), "console echo restored after the run");
-#endif
 }
 
 int main(int argc, char **argv) {

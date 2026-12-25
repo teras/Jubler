@@ -507,7 +507,8 @@ static void testEncodingDetection() {
     QStringEncoder u16(QStringConverter::Utf16LE);
     QByteArray le = QByteArray("\xFF\xFE") + u16.encode(QStringLiteral("hi"));
     t = FileCommunicator::detectAndDecode(sf, le, false);
-    CHECK_EQ(sf.getEncoding(), QStringLiteral("UTF-16"), "UTF-16 BOM");
+    CHECK_EQ(sf.getEncoding(), QStringLiteral("UTF-16LE"), "UTF-16 LE BOM: little-endian, the mark kept");
+    CHECK(sf.hasByteOrderMark(), "UTF-16 LE BOM recorded");
     CHECK_EQ(t, QStringLiteral("hi\n\n"), "UTF-16 decoded");
     CHECK(FileCommunicator::detectAndDecode(sf, QByteArray(), false).isNull(), "unreadable → null");
     Prefs::set(QStringLiteral("default.encoding.8bit"), QStringLiteral("ISO-8859-1"));
