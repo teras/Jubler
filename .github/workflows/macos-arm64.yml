@@ -4,7 +4,8 @@ name: macOS arm64 (self-hosted)
 # self-hosted runner (see the macos job of build-and-release.yml). It runs after a tag's
 # Build and Release has published the release, and adds the image to it: SignPath signs
 # nothing from a run that used a self-hosted runner, so this cannot be a job of that run,
-# and the release action there removes files it did not upload itself.
+# and the release action there removes files it did not upload itself. Dispatched with a
+# branch instead of a tag, it is a test build: the image is kept as a workflow artifact.
 on:
   workflow_run:
     workflows: [Build and Release]
@@ -13,7 +14,10 @@ on:
     inputs:
       tag:
         description: 'Release tag to add the arm64 image to (e.g. v11.0.0)'
-        required: true
+        required: false
+      ref:
+        description: 'Or a branch to build as a test (artifact only, no release)'
+        required: false
 
 permissions:
   contents: write
@@ -31,12 +35,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+          ref: ${{ inputs.ref || inputs.tag || github.event.workflow_run.head_branch }}
           fetch-depth: 0
       - name: Version
         id: version
         run: |
           git fetch --tags --force
+          if [ -n "${{ inputs.ref }}" ]; then TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*'); fi
           test "$(git describe --tags --abbrev=0 --match 'v[0-9]*')" = "$TAG"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v6
@@ -55,8 +60,15 @@ jobs:
         with:
           path: media-cache
           key: media-macos-arm64-${{ hashFiles('packaging/macos/build-media.sh', 'packaging/media-cache.sh') }}-${{ github.run_id }}
+      - if: ${{ inputs.ref != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: jubler-macos-arm64-test
+          path: dist/Jubler-*.dmg
+          retention-days: 7
       # Only the file: the release's name, notes and pre-release flag stay as published.
-      - uses: ncipollo/release-action@v1
+      - if: ${{ inputs.ref == '' }}
+        uses: ncipollo/release-action@v1
         with:
           tag: ${{ env.TAG }}
           allowUpdates: true
