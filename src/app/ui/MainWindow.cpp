@@ -246,7 +246,7 @@ void MainWindow::buildToolbar() {
     };
     tb(QStringLiteral("new"), __("New"), [this]() { fileNew(); });
     tb(QStringLiteral("load"), __("Load"), [this]() { fileOpen(); });
-    tbSave_ = tb(QStringLiteral("save"), __("Save"), [this]() { if (actSave_->isEnabled()) fileSave(); else fileSaveAs(); }, false);
+    tbSave_ = tb(QStringLiteral("save"), __("Save"), [this]() { fileSave(); }, false);
     toolbar_->addSeparator();
     tbEncoding_ = tb(QStringLiteral("geardocument"), __("Encoding, frame rate and subtitle format"), [this]() { toggleEncodingBar(); }, false);
     tbEncoding_->setCheckable(true);
@@ -870,7 +870,6 @@ void MainWindow::enableWindowControls(bool asNewWindow) {
 void MainWindow::enableSaveControls() {
     undo_.invalidateSaveMark();
     enableWindowControls(true);
-    actSave_->setEnabled(false);
     actRevert_->setEnabled(false);
     subeditor_->focusOnText();
 }
@@ -1106,7 +1105,7 @@ bool MainWindow::importEmbedded(const SubtitleStreamInfo &chosen) {
     undo_.invalidateSaveMark();
     enableWindowControls(false);   // not as a new window: that forgets the undo
     setSelectedSub(0, true);
-    actSave_->setEnabled(false);   // its file does not exist yet
+    ownFile_.clear();   // its file does not exist yet: Save asks for one
     actRevert_->setEnabled(false);
     showInfo();
     showEncodingBar();
@@ -1261,6 +1260,11 @@ void MainWindow::fileRevert() {
 
 void MainWindow::fileSave() {
     if (!subs_) return;
+    // A document without a file of its own yet (new, child, imported) is saved where the user chooses.
+    if (ownFile_.isEmpty()) {
+        fileSaveAs();
+        return;
+    }
     if (SystemDependent::isFlatpak() && !SystemDependent::isPortalGranted(subs_->getSubFile().getSaveFile())) {
         fileSaveAs();
         return;
