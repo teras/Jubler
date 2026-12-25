@@ -282,14 +282,11 @@ public:
         double c = 0, f = 1;
         if (!recode_->setValues(first, second, c, f)) return false;
         timeArea();
-        // Full precision, as Java's Double.toString (6 digits put subtitles tens of ms off).
-        const auto javaDouble = [](double v) {
-            QString t = QString::number(v, 'g', QLocale::FloatingPointShortest);
-            if (!t.contains(QLatin1Char('.')) && !t.contains(QLatin1Char('e'))) t += QStringLiteral(".0");
-            return t;
-        };
-        factor_->setText(javaDouble(f));
-        center_->setText(javaDouble(c));
+        // The centre to the millisecond, the precision of every subtitle time; the
+        // factor to 12 places, a millisecond over 10^9 s (6 significant digits
+        // put subtitles tens of ms off).
+        factor_->setText(jc::decimalText(f, 12));
+        center_->setText(jc::decimalText(c, 3));
         custom_->setChecked(true);
         toggleMode(false);
         requestFullRange();

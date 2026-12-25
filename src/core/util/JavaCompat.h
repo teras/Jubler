@@ -118,6 +118,20 @@ inline QString floatToString(float f) {
     return s;
 }
 
+// A value rounded to at most `decimals` places for display, with the trailing
+// zeros dropped but one fraction digit kept ("23.48", "1.0"): the shortest
+// round-trip text of a computed double shows its binary error
+// ("23.480000000000008").
+inline QString decimalText(double v, int decimals) {
+    QString s = QString::number(v, 'f', decimals);
+    if (s.contains(QLatin1Char('.'))) {
+        while (s.endsWith(QLatin1Char('0'))) s.chop(1);
+        if (s.endsWith(QLatin1Char('.'))) s += QLatin1Char('0');
+    }
+    if (s == QLatin1String("-0.0")) s = QStringLiteral("0.0");
+    return s;
+}
+
 // The regexes of the Java CommonDef interface.
 inline const QRegularExpression &reNl() { static const QRegularExpression r(QStringLiteral("([\\r\\n]+)")); return r; }
 inline const QRegularExpression &reSp() { static const QRegularExpression r(QStringLiteral("([ \\t]+)")); return r; }

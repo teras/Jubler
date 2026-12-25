@@ -86,6 +86,11 @@ InformationDialog::InformationDialog(MainWindow *parent) : QDialog(parent), wind
         const TotalSubMetrics m = subs->getTotalMetrics();
         auto i0 = [](int v) { return v == std::numeric_limits<int>::max() ? 0 : v; };
         auto f0 = [](float v) { return v == std::numeric_limits<float>::max() ? 0.0f : v; };
+        // Rates and durations to the precision the table and the editor show them.
+        auto dec = [](float v, int decimals) {
+            if (std::isinf(v)) return QStringLiteral("∞");
+            return decimals == 0 ? QString::number(jc::roundJavaL(v)) : jc::decimalText(v, decimals);
+        };
         auto add = [&](const QString &label, const QString &value) { sl->addRow(label, new QLabel(value, stats)); };
         add(__("Number of subtitles"), QString::number(subs->size()));
         add(__("Total subtitle characters"), QString::number(m.totallength));
@@ -96,14 +101,14 @@ InformationDialog::InformationDialog(MainWindow *parent) : QDialog(parent), wind
         add(__("Maximum subtitle lines"), QString::number(m.maxlines));
         add(__("Minimum characters per line"), QString::number(i0(m.minlinelength)));
         add(__("Maximum characters per line"), QString::number(m.maxlinelength));
-        add(__("Minimum subtitle characters per second"), jc::floatToString(f0(m.mincps)));
-        add(__("Maximum subtitle characters per second"), jc::floatToString(m.maxcps));
-        add(__("Minimum characters per minute"), jc::floatToString(f0(m.mincpm)));
-        add(__("Maximum characters per minute"), jc::floatToString(m.maxcpm));
+        add(__("Minimum subtitle characters per second"), dec(f0(m.mincps), 1));
+        add(__("Maximum subtitle characters per second"), dec(m.maxcps, 1));
+        add(__("Minimum characters per minute"), dec(f0(m.mincpm), 0));
+        add(__("Maximum characters per minute"), dec(m.maxcpm, 0));
         add(__("Minimum fill percentage"), QString::number(i0(m.minfillpercent)) + QLatin1Char('%'));
         add(__("Maximum fill percentage"), QString::number(m.maxfillpercent) + QLatin1Char('%'));
-        add(__("Minimum duration"), jc::floatToString(f0(m.minduration)) + QLatin1Char('s'));
-        add(__("Maximum duration"), jc::floatToString(m.maxduration) + QLatin1Char('s'));
+        add(__("Minimum duration"), dec(f0(m.minduration), 3) + QLatin1Char('s'));
+        add(__("Maximum duration"), dec(m.maxduration, 3) + QLatin1Char('s'));
     }
     tabs->addTab(stats, __("Statistics"));
 
