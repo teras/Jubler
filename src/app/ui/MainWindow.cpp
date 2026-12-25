@@ -766,6 +766,10 @@ void MainWindow::followPlaybackSelection(int idx) {
 
 void MainWindow::displaySubData(bool fromUserSelection) {
     if (ignoreTableSelections_ || !subs_) return;
+    if (subs_->isEmpty()) {
+        subeditor_->clearData();
+        return;
+    }
     const int row = getSelectedRowIdx();
     if (row < 0 || row >= subs_->size()) return;
     const SubEntryPtr entry = subs_->get(row);
@@ -1455,6 +1459,9 @@ void MainWindow::addNewSubtitleAt(double seconds) {
     setSelectedSub(where, true);
 }
 
+// The text on one side of the caret moves to the neighbouring subtitle, with
+// its formatting, joined by a space. Nothing to move: nothing happens (and no
+// undo step).
 void MainWindow::splitWith(bool asPrevious) {
     if (!subs_) return;
     const int row = getSelectedRowIdx();
@@ -1464,20 +1471,32 @@ void MainWindow::splitWith(bool asPrevious) {
     const SubEntryPtr entry = subs_->get(row);
     const QString text = entry->getText();
     const int pos = std::max(0, std::min(subeditor_->caretPosition(), int(text.length())));
-    const QString left = javaTrim(text.left(pos));
-    const QString right = pos >= text.length() ? QString(QLatin1String("")) : javaTrim(text.mid(pos));
+    // [from, to) without the white space around it (javaTrim).
+    const auto trimmed = [](const QString &t, int from, int to) {
+        while (from < to && t[from] <= QLatin1Char(' ')) ++from;
+        while (to > from && t[to - 1] <= QLatin1Char(' ')) --to;
+        return std::pair<int, int>{from, to - from};
+    };
+    const auto [leftFrom, leftLength] = trimmed(text, 0, pos);
+    const auto [rightFrom, rightLength] = trimmed(text, pos, int(text.length()));
+    const auto [movedFrom, movedLength] = asPrevious ? std::pair<int, int>{leftFrom, leftLength} : std::pair<int, int>{rightFrom, rightLength};
+    if (movedLength == 0) return;
     const SubEntryPtr other = subs_->get(asPrevious ? row - 1 : row + 1);
-    const QString space = other->getText().isEmpty() ? QString(QLatin1String("")) : QStringLiteral(" ");
     undo_.addUndo(*subs_, asPrevious ? __("Split with previous subtitle") : __("Split with next subtitle"));
+    const SubEntry moved = entry->partWithFormatting(movedFrom, movedLength);
+    const SubEntry kept = asPrevious ? entry->partWithFormatting(rightFrom, rightLength) : entry->partWithFormatting(leftFrom, leftLength);
+    const auto [otherFrom, otherLength] = trimmed(other->getText(), 0, int(other->getText().length()));
+    const SubEntry otherPart = other->partWithFormatting(otherFrom, otherLength);
+    const QString space = otherPart.getText().isEmpty() ? QString(QLatin1String("")) : QStringLiteral(" ");
+    SubEntry joined = asPrevious ? otherPart : moved;
+    joined.appendWithFormatting(asPrevious ? moved : otherPart, space);
+    entry->setTextWithFormatting(kept);
+    other->setTextWithFormatting(joined);
     if (asPrevious) {
-        entry->setText(right);
-        other->setText(javaTrim(other->getText()) + space + left);
         rowHasChanged(row - 1, false);
         displaySubData();
         setSelectedSub(row - 1, true);
     } else {
-        entry->setText(left);
-        other->setText(right + space + javaTrim(other->getText()));
         rowHasChanged(row + 1, false);
         displaySubData();
         setSelectedSub(row + 1, true);

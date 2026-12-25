@@ -61,6 +61,9 @@ public:
     explicit SubEditor(EditorHost *host, QWidget *parent = nullptr);
 
     void setData(const SubEntryPtr &entry);
+    // No subtitle to edit (the document has none): empty and disabled, so
+    // nothing typed is lost.
+    void clearData();
     SubEntryPtr entry() const { return entry_; }
     // The raw text (toPlainText would turn no-break spaces into spaces).
     QString getSubText() const {

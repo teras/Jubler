@@ -320,6 +320,17 @@ void SubEditor::setData(const SubEntryPtr &entry) {
     ignoreChanges_ = false;
 }
 
+void SubEditor::clearData() {
+    entry_.reset();
+    ignoreChanges_ = true;
+    text_->clear();
+    start_->setTimeValue(Time(0.0));
+    finish_->setTimeValue(Time(0.0));
+    dur_->setTimeValue(Time(0.0));
+    ignoreChanges_ = false;
+    setEnabledPanel(false);
+}
+
 void SubEditor::refreshStyles() {
     ignoreChanges_ = true;
     styleListC_->clear();
