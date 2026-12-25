@@ -863,6 +863,9 @@ CatalogChooser::CatalogChooser(QWidget *parent, const QList<Recipe> &recipes) : 
     row->addStretch(1);
     auto *cancel = new QPushButton(__("Cancel"), this);
     auto *import = new QPushButton(__("Import"), this);
+    // Import is what Enter does; Cancel, the first button, would otherwise be the default.
+    cancel->setAutoDefault(false);
+    import->setDefault(true);
     row->addWidget(cancel);
     row->addWidget(import);
     lay->addLayout(row);
