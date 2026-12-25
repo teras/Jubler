@@ -171,7 +171,7 @@ QString detectAndDecode(SubFile &sfile, const QByteArray &bytes, bool debug) {
     if (!bom.isNull())
         steps.append({QStringLiteral("BOM: ") + bom, bom, false});
     if (const QString unmarked = unmarkedUnicodeEncoding(bytes); !unmarked.isNull())
-        steps.append({QStringLiteral("without BOM: ") + unmarked, unmarked, true});
+        steps.append({QStringLiteral("unmarked Unicode: ") + unmarked, unmarked, true});
     steps.append({QStringLiteral("UTF-8"), QStringLiteral("UTF-8"), true});
     const QString cjk = Options::getDefaultEncodingCjk();
     if (!cjk.isEmpty())
