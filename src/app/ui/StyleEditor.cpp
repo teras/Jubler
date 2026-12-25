@@ -13,6 +13,7 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMessageBox>
 #include <QRegularExpression>
@@ -55,7 +56,7 @@ StyleEditor::StyleEditor(SubStyleList &styles, QWidget *parent) : QDialog(parent
     connect(name_, &QLineEdit::textEdited, this, [this]() {
         markNameDirty(true);
     });
-    connect(name_, &QLineEdit::returnPressed, this, &StyleEditor::commitName);
+    name_->installEventFilter(this);
     connect(cloneB_, &QPushButton::clicked, this, &StyleEditor::cloneStyle);
     connect(deleteB_, &QPushButton::clicked, this, &StyleEditor::deleteStyle);
     connect(saveB_, &QToolButton::clicked, this, &StyleEditor::saveDefault);
@@ -377,6 +378,19 @@ void StyleEditor::markNameDirty(bool dirty) {
     p.setColor(QPalette::Window, dirty ? (Theme::isDark() ? QColor(0xE5, 0x73, 0x73) : QColor(0xD3, 0x2F, 0x2F))
                                        : palette().color(QPalette::Window));
     dirty_->setPalette(p);
+}
+
+// [RETURN] in the name field stores the name and stops there: passed on, the
+// dialog would press its default button and close.
+bool StyleEditor::eventFilter(QObject *watched, QEvent *event) {
+    if (watched == name_ && !name_->isReadOnly() && event->type() == QEvent::KeyPress) {
+        const int key = static_cast<QKeyEvent *>(event)->key();
+        if (key == Qt::Key_Return || key == Qt::Key_Enter) {
+            commitName();
+            return true;
+        }
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 void StyleEditor::commitName() {

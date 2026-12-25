@@ -40,6 +40,9 @@ public:
     bool advancedShown() const;
     void reject() override;
 
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 private:
     void setValues();
     void readBasicValues();
