@@ -12,6 +12,7 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QPainter>
 #include <QPushButton>
@@ -58,6 +59,19 @@ public:
     EmbeddedColorDialog(QWidget *parent, std::function<void(int)> finished)
         : QColorDialog(parent), finished_(std::move(finished)) {}
     void done(int result) override { finished_(result); }
+
+protected:
+    // QDialog swallows [RETURN] when none of its own buttons is a visible
+    // default, and NoButtons hides them all: [RETURN], also from the HTML
+    // field, accepts as the outer dialog's OK.
+    void keyPressEvent(QKeyEvent *e) override {
+        const bool plain = !e->modifiers() || (e->modifiers() == Qt::KeypadModifier && e->key() == Qt::Key_Enter);
+        if (plain && (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter)) {
+            done(QDialog::Accepted);
+            return;
+        }
+        QColorDialog::keyPressEvent(e);
+    }
 
 private:
     std::function<void(int)> finished_;
