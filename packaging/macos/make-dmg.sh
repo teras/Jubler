@@ -121,6 +121,8 @@ fi
 KEYCHAIN=$WORK/build.keychain
 KEYCHAIN_PWD=$(openssl rand -base64 32)
 security create-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
+# A self-hosted Mac keeps its keychain search list, so a failed build must not leave this one in it.
+trap 'security delete-keychain "$KEYCHAIN" 2>/dev/null || true; rm -rf "${KEY_DIR:-}"' EXIT
 security set-keychain-settings -t 3600 -u "$KEYCHAIN"
 security unlock-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
 security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
@@ -141,6 +143,40 @@ done
 find "$APP/Contents/Frameworks" -maxdepth 1 -name '*.framework' -exec codesign --force --timestamp --options runtime --sign "$IDENTITY" {} \;
 sign "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
+
+# --- Notarization ---------------------------------------------------------------
+KEY_DIR=$WORK/private_keys
+mkdir -p "$KEY_DIR"
+ISSUER=$(python3 -c 'import json,os; print(json.loads(os.environ["APPLE_NOTARY_JSON"])["issuer_id"])')
+KEY_ID=$(python3 -c 'import json,os; print(json.loads(os.environ["APPLE_NOTARY_JSON"])["key_id"])')
+python3 - "$KEY_DIR/AuthKey_$KEY_ID.p8" <<'PY'
+import json, os, sys, textwrap
+key = json.loads(os.environ["APPLE_NOTARY_JSON"])["private_key"].strip()
+if "BEGIN PRIVATE KEY" not in key:
+    key = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(key, 64)) + "\n-----END PRIVATE KEY-----"
+open(sys.argv[1], "w").write(key + "\n")
+PY
+chmod 600 "$KEY_DIR/AuthKey_$KEY_ID.p8"
+notarize() {
+    local out id
+    set +e
+    out=$(xcrun notarytool submit "$1" --key "$KEY_DIR/AuthKey_$KEY_ID.p8" --key-id "$KEY_ID" --issuer "$ISSUER" --wait 2>&1)
+    set -e
+    echo "$out"
+    if ! echo "$out" | grep -q 'status: Accepted'; then
+        id=$(echo "$out" | awk '/^ *id:/{print $2; exit}')
+        [ -n "$id" ] && xcrun notarytool log "$id" --key "$KEY_DIR/AuthKey_$KEY_ID.p8" --key-id "$KEY_ID" --issuer "$ISSUER" || true
+        echo "error: notarization of $1 failed" >&2
+        exit 1
+    fi
+}
+# The application carries its own ticket too, so a copy dragged out of the disk image
+# opens offline on its first launch.
+ditto -c -k --keepParent "$APP" "$WORK/Jubler-notarize.zip"
+notarize "$WORK/Jubler-notarize.zip"
+rm -f "$WORK/Jubler-notarize.zip"
+xcrun stapler staple "$APP"
+xcrun stapler validate "$APP"
 
 # --- The disk image, from the Java release's template -----------------------------
 TEMPLATE_DIR=$WORK/dmg-template
@@ -164,32 +200,8 @@ rm -f "$DMG"
 hdiutil convert "$RW" -format ULMO -o "$DMG"
 codesign --force --timestamp --sign "$IDENTITY" "$DMG"
 
-# --- Notarization ---------------------------------------------------------------
-KEY_DIR=$WORK/private_keys
-mkdir -p "$KEY_DIR"
-ISSUER=$(python3 -c 'import json,os; print(json.loads(os.environ["APPLE_NOTARY_JSON"])["issuer_id"])')
-KEY_ID=$(python3 -c 'import json,os; print(json.loads(os.environ["APPLE_NOTARY_JSON"])["key_id"])')
-python3 - "$KEY_DIR/AuthKey_$KEY_ID.p8" <<'EOF'
-import json, os, sys, textwrap
-key = json.loads(os.environ["APPLE_NOTARY_JSON"])["private_key"].strip()
-if "BEGIN PRIVATE KEY" not in key:
-    key = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(key, 64)) + "\n-----END PRIVATE KEY-----"
-open(sys.argv[1], "w").write(key + "\n")
-EOF
-chmod 600 "$KEY_DIR/AuthKey_$KEY_ID.p8"
-set +e
-OUT=$(xcrun notarytool submit "$DMG" --key "$KEY_DIR/AuthKey_$KEY_ID.p8" --key-id "$KEY_ID" --issuer "$ISSUER" --wait 2>&1)
-set -e
-echo "$OUT"
-if ! echo "$OUT" | grep -q 'status: Accepted'; then
-    ID=$(echo "$OUT" | awk '/^ *id:/{print $2; exit}')
-    [ -n "$ID" ] && xcrun notarytool log "$ID" --key "$KEY_DIR/AuthKey_$KEY_ID.p8" --key-id "$KEY_ID" --issuer "$ISSUER" || true
-    rm -rf "$KEY_DIR"
-    echo "error: notarization failed" >&2
-    exit 1
-fi
+notarize "$DMG"
 rm -rf "$KEY_DIR"
 xcrun stapler staple "$DMG"
 xcrun stapler validate "$DMG"
-security delete-keychain "$KEYCHAIN" || true
 echo "Built $DMG"

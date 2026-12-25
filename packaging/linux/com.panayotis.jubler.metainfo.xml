@@ -72,7 +72,7 @@
   </screenshots>
 
   <releases>
-    <release version="11.0.0" date="2026-12-19">
+    <release version="11.0.0" date="2026-12-25">
       <description>
         <p>
           Jubler is rewritten in C++ with Qt 6 and no longer needs a Java runtime. Video preview,

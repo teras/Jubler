@@ -1,0 +1,72 @@
+name: macOS arm64 (self-hosted)
+
+# The Apple Silicon disk image, while the repository variable MACOS_ARM64_RUNNER names a
+# self-hosted runner (see the macos job of build-and-release.yml). It runs after a tag's
+# Build and Release has published the release, and adds the image to it: SignPath signs
+# nothing from a run that used a self-hosted runner, so this cannot be a job of that run,
+# and the release action there removes files it did not upload itself.
+on:
+  workflow_run:
+    workflows: [Build and Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to add the arm64 image to (e.g. v11.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  macos-arm64:
+    if: >-
+      vars.MACOS_ARM64_RUNNER != '' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: ${{ vars.MACOS_ARM64_RUNNER }}
+    environment: test
+    env:
+      TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+      - name: Version
+        id: version
+        run: |
+          git fetch --tags --force
+          test "$(git describe --tags --abbrev=0 --match 'v[0-9]*')" = "$TAG"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
+        with:
+          path: media-cache
+          key: media-macos-arm64-${{ hashFiles('packaging/macos/build-media.sh', 'packaging/media-cache.sh') }}-${{ github.run_id }}
+          restore-keys: media-macos-arm64-${{ hashFiles('packaging/macos/build-media.sh', 'packaging/media-cache.sh') }}-
+      - name: Build, sign and notarize
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
+          APPLE_NOTARY_JSON: ${{ secrets.APPLE_NOTARY_JSON }}
+        run: MEDIA_CACHE=$PWD/media-cache bash packaging/macos/make-dmg.sh "${{ steps.version.outputs.version }}" -arm64
+      - if: ${{ !cancelled() && hashFiles('media-cache.rebuilt') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: media-cache
+          key: media-macos-arm64-${{ hashFiles('packaging/macos/build-media.sh', 'packaging/media-cache.sh') }}-${{ github.run_id }}
+      # Only the file: the release's name, notes and pre-release flag stay as published.
+      - uses: ncipollo/release-action@v1
+        with:
+          tag: ${{ env.TAG }}
+          allowUpdates: true
+          updateOnlyUnreleased: false
+          omitNameDuringUpdate: true
+          omitBodyDuringUpdate: true
+          omitPrereleaseDuringUpdate: true
+          omitDraftDuringUpdate: true
+          makeLatest: false
+          replacesArtifacts: true
+          removeArtifacts: false
+          artifacts: dist/Jubler-*.dmg
+          artifactErrorsFailBuild: true

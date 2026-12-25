@@ -87,3 +87,49 @@ Root: HKCR; Subkey: "{#AppName}\shell\open\command"; ValueType: string; ValueNam
 
 [Run]
 Filename: "{app}\jubler.exe"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// The Java Jubler 8 and earlier installers registered as "Jubler_is1", not under the AppId
+// above, so Setup does not see them as the same application: without this, both stay
+// listed in Apps, and uninstalling the old one deletes the new jubler.exe.
+function OldJublerUninstaller(var Cmd: String): Boolean;
+var
+  Key: String;
+begin
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Jubler_is1';
+  Result := RegQueryStringValue(HKLM64, Key, 'UninstallString', Cmd) or
+            RegQueryStringValue(HKLM32, Key, 'UninstallString', Cmd) or
+            RegQueryStringValue(HKCU, Key, 'UninstallString', Cmd);
+  if Result then
+    Cmd := RemoveQuotes(Cmd);
+end;
+
+// Asked before the wizard, so Cancel leaves everything untouched. The old uninstaller
+// removes only its program files and file associations; the settings in AppData stay.
+// A silent install with /SUPPRESSMSGBOXES takes OK.
+function InitializeSetup(): Boolean;
+var
+  Cmd: String;
+begin
+  Result := True;
+  if OldJublerUninstaller(Cmd) and FileExists(Cmd) then
+    Result := SuppressibleMsgBox('An earlier Jubler (the Java version) is installed on this computer.' + #13#10#13#10 +
+      'Setup will remove it and replace it with {#AppName} {#AppVersion}. Your settings are kept.',
+      mbConfirmation, MB_OKCANCEL, IDOK) = IDOK;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Cmd: String;
+  Code: Integer;
+begin
+  Result := '';
+  if OldJublerUninstaller(Cmd) and FileExists(Cmd) then
+  begin
+    Log('Removing the previous Jubler installation: ' + Cmd);
+    if not Exec(Cmd, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+      Log('Could not run the previous uninstaller: ' + SysErrorMessage(Code))
+    else
+      Log('The previous uninstaller exited with ' + IntToStr(Code));
+  end;
+end;

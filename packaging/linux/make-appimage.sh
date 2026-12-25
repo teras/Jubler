@@ -23,7 +23,10 @@ pacman -Syu --noconfirm --needed git base-devel cmake ninja pkgconf python \
 pacman -S --noconfirm --needed meson nasm ffnvcodec-headers
 WORK=$PWD/build-media sh packaging/linux/build-media.sh
 
-cmake -S . -B build-appimage -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+# The version given, not git describe: the container has no git when actions/checkout runs,
+# so the checkout is a plain archive without tags.
+cmake -S . -B build-appimage -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+      -DJUBLER_VERSION_STRING="$VERSION"
 cmake --build build-appimage
 cmake --install build-appimage
 

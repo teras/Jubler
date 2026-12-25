@@ -106,10 +106,13 @@ jobs:
     if: github.event_name == 'push' || inputs.packages == 'all' || inputs.packages == 'macos'
     strategy:
       fail-fast: false
+      # GitHub's arm64 macOS runners often go unassigned for lack of capacity
+      # (actions/runner-images "no available macos-15 runners"). While the repository
+      # variable MACOS_ARM64_RUNNER names a self-hosted runner, macos-arm64.yml builds
+      # that image there in a run of its own: SignPath signs nothing from a run that
+      # used a self-hosted runner.
       matrix:
-        include:
-          - { runs-on: macos-15, suffix: '-arm64', name: arm64 }
-          - { runs-on: macos-15-intel, suffix: '-x86_64', name: x86_64 }
+        include: ${{ fromJSON(vars.MACOS_ARM64_RUNNER && '[{"runs-on":"macos-15-intel","suffix":"-x86_64","name":"x86_64"}]' || '[{"runs-on":"macos-15","suffix":"-arm64","name":"arm64"},{"runs-on":"macos-15-intel","suffix":"-x86_64","name":"x86_64"}]') }}
     runs-on: ${{ matrix.runs-on }}
     environment: test
     steps:
@@ -295,7 +298,7 @@ jobs:
           cp artifacts/jubler-macos-*-$V/Jubler-*.dmg release/
           cp artifacts/jubler-appimage-*-$V/Jubler-*.AppImage release/
           ls -la release
-          test "$(ls release | wc -l)" = 5
+          test "$(ls release | wc -l)" = ${{ vars.MACOS_ARM64_RUNNER && 4 || 5 }}
           python3 packaging/release-notes.py "$V" > release-notes.md
       - uses: ncipollo/release-action@v1
         with:
