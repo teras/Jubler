@@ -948,6 +948,14 @@ Parenting iptal edilecek</translation>
         <translation>Kaydetmeden çıkmak istiyor musunuz?</translation>
     </message>
     <message>
+        <source>Do you want to save the changes to {0}?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don't Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Donation</source>
         <translation>Bağış</translation>
     </message>
@@ -3146,12 +3154,6 @@ Bunları bu sürümde kullanmak ister misiniz?</translation>
         <translation>Altyazı yakınlaştırma faktörü</translation>
     </message>
     <message>
-        <source>Subtitles are not saved.
-Do you really want to close this window?</source>
-        <translation>Altyazılar kaydedilmedi.
-Gerçekten pencereyi kapatmak istiyor musunuz?</translation>
-    </message>
-    <message>
         <source>Subtitles file to use</source>
         <translation>Kullanılacak altyazı dosyaları</translation>
     </message>
@@ -3261,6 +3263,10 @@ Gerçekten pencereyi kapatmak istiyor musunuz?</translation>
     </message>
     <message>
         <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is not a text file: it has no subtitles.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3788,6 +3794,10 @@ Devam etmek istediğinizden emin misiniz?</translation>
 Please go to Azure translation configuration and enter your key again.</source>
         <translation>Eski bir Azure anahtar formatı kullanıyorsunuz. Güvenlik nedeniyle bu anahtar yok edilecek ve yeniden girilmesi gerekiyor.
 Lütfen Azure çeviri yapılandırmasına gidin ve anahtarınızı tekrar girin.</translation>
+    </message>
+    <message>
+        <source>Your changes will be lost if you don't save them.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zoom in</source>

@@ -948,6 +948,14 @@ Rodičování bude stornováno</translation>
         <translation>Opravdu chcete skončit bez uložení?</translation>
     </message>
     <message>
+        <source>Do you want to save the changes to {0}?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don't Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Donation</source>
         <translation>Dar</translation>
     </message>
@@ -3146,12 +3154,6 @@ Chcete je použít v této verzi?</translation>
         <translation>Zoom faktor titulku</translation>
     </message>
     <message>
-        <source>Subtitles are not saved.
-Do you really want to close this window?</source>
-        <translation>Titulky nejsou uloženy.
-Opravdu chcete zavřít okno?</translation>
-    </message>
-    <message>
         <source>Subtitles file to use</source>
         <translation>Titulkový soubor, který se má použít</translation>
     </message>
@@ -3261,6 +3263,10 @@ Opravdu chcete zavřít okno?</translation>
     </message>
     <message>
         <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is not a text file: it has no subtitles.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3788,6 +3794,10 @@ Opravdu chcete pokračovat?</translation>
 Please go to Azure translation configuration and enter your key again.</source>
         <translation>Používáte starý formát Azure klíče. Z bezpečnostních důvodů bude tento klíč zničen a je třeba jej znovu zadat.
 Prosím jděte do konfigurace Azure překladače a zadejte svůj klíč znovu.</translation>
+    </message>
+    <message>
+        <source>Your changes will be lost if you don't save them.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zoom in</source>

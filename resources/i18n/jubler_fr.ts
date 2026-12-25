@@ -948,6 +948,14 @@ Le rétablissement de la parenté sera annulé</translation>
         <translation>Voulez-vous quitter sans enregistrer?</translation>
     </message>
     <message>
+        <source>Do you want to save the changes to {0}?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don't Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Donation</source>
         <translation>Don</translation>
     </message>
@@ -3145,12 +3153,6 @@ Voulez-vous les utiliser dans cette version ?</translation>
         <translation>Zoom</translation>
     </message>
     <message>
-        <source>Subtitles are not saved.
-Do you really want to close this window?</source>
-        <translation>Les sous-titres ne sont pas enregistrés.
-Voulez-vous vraiment fermer cette fenêtre?</translation>
-    </message>
-    <message>
         <source>Subtitles file to use</source>
         <translation>Fichier de sous-titres à utiliser</translation>
     </message>
@@ -3260,6 +3262,10 @@ Voulez-vous vraiment fermer cette fenêtre?</translation>
     </message>
     <message>
         <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is not a text file: it has no subtitles.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3787,6 +3793,10 @@ Voulez-vous vraiment continuer ?</translation>
 Please go to Azure translation configuration and enter your key again.</source>
         <translation>Vous utilisez un ancien format de clé Azure. Pour des raisons de sécurité, cette clé sera détruite et doit être saisie à nouveau.
 Veuillez accéder à la configuration de traduction Azure et saisir à nouveau votre clé.</translation>
+    </message>
+    <message>
+        <source>Your changes will be lost if you don't save them.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zoom in</source>

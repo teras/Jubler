@@ -948,6 +948,14 @@ L'operazione sarà annullata</translation>
         <translation>Vuoi uscire senza salvare?</translation>
     </message>
     <message>
+        <source>Do you want to save the changes to {0}?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don't Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Donation</source>
         <translation>Donazione</translation>
     </message>
@@ -3146,12 +3154,6 @@ Vuoi usarle in questa versione?</translation>
         <translation>Ingrandimento sottotitoli </translation>
     </message>
     <message>
-        <source>Subtitles are not saved.
-Do you really want to close this window?</source>
-        <translation>Sottotitoli non salvati. 
-Sei sicuro di voler uscire?</translation>
-    </message>
-    <message>
         <source>Subtitles file to use</source>
         <translation>File da usare</translation>
     </message>
@@ -3261,6 +3263,10 @@ Sei sicuro di voler uscire?</translation>
     </message>
     <message>
         <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is not a text file: it has no subtitles.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3788,6 +3794,10 @@ Vuoi davvero continuare?</translation>
 Please go to Azure translation configuration and enter your key again.</source>
         <translation>Stai usando un vecchio formato di chiave Azure. Per motivi di sicurezza questa chiave verrà distrutta e deve essere reinserita.
 Vai alla configurazione della traduzione Azure e inserisci nuovamente la tua chiave.</translation>
+    </message>
+    <message>
+        <source>Your changes will be lost if you don't save them.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zoom in</source>

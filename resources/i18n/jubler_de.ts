@@ -948,6 +948,14 @@ Eltern setzen wird abgebrochen</translation>
         <translation>Ohne zu speichern beenden?</translation>
     </message>
     <message>
+        <source>Do you want to save the changes to {0}?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don't Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Donation</source>
         <translation>Spende</translation>
     </message>
@@ -3146,12 +3154,6 @@ Möchten Sie sie in dieser Version verwenden?</translation>
         <translation>Untertitelzoomfaktor</translation>
     </message>
     <message>
-        <source>Subtitles are not saved.
-Do you really want to close this window?</source>
-        <translation>Untertitel wurden nicht gespeichert.
-Wirklich beenden?</translation>
-    </message>
-    <message>
         <source>Subtitles file to use</source>
         <translation>Zu verwendende Untertiteldatei</translation>
     </message>
@@ -3261,6 +3263,10 @@ Wirklich beenden?</translation>
     </message>
     <message>
         <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is not a text file: it has no subtitles.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3788,6 +3794,10 @@ Möchten Sie wirklich fortfahren?</translation>
 Please go to Azure translation configuration and enter your key again.</source>
         <translation>Sie verwenden ein altes Azure-Schlüsselformat. Aus Sicherheitsgründen wird dieser Schlüssel gelöscht und muss erneut eingegeben werden.
 Bitte gehen Sie zur Azure-Übersetzungskonfiguration und geben Sie Ihren Schlüssel erneut ein.</translation>
+    </message>
+    <message>
+        <source>Your changes will be lost if you don't save them.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zoom in</source>

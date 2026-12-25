@@ -948,6 +948,14 @@ Rodiljstvo će biti otkazano</translation>
         <translation>Da li zelite da izadjete bez snimanja?</translation>
     </message>
     <message>
+        <source>Do you want to save the changes to {0}?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don't Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Donation</source>
         <translation>Donacija</translation>
     </message>
@@ -3146,12 +3154,6 @@ Da li želite da ih koristite u ovoj verziji?</translation>
         <translation>Faktor zumiranja titla</translation>
     </message>
     <message>
-        <source>Subtitles are not saved.
-Do you really want to close this window?</source>
-        <translation>Subtitlovi nisu snimljeni.
-Da li stvarno zelite da zatvorite prozor?</translation>
-    </message>
-    <message>
         <source>Subtitles file to use</source>
         <translation>Fajl subtitla koji cete koristiti</translation>
     </message>
@@ -3261,6 +3263,10 @@ Da li stvarno zelite da zatvorite prozor?</translation>
     </message>
     <message>
         <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is not a text file: it has no subtitles.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3788,6 +3794,10 @@ Da li ste sigurni da želite da nastavite?</translation>
 Please go to Azure translation configuration and enter your key again.</source>
         <translation>Koristite stari format Azure ključa. Iz bezbednosnih razloga ovaj ključ će biti uništen i mora biti ponovo unet.
 Molimo idite u konfiguraciju Azure prevođenja i unesite ponovo vaš ključ.</translation>
+    </message>
+    <message>
+        <source>Your changes will be lost if you don't save them.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zoom in</source>

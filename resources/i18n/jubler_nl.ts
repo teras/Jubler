@@ -948,6 +948,14 @@ Koppelen wordt geannuleerd</translation>
         <translation>Wil je stoppen zonder op te slaan?</translation>
     </message>
     <message>
+        <source>Do you want to save the changes to {0}?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don't Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Donation</source>
         <translation>Donatie</translation>
     </message>
@@ -3146,12 +3154,6 @@ Wilt u ze in deze versie gebruiken?</translation>
         <translation>Ondertitel zoom factor</translation>
     </message>
     <message>
-        <source>Subtitles are not saved.
-Do you really want to close this window?</source>
-        <translation>Ondertitel(s) niet opgeslagen.
-Wil je het scherm echt sluiten?</translation>
-    </message>
-    <message>
         <source>Subtitles file to use</source>
         <translation>Te gebruiken ondertitel</translation>
     </message>
@@ -3261,6 +3263,10 @@ Wil je het scherm echt sluiten?</translation>
     </message>
     <message>
         <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is not a text file: it has no subtitles.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3788,6 +3794,10 @@ Weet u zeker dat u wilt doorgaan?</translation>
 Please go to Azure translation configuration and enter your key again.</source>
         <translation>U gebruikt een oud Azure-sleutelformaat. Om veiligheidsredenen wordt deze sleutel vernietigd en moet opnieuw worden ingevoerd.
 Ga naar de Azure-vertaalconfiguratie en voer uw sleutel opnieuw in.</translation>
+    </message>
+    <message>
+        <source>Your changes will be lost if you don't save them.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zoom in</source>

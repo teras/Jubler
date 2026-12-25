@@ -948,6 +948,14 @@ A associação será cancelada</translation>
         <translation>Deseja sair sem salvar?</translation>
     </message>
     <message>
+        <source>Do you want to save the changes to {0}?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Don't Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Donation</source>
         <translation>Doação</translation>
     </message>
@@ -3146,12 +3154,6 @@ Deseja usá-las nesta versão?</translation>
         <translation>Fator de zoom da legenda</translation>
     </message>
     <message>
-        <source>Subtitles are not saved.
-Do you really want to close this window?</source>
-        <translation>As legendas não foram salvas.
-Tem certeza que deseja fechar essa janela?</translation>
-    </message>
-    <message>
         <source>Subtitles file to use</source>
         <translation>Arquivo de legendas a ser usado</translation>
     </message>
@@ -3261,6 +3263,10 @@ Tem certeza que deseja fechar essa janela?</translation>
     </message>
     <message>
         <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The file is not a text file: it has no subtitles.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3788,6 +3794,10 @@ Tem certeza de que deseja continuar?</translation>
 Please go to Azure translation configuration and enter your key again.</source>
         <translation>Você está usando um formato de chave Azure antigo. Por motivos de segurança, esta chave será destruída e precisa ser reinserida.
 Por favor, vá para a configuração de tradução Azure e insira sua chave novamente.</translation>
+    </message>
+    <message>
+        <source>Your changes will be lost if you don't save them.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Zoom in</source>

@@ -948,6 +948,14 @@ Parenting will be cancelled</source>
         <translation>Θέλετε να εγκαταλείψετε χωρίς αποθήκευση;</translation>
     </message>
     <message>
+        <source>Do you want to save the changes to {0}?</source>
+        <translation>Θέλεις να αποθηκεύσεις τις αλλαγές στο {0};</translation>
+    </message>
+    <message>
+        <source>Don't Save</source>
+        <translation>Χωρίς αποθήκευση</translation>
+    </message>
+    <message>
         <source>Donation</source>
         <translation>Δωρεά</translation>
     </message>
@@ -3146,12 +3154,6 @@ Do you want to use them in this version?</source>
         <translation>Παράμετρος μεγέθυνσης</translation>
     </message>
     <message>
-        <source>Subtitles are not saved.
-Do you really want to close this window?</source>
-        <translation>Οι υπότιτλοι δεν αποθηκεύτηκαν.
-Θέλετε πραγματικά να κλείσετε αυτό το παράθυρο;</translation>
-    </message>
-    <message>
         <source>Subtitles file to use</source>
         <translation>Υπότιτλοι που θα χρησιμοποιηθούν</translation>
     </message>
@@ -3262,6 +3264,10 @@ Do you really want to close this window?</source>
     <message>
         <source>The file is empty: it has no subtitles.</source>
         <translation>Το αρχείο είναι κενό: δεν περιέχει υπότιτλους.</translation>
+    </message>
+    <message>
+        <source>The file is not a text file: it has no subtitles.</source>
+        <translation>Το αρχείο δεν είναι αρχείο κειμένου: δεν περιέχει υπότιτλους.</translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>
@@ -3788,6 +3794,10 @@ Are you sure you want to continue?</source>
 Please go to Azure translation configuration and enter your key again.</source>
         <translation>Χρησιμοποιείτε παλιά μορφή κλειδιού Azure. Για λόγους ασφαλείας αυτό το κλειδί θα καταστραφεί και πρέπει να εισαχθεί ξανά.
 Παρακαλώ πηγαίνετε στη διαμόρφωση μετάφρασης Azure και εισάγετε ξανά το κλειδί σας.</translation>
+    </message>
+    <message>
+        <source>Your changes will be lost if you don't save them.</source>
+        <translation>Οι αλλαγές σου θα χαθούν αν δεν τις αποθηκεύσεις.</translation>
     </message>
     <message>
         <source>Zoom in</source>
