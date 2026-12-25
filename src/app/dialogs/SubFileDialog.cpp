@@ -61,6 +61,25 @@ void rememberDir(const QString &file) {
     FileCommunicator::setDefaultDir(fi.isDir() ? fi.filePath() : fi.path());
 }
 
+// The native save panels of macOS and Windows add the extension of the chosen
+// filter to a name that ends with another one ("name.vtt" with the SubRip
+// filter comes back as "name.vtt.srt") before Jubler sees it: the extension
+// the user typed is the one that counts, so the added one goes.
+QString withoutAppendedFilterExtension(const QString &file, const SubFormatPtr &selected) {
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    if (!selected || selected->getExtension().isEmpty()) return file;
+    const QString added = QLatin1Char('.') + selected->getExtension();
+    if (!file.endsWith(added, Qt::CaseInsensitive)) return file;
+    const QString typed = file.left(file.size() - added.size());
+    const QString typedExt = QFileInfo(typed).suffix();
+    if (typedExt.isEmpty() || typedExt.compare(selected->getExtension(), Qt::CaseInsensitive) == 0) return file;
+    return Availabilities::formats().findFromExtension(typedExt) ? typed : file;
+#else
+    Q_UNUSED(selected)
+    return file;
+#endif
+}
+
 }  // namespace
 
 namespace SubFileDialog {
@@ -142,9 +161,9 @@ std::optional<SubFile> getSaveFile(QWidget *parent, Subtitles *subs, AppMediaFil
         // under the portal, which already confirmed it.
         if (!SystemDependent::isFlatpak()) dlg.setOption(QFileDialog::DontConfirmOverwrite);
         if (dlg.exec() != QDialog::Accepted || dlg.selectedFiles().isEmpty()) return std::nullopt;
-        const QString file = dlg.selectedFiles().first();
         chosenFilter = dlg.selectedNameFilter();
         const SubFormatPtr selected = filterFormats.value(std::max(0, int(filters.indexOf(chosenFilter))), fmt);
+        const QString file = SystemDependent::isFlatpak() ? dlg.selectedFiles().first() : withoutAppendedFilterExtension(dlg.selectedFiles().first(), selected);
         bool appendExtension = false;
         const SubFormatPtr target = FileCommunicator::formatForSaving(file, selected, appendExtension);
         SubFile out(current);
