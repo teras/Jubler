@@ -1974,15 +1974,11 @@ void MainWindow::rebuildRecentMenu() {
         recentMenu_->addAction(__("Clone current"), this, [this]() { recentMenuCallback(nullptr); })->setObjectName(IGNORED);
         recentMenu_->addSeparator();
     }
-    // The list minus the documents open in any window.
+    // Newest first, the open documents too (as the systems' own "Open
+    // Recent" menus): choosing one of them brings its window forward.
     QList<SubFile> list;
-    for (int i = AppContext::recentFiles().size() - 1; i >= 0; --i) {
-        const SubFile &sf = AppContext::recentFiles().at(i);
-        bool open = false;
-        for (MainWindow *w : AppContext::windows())
-            if (const std::optional<SubFile> e = w->recentEntry(); e && *e == sf) open = true;
-        if (!open) list.append(sf);
-    }
+    for (int i = AppContext::recentFiles().size() - 1; i >= 0; --i)
+        list.append(AppContext::recentFiles().at(i));
     if (list.isEmpty()) {
         QAction *a = recentMenu_->addAction(__("-Not any recent items-"));
         a->setObjectName(IGNORED);
@@ -2002,6 +1998,16 @@ void MainWindow::rebuildRecentMenu() {
         a->setObjectName(IGNORED);
         if (counter <= 9) a->setShortcut(QKeySequence(Qt::CTRL | (Qt::Key_0 + counter)));
         const SubFile copy = sf;
-        connect(a, &QAction::triggered, this, [this, copy]() { recentMenuCallback(&copy); });
+        connect(a, &QAction::triggered, this, [this, copy]() {
+            for (MainWindow *w : AppContext::windows())
+                if (const std::optional<SubFile> e = w->recentEntry(); e && *e == copy) {
+                    w->setWindowState(w->windowState() & ~Qt::WindowMinimized);
+                    w->show();
+                    w->raise();
+                    w->activateWindow();
+                    return;
+                }
+            recentMenuCallback(&copy);
+        });
     }
 }

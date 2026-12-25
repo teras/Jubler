@@ -77,8 +77,9 @@ QString instanceName() {
 #endif
 }
 
-// Open every existing, readable path into the first window (when empty) or
-// a new one; the running instance also raises its current window.
+// Open every existing, readable path through the active window (into it when
+// it is empty, else a new one); the running instance also raises its current
+// window.
 QStringList g_pendingFiles;   // arrived before the first window existed
 
 void openFiles(const QStringList &paths) {
@@ -93,7 +94,9 @@ void openFiles(const QStringList &paths) {
     }
     // A video (command line, "Open with", the Finder) starts a document for it,
     // or becomes the video of the subtitles given with it.
-    AppContext::windows().first()->openFiles(files, false);
+    MainWindow *target = AppContext::currentWindow();
+    if (!target || !AppContext::windows().contains(target)) target = AppContext::windows().last();
+    target->openFiles(files, false);
 }
 
 void raiseCurrent() {
@@ -128,13 +131,26 @@ public:
     // Files handed over by the OS ("open with", dock drop on macOS).
     bool event(QEvent *e) override {
         if (e->type() == QEvent::FileOpen) {
-            // Out of the event handler: opening a video runs an event loop.
-            const QString file = static_cast<QFileOpenEvent *>(e)->file();
-            QTimer::singleShot(0, this, [file]() { openFiles({file}); });
+            // macOS hands over the files of one "open" (the Finder, "open -a")
+            // as one event each: they are gathered and opened together, so a
+            // video and its subtitles pair as on the command line. Out of the
+            // event handler: opening a video runs an event loop.
+            fileOpenBatch_.append(static_cast<QFileOpenEvent *>(e)->file());
+            if (!fileOpenTimer_) {
+                fileOpenTimer_ = new QTimer(this);
+                fileOpenTimer_->setSingleShot(true);
+                fileOpenTimer_->setInterval(200);
+                connect(fileOpenTimer_, &QTimer::timeout, this, [this]() { openFiles(std::exchange(fileOpenBatch_, {})); });
+            }
+            fileOpenTimer_->start();
             return true;
         }
         return QApplication::event(e);
     }
+
+private:
+    QStringList fileOpenBatch_;
+    QTimer *fileOpenTimer_ = nullptr;
 };
 
 // The standard dialog buttons (QPlatformTheme) through Jubler's own catalog:
