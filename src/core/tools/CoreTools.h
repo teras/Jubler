@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <QHash>
 #include <QRegularExpression>
 
 #include "core/media/MediaFile.h"
@@ -118,6 +119,10 @@ private:
     int pushmodel_ = DISTRIBUTE;
     double minAbs_ = -1, fastCps_ = -1, maxAbs_ = -1, slowCps_ = -1, gap_ = 0;
     double pushTime_ = 0;
+    // Start of the subtitle that follows an affected one when that subtitle is
+    // not affected itself (the end of a selection): it does not move, so it
+    // limits the affected one before it.
+    QHash<const SubEntry *, double> walls_;
 };
 
 // Round times to a number of decimals.

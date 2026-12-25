@@ -138,7 +138,19 @@ QString Fixer::getCommandLineHelp() const { return QString::fromUtf8(ToolHelp::f
 
 bool Fixer::affect(QList<SubEntryPtr> &list) {
     pushTime_ = 0;
-    return OneByOneTool::affect(list);
+    walls_.clear();
+    if (subtitles_) {
+        QSet<const SubEntry *> affected;
+        for (const SubEntryPtr &e : std::as_const(list)) affected.insert(e.get());
+        for (int i = 0; i + 1 < subtitles_->size(); ++i) {
+            const SubEntryPtr &e = subtitles_->get(i), &after = subtitles_->get(i + 1);
+            if (affected.contains(e.get()) && !affected.contains(after.get()))
+                walls_.insert(e.get(), after->getStartTime().toSeconds());
+        }
+    }
+    const bool done = OneByOneTool::affect(list);
+    walls_.clear();
+    return done;
 }
 
 void Fixer::affect(SubEntry &sub) {
@@ -167,12 +179,29 @@ void Fixer::affect(SubEntry &sub) {
     }
     const SubEntryPtr next = getNextEntry();
     const SubEntryPtr prev = getPreviousEntry();
-    const double upperlimit = next ? next->getStartTime().toSeconds() : Time::MAX_TIME;
+    const auto wall = walls_.constFind(&sub);
+    double upperlimit = next ? next->getStartTime().toSeconds() : Time::MAX_TIME;
+    if (wall != walls_.cend()) upperlimit = std::min(upperlimit, *wall);
     // The first subtitle has no neighbour before it: its own start is its lower
     // limit, so it never moves toward the empty time before it.
     const double lowerlimit = prev ? prev->getFinishTime().toSeconds() : std::min(curstart, upperlimit);
     switch (pushmodel_) {
         case SHIFT: {
+            if (wall != walls_.cend()) {
+                // The push stops at a subtitle that is not affected: this one
+                // ends before it, shortened (to its minimum, then below it, so
+                // that it starts no earlier than the one before it ends).
+                const double limit = *wall - gap_;
+                double finish = curstart + curdur;
+                if (finish > limit) {
+                    const double floor = prev ? prev->getFinishTime().toSeconds() : 0;
+                    finish = std::max(limit, floor);
+                    sub.getStartTime().setTime(std::min(curstart, std::max(floor, finish - std::min(mindur, curdur))));
+                }
+                sub.getFinishTime().setTime(finish);
+                pushTime_ = 0;
+                break;
+            }
             sub.getFinishTime().setTime(curstart + curdur);
             // The next entry is still at its original start: it receives the
             // push accumulated so far only on its own turn.
