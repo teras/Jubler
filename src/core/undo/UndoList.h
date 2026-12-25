@@ -7,27 +7,36 @@
 #pragma once
 
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <memory>
 
 #include "core/subs/Subtitles.h"
 
-// One undo step: a whole-document snapshot with a label. Port of `UndoEntry`.
+// One undo step: a document snapshot with a label. Port of `UndoEntry`.
+// The snapshot holds immutable copies of the entries; an entry equal to one
+// of the neighbouring snapshot (sharedWith) is that same copy, so a step
+// costs only what it changed and the entry pointers.
 class UndoEntry {
 public:
-    UndoEntry(const Subtitles &subs, const QString &name) : name_(name), subs_(std::make_unique<Subtitles>(subs)) {}
+    UndoEntry(const Subtitles &subs, const QString &name) : name_(name) { capture(subs); }
     QString getName() const { return name_; }
-    // Swap the snapshot with the given document, returning the old snapshot
-    // (the same entry serves as undo and redo record).
-    std::unique_ptr<Subtitles> flipSubtitles(std::unique_ptr<Subtitles> current) {
-        std::unique_ptr<Subtitles> old = std::move(subs_);
-        subs_ = std::move(current);
-        return old;
-    }
+    // A live document of the snapshot (its own entries and styles).
+    std::unique_ptr<Subtitles> restore() const;
+    // The snapshot becomes `subs`, sharing the unchanged entries with the
+    // snapshot it replaces (the same entry serves as undo and redo record).
+    void capture(const Subtitles &subs);
+    // Entries equal to those of `other` become the same copies.
+    void shareWith(const UndoEntry &other);
+    // Distinct entry copies held (the memory a step costs).
+    void collectEntries(QSet<const SubEntry *> &into) const;
 
 private:
+    using Entries = QList<std::shared_ptr<const SubEntry>>;
+    static void share(Entries &mine, const Entries &reference);
     QString name_;
-    std::unique_ptr<Subtitles> subs_;
+    std::unique_ptr<Subtitles> shell_;   // styles, metadata and file, without entries
+    Entries entries_;
 };
 
 // What the undo list needs from its window. Port of the JubFrame calls made
@@ -46,7 +55,8 @@ public:
     virtual void setSelectedRows(const QList<int> &rows, bool updateVisuals) = 0;
 };
 
-// Unlimited undo/redo stacks of document snapshots. Port of `UndoList`.
+// Unlimited undo/redo stacks of document snapshots, neighbours sharing
+// their unchanged entries. Port of `UndoList`.
 class UndoList {
 public:
     explicit UndoList(UndoHost *host) : host_(host) {}
@@ -62,6 +72,8 @@ public:
     bool canRedo() const { return !redo_.isEmpty(); }
     QString undoName() const { return undo_.isEmpty() ? QString() : undo_.last()->getName(); }
     QString redoName() const { return redo_.isEmpty() ? QString() : redo_.last()->getName(); }
+    // Distinct entry copies held by both stacks.
+    int storedEntryCount() const;
 
 private:
     UndoHost *host_;

@@ -268,3 +268,10 @@ void Styleover::removeText(int start, int length, int /*textlength*/, const Styl
     }
     cleanupEvents(basic, subtext);
 }
+
+bool Styleover::operator==(const Styleover &o) const {
+    if (kind_ != o.kind_ || styleType_ != o.styleType_ || supported_ != o.supported_ || entries_.size() != o.entries_.size()) return false;
+    for (int i = 0; i < entries_.size(); ++i)
+        if (!(entries_[i].prev == o.entries_[i].prev) || !(entries_[i].next == o.entries_[i].next)) return false;
+    return true;
+}

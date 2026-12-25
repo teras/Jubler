@@ -77,6 +77,7 @@ public:
     void add(const StyleValue &value, int start);
 
     QString dump() const;
+    bool operator==(const Styleover &o) const;
 
     // Keep change points consistent after text edits.
     void insertText(int start, int length);

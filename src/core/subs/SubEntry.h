@@ -37,6 +37,10 @@ public:
     SubEntry(const SubEntry &old);
     SubEntry &operator=(const SubEntry &old);
 
+    // Everything an entry holds is equal; the style by its name (a copy of a
+    // document points at the copied styles).
+    bool sameContent(const SubEntry &o) const;
+
     int compareTo(const SubEntry &other) const { return start_.compareTo(other.start_); }
     bool operator<(const SubEntry &o) const { return start_ < o.start_; }
 

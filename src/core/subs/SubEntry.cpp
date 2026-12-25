@@ -62,6 +62,19 @@ SubEntry &SubEntry::operator=(const SubEntry &old) {
     return *this;
 }
 
+bool SubEntry::sameContent(const SubEntry &o) const {
+    if (start_ != o.start_ || finish_ != o.finish_ || subtext_ != o.subtext_ || mark_ != o.mark_ || layer_ != o.layer_ || name_ != o.name_
+        || marginL_ != o.marginL_ || marginR_ != o.marginR_ || marginV_ != o.marginV_ || effect_ != o.effect_ || toolTipText_ != o.toolTipText_
+        || fontSizeTexts_ != o.fontSizeTexts_ || hasOverstyle_ != o.hasOverstyle_)
+        return false;
+    if (bool(style_) != bool(o.style_) || (style_ && style_->getName() != o.style_->getName())) return false;
+    for (int i = 0; i < StyleType::COUNT; ++i) {
+        const Styleover *a = overstyle_[i].get(), *b = o.overstyle_[i].get();
+        if (bool(a) != bool(b) || (a && !(*a == *b))) return false;
+    }
+    return true;
+}
+
 void SubEntry::copyOverstyle(const SubEntry &old) {
     hasOverstyle_ = old.hasOverstyle_;
     for (int i = 0; i < StyleType::COUNT; ++i) {

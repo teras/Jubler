@@ -46,6 +46,14 @@ Subtitles &Subtitles::operator=(const Subtitles &old) {
     return *this;
 }
 
+std::unique_ptr<Subtitles> Subtitles::copyWithoutEntries() const {
+    auto out = std::make_unique<Subtitles>(subfile_);
+    out->styles_ = styles_;
+    out->attribs_ = attribs_;
+    out->formatData_ = formatData_;
+    return out;
+}
+
 namespace {
 QString fileExtension(const QString &path) {
     const QString name = QFileInfo(path).fileName();

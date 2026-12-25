@@ -36,6 +36,8 @@ public:
     explicit Subtitles(const SubFile &sfile);
     Subtitles(const Subtitles &old);
     Subtitles &operator=(const Subtitles &old);
+    // A copy of everything but the entries (styles, metadata, file).
+    std::unique_ptr<Subtitles> copyWithoutEntries() const;
 
     // Detect the format of `data` (by extension, then by the file's chosen
     // format, then by content) and load it, appending the entries and
