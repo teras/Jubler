@@ -45,6 +45,10 @@ public:
     // back, so a save keeps the file as it was (see Charsets::byteOrderMark).
     void setByteOrderMark(bool bom) { bom_ = bom; }
     bool hasByteOrderMark() const { return bom_; }
+    // The file's lines end with a bare LF: a save keeps them so. A new document
+    // or a CRLF file is written with the format's own convention (CRLF for text).
+    void setLFLineEnds(bool lf) { lfLineEnds_ = lf; }
+    bool hasLFLineEnds() const { return lfLineEnds_; }
     void setFPS(float fps);                       // <= 0 → 25
     float getFPS() const { return fps_; }
     void setFormat(const SubFormatPtr &f);        // null → basicFormat()
@@ -90,4 +94,5 @@ private:
     bool frameRateHeader_ = false;
     bool located_ = false;
     bool bom_ = false;
+    bool lfLineEnds_ = false;
 };

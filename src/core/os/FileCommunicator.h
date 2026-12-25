@@ -26,7 +26,8 @@ QByteArray loadRawBytes(const QString &path);
 QString load(SubFile &sfile, bool debug = false);
 // Detect the encoding of `bytes` and decode: BOM → UTF-16/32 without BOM →
 // strict UTF-8 → the CJK default (strict) → the 8-bit default (relaxed).
-// Records the encoding and whether a BOM was there in `sfile`. Null when
+// Records the encoding, whether a BOM was there and whether lines end with a
+// bare LF in `sfile`. Null when
 // nothing decodes or the bytes are binary.
 QString detectAndDecode(SubFile &sfile, const QByteArray &bytes, bool debug);
 // Decode with a named charset. Malformed input fails; unmappable characters

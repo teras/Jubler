@@ -53,7 +53,8 @@ QString AbstractGenericTextSubFormat::render(const Subtitles &subs, const MediaF
 
 bool AbstractGenericTextSubFormat::produce(const Subtitles &subs, const QString &outfile, const MediaFile *media, SaveError &error) {
     QString text = render(subs, media);
-    text.replace(QLatin1String("\n"), QLatin1String("\r\n"));
+    if (!LF_)
+        text.replace(QLatin1String("\n"), QLatin1String("\r\n"));
     QByteArray bytes;
     const EncodeResult r = encodeText(text, ENCODING_, bytes, BOM_);
     if (r != EncodeResult::Ok) {

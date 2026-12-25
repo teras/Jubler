@@ -68,6 +68,7 @@ protected:
     bool fpsForced_ = false;   // SubFile::isFPSForced(): a declared frame rate is ignored
     QString ENCODING_ = QStringLiteral("UTF-8");
     bool BOM_ = false;   // SubFile::hasByteOrderMark()
+    bool LF_ = false;    // SubFile::hasLFLineEnds()
     int formatOrder_ = 100;
 };
 

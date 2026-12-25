@@ -69,6 +69,7 @@ bool exportFile(Subtitles &subs, const QString &path, bool debug, QString &error
     SubFile sfile(path, SubFile::EXTENSION_GIVEN);
     sfile.setEncoding(QStringLiteral("UTF-8"));   // the Java exporter always wrote UTF-8
     sfile.setFPS(subs.getSubFile().getFPS());
+    sfile.setLFLineEnds(subs.getSubFile().hasLFLineEnds());
     const QString ext = QFileInfo(path).suffix();
     SubFormatPtr byExt = ext.isEmpty() ? nullptr : Availabilities::formats().findFromExtension(ext);
     sfile.setFormat(byExt ? byExt : subs.getSubFile().getFormat());

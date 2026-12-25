@@ -16,7 +16,8 @@
 // Base of every text format, port of the Java `AbstractGenericTextSubFormat`:
 // parse = compatibility test → initLoader → loadSubtitles → cleanup;
 // produce = initSaver → one appendSubEntry per entry → cleanupSaver, trailing
-// blank lines trimmed, written in the file's encoding with CRLF line ends.
+// blank lines trimmed, written in the file's encoding with CRLF line ends
+// (bare LF when the loaded file used them, see SubFile::hasLFLineEnds).
 class AbstractGenericTextSubFormat : public SubFormat {
 public:
     static const QString nl;   // "\\r?\\n"

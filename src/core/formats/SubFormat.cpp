@@ -13,6 +13,7 @@
 void SubFormat::updateFormat(const SubFile &sfile) {
     ENCODING_ = sfile.getEncoding();
     BOM_ = sfile.hasByteOrderMark();
+    LF_ = sfile.hasLFLineEnds();
     FPS_ = sfile.getFPS();
     fpsForced_ = sfile.isFPSForced();
 }

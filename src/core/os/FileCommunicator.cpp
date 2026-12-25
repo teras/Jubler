@@ -117,7 +117,9 @@ SubFormatPtr formatForSaving(const QString &path, const SubFormatPtr &selected, 
     return selected;
 }
 
-QString decodeFrom(const QByteArray &bytesIn, const QString &encoding, bool strict) {
+namespace {
+// decodeFrom() before prepareForParsing(): the file's own line endings intact.
+QString decodeRaw(const QByteArray &bytesIn, const QString &encoding, bool strict) {
     bool error = false;
     QString text = Charsets::decode(bytesIn, encoding, &error);
     if (text.isNull())
@@ -132,7 +134,19 @@ QString decodeFrom(const QByteArray &bytesIn, const QString &encoding, bool stri
         text.remove(0, 1);
     if (text.isEmpty())
         return QString();
-    return prepareForParsing(text);
+    return text;
+}
+
+// The first line terminator is a bare LF.
+bool usesLFLineEnds(const QString &text) {
+    const int nl = text.indexOf(QLatin1Char('\n'));
+    return nl >= 0 && (nl == 0 || text.at(nl - 1) != QLatin1Char('\r'));
+}
+}  // namespace
+
+QString decodeFrom(const QByteArray &bytesIn, const QString &encoding, bool strict) {
+    const QString text = decodeRaw(bytesIn, encoding, strict);
+    return text.isNull() ? text : prepareForParsing(text);
 }
 
 QString prepareForParsing(QString text) {
@@ -170,13 +184,14 @@ QString detectAndDecode(SubFile &sfile, const QByteArray &bytes, bool debug) {
         floor = QStringLiteral("windows-1252");
     steps.append({QStringLiteral("8-bit floor: ") + floor, floor, false});
     for (const Step &s : steps) {
-        const QString text = decodeFrom(bytes, s.encoding, s.strict);
+        const QString text = decodeRaw(bytes, s.encoding, s.strict);
         if (!text.isNull()) {
             sfile.setEncoding(s.encoding);
             sfile.setByteOrderMark(s.encoding == bom);
+            sfile.setLFLineEnds(usesLFLineEnds(text));
             if (debug)
                 Debug::debug(QStringLiteral("Decoded with ") + s.label);
-            return text;
+            return prepareForParsing(text);
         }
     }
     return QString();
