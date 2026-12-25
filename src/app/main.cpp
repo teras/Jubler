@@ -167,7 +167,8 @@ public:
             const QString t = QCoreApplication::translate("jubler", sourceText);
             return t == QString::fromUtf8(sourceText) ? QString() : t;
         }
-        if (qstrcmp(context, "QPlatformTheme") != 0) return QString();
+        // macOS names Discard "Don't Save" under its own context (QCocoaTheme::standardButtonText).
+        if (qstrcmp(context, "QPlatformTheme") != 0 && qstrcmp(context, "QCocoaTheme") != 0) return QString();
         const QString plain = QString::fromUtf8(sourceText).remove(QLatin1Char('&'));
         const QString t = QCoreApplication::translate("jubler", plain.toUtf8().constData());
         return t == plain ? QString() : t;

@@ -32,6 +32,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QToolBar>
@@ -1965,13 +1966,22 @@ void MainWindow::closeWindow(bool unsaveCheck, bool keepApplicationAlive) {
         // The platform's own question: Save, Don't Save (Discard), Cancel.
         const QString title = isLast() && !keepApplicationAlive ? __("Quit confirmation") : __("Close window");
         QMessageBox box(QMessageBox::Warning, title, __("Do you want to save the changes to {0}?", documentName()),
-                        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
+                        QMessageBox::Save | QMessageBox::Cancel, this);
+#ifdef Q_OS_MACOS
+        // NSAlert draws a destructive button's title red on a red tint, which
+        // Dark mode makes unreadable: a plain one. A second accepting button
+        // keeps the place AppKit gives Don't Save (left of Cancel).
+        QAbstractButton *discard = box.addButton(__("Don't Save"), QMessageBox::AcceptRole);
+#else
+        QAbstractButton *discard = box.addButton(QMessageBox::Discard);
+#endif
         box.setInformativeText(__("Your changes will be lost if you don't save them."));
         box.setDefaultButton(QMessageBox::Save);
         box.setEscapeButton(QMessageBox::Cancel);
-        const int answer = box.exec();
-        if (answer == QMessageBox::Cancel) return;
-        if (answer == QMessageBox::Save) {
+        box.exec();
+        const QAbstractButton *clicked = box.clickedButton();
+        if (clicked != discard && clicked != box.button(QMessageBox::Save)) return;   // Cancel, Escape, closed
+        if (clicked != discard) {
             const QPointer<MainWindow> self(this);
             if (subs_ && subs_->getSubFile().hasLocation()) fileSave();
             else fileSaveAs();
