@@ -3589,7 +3589,7 @@ Are you sure you want to continue?</source>
     </message>
     <message>
         <source>Treat non-alphanumeric as character</source>
-        <translation>Μέτρηση των μη αλφαριθμητικών ως χαρακτήρων</translation>
+        <translation>Μέτρηση των μη αλφαριθμητικών ως χαρακτήρες</translation>
     </message>
     <message>
         <source>Treat space as character</source>
