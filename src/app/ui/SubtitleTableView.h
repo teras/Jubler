@@ -49,5 +49,10 @@ private:
     // The stored column order (not in the Java) applied to / taken from the header.
     void applyColumnOrder();
     void storeColumnOrder();
+    // The real column of every header section, now and when widths were last applied.
+    QList<int> currentColumns() const;
+    // The width that shows a fixed-content column whole; -1 for free text columns.
+    int contentWidth(int real) const;
+    QList<int> shownColumns_;
     bool applying_ = false;
 };

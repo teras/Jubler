@@ -14,12 +14,14 @@
 #include <QApplication>
 #include <QPainter>
 #include <QScrollBar>
+#include <QStyle>
 #include <QStyledItemDelegate>
 
 #include "app/DroppedFiles.h"
 #include "app/Theme.h"
 #include "app/ui/SubtitleTableModel.h"
 #include "core/options/AutoSaveOptions.h"
+#include "core/subs/Subtitles.h"
 
 namespace {
 constexpr int MIN_COLUMN_WIDTH = 10;
@@ -213,25 +215,67 @@ void SubtitleTableView::storeColumnOrder() {
     AutoSaveOptions::setColumnOrder(order);
 }
 
+QList<int> SubtitleTableView::currentColumns() const {
+    QList<int> reals;
+    if (!model()) return reals;
+    for (int vis = 0; vis < model()->columnCount(); ++vis) reals.append(SubtitleTableModel::visibleToReal(vis));
+    return reals;
+}
+
+int SubtitleTableView::contentWidth(int real) const {
+    QString sample;
+    switch (real) {
+        case SubtitleTableModel::ColIndex: sample = QStringLiteral("99999"); break;
+        case SubtitleTableModel::ColStart:
+        case SubtitleTableModel::ColEnd:
+        case SubtitleTableModel::ColDuration: sample = QStringLiteral("00:00:00,000"); break;
+        case SubtitleTableModel::ColCpm: sample = QStringLiteral("9999"); break;
+        case SubtitleTableModel::ColCps: sample = QStringLiteral("99.9"); break;
+        default: return -1;
+    }
+    const int cellMargin = 2 * (style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, this) + 1);
+    const int cell = fontMetrics().horizontalAdvance(sample) + cellMargin + 8;
+    const int headerMargin = 2 * style()->pixelMetric(QStyle::PM_HeaderMargin, nullptr, horizontalHeader());
+    const int header = horizontalHeader()->fontMetrics().horizontalAdvance(Subtitles::columnNames().value(real)) + headerMargin + 8;
+    return std::max(cell, header);
+}
+
+// Columns with a fixed kind of content (index, times, rates) take the width of
+// that content when the stored one cannot be right: narrower clips every value,
+// more than twice as wide is a width that belonged to another column (stored
+// while the columns were being shown or hidden) and pushed the Subtitle column
+// off screen.
 void SubtitleTableView::applyColumnWidths() {
     if (!model()) return;
     applying_ = true;
     applyColumnOrder();
     updateFillColumn();
-    const QList<int> widths = AutoSaveOptions::getColumnWidths();
+    QList<int> widths = AutoSaveOptions::getColumnWidths();
     const int fill = fillColumn();
+    bool repaired = false;
     for (int vis = 0; vis < model()->columnCount(); ++vis) {
         const int real = SubtitleTableModel::visibleToReal(vis);
         int w = widths.value(real, 50);
+        const int content = contentWidth(real);
+        if (content > 0 && (w < content || w > 2 * content)) {
+            w = content;
+            widths[real] = w;
+            repaired = true;
+        }
         w = std::max(std::min(w, MAX_COLUMN_WIDTH), MIN_COLUMN_WIDTH);
         if (vis != fill)
             setColumnWidth(vis, w);
     }
+    shownColumns_ = currentColumns();
+    if (repaired) AutoSaveOptions::setColumnWidth(widths);
     applying_ = false;
 }
 
 void SubtitleTableView::storeColumnWidths() {
     if (!model()) return;
+    // Between a column being shown or hidden and the widths being applied again
+    // the header sections still belong to the previous set of columns.
+    if (currentColumns() != shownColumns_) return;
     QList<int> widths = AutoSaveOptions::getColumnWidths();
     // The fill column's width is not a user choice.
     const int fill = fillColumn();
