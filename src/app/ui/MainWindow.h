@@ -9,6 +9,7 @@
 #include <functional>
 
 #include <QByteArray>
+#include <QDateTime>
 #include <QMainWindow>
 #include <QMap>
 #include <QPointer>
@@ -73,6 +74,10 @@ public:
     // --- loading / saving ---
     MainWindow *loadFileFromHere(const SubFile &sfile, bool forceIntoSameWindow);
     MainWindow *loadFile(const SubFile &sfile, bool forceIntoSameWindow);
+    // The window whose document is the file `path` (read from it or saved to
+    // it), brought to the front; null when none is. A file is open once:
+    // two windows on it would overwrite each other's saves.
+    static MainWindow *raiseWindowOf(const QString &path);
     void saveFile(const SubFile &sfile);
     // A video as an empty document of its own (the untouched start window or
     // File > New makes room for it) with the preview on; `attach`: into this
@@ -269,6 +274,11 @@ private:
     // The file the document was read from or last saved to: Save replaces only
     // this one without asking.
     QString ownFile_;
+    // ownFile_ as this window last read or wrote it (size -1: unknown): Save
+    // asks before replacing a file that changed on disk since.
+    QDateTime diskModified_;
+    qint64 diskSize_ = -1;
+    void rememberDiskState();
     // The format on the encoding bar was picked by the user, not detected: a
     // reload with another encoding or frame rate keeps it.
     bool barFormatChosen_ = false;

@@ -916,10 +916,46 @@ MainWindow *MainWindow::loadFileFromHere(const SubFile &sfile, bool forceIntoSam
     return loadFile(sfile, forceIntoSameWindow);
 }
 
+namespace {
+bool sameFile(const QString &a, const QString &b) {
+    if (a.isEmpty() || b.isEmpty()) return false;
+    const QFileInfo fa(a), fb(b);
+    const QString pa = fa.exists() ? fa.canonicalFilePath() : fa.absoluteFilePath();
+    const QString pb = fb.exists() ? fb.canonicalFilePath() : fb.absoluteFilePath();
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    return pa.compare(pb, Qt::CaseInsensitive) == 0;   // the usual file systems there ignore case
+#else
+    return pa == pb;
+#endif
+}
+}  // namespace
+
+MainWindow *MainWindow::raiseWindowOf(const QString &path) {
+    for (MainWindow *w : AppContext::windows()) {
+        if (!w->subs_ || !sameFile(w->ownFile_, path)) continue;
+        w->setWindowState(w->windowState() & ~Qt::WindowMinimized);
+        w->show();
+        w->raise();
+        w->activateWindow();
+        AppContext::setCurrentWindow(w);   // before its activation arrives: callers raise the current one
+        return w;
+    }
+    return nullptr;
+}
+
+void MainWindow::rememberDiskState() {
+    const QFileInfo info(ownFile_);
+    diskModified_ = info.exists() ? info.lastModified() : QDateTime();
+    diskSize_ = info.exists() ? info.size() : -1;
+}
+
 MainWindow *MainWindow::loadFile(const SubFile &sfileIn, bool forceIntoSameWindow) {
     SubFile sfile = sfileIn;
     const QString path = sfile.getSaveFile();
     const bool isAutoload = QFileInfo(path).fileName().startsWith(AutoSaver::AUTOSAVEPREFIX);
+    // Revert and reloads with another encoding go into their own window on purpose.
+    if (!forceIntoSameWindow && !isAutoload)
+        if (MainWindow *open = raiseWindowOf(path)) return open;
     const QByteArray raw = FileCommunicator::loadRawBytes(path);
     // A blank file has no subtitles in any format (the plain text one would
     // make one out of white space).
@@ -965,6 +1001,7 @@ MainWindow *MainWindow::loadFile(const SubFile &sfileIn, bool forceIntoSameWindo
     const QString encoding = sfile.getEncoding();
     work->setSubs(std::move(newsubs));
     work->ownFile_ = sfile.getSaveFile();
+    work->rememberDiskState();
     work->recentOverride_.reset();
     work->barFormatChosen_ = false;
     work->encodingBar_->showFor(encoding, work->mfile_.get(), work->subs_.get());
@@ -986,12 +1023,21 @@ void MainWindow::saveFile(const SubFile &sfile) {
     const QPointer<MainWindow> self(this);
     // A plugin may veto the save (or fix the document first).
     if (!dispatchPluginEvent([this](jubler::EventListener &l, jubler::Document &d) { return l.beforeSave(d, this); }) || !self || !subs_) return;
+    // Another program (or another Jubler) wrote the file after this window
+    // read or saved it: replacing it would lose that silently.
+    const QFileInfo disk(sfile.getSaveFile());
+    if (diskSize_ >= 0 && disk.exists() && sameFile(disk.filePath(), ownFile_) && (disk.lastModified() != diskModified_ || disk.size() != diskSize_)
+        && QMessageBox::warning(this, __("File changed on disk"),
+                                __("File {0} was changed by another program after it was opened or saved here. Do you want to overwrite it?", QDir::toNativeSeparators(disk.absoluteFilePath())),
+                                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
     const QString err = FileCommunicator::save(*subs_, sfile, mfile_.get());
     if (err.isNull()) {
         enableWindowControls(false);
         undo_.setSaveMark();
         subs_->setSubFile(sfile);
         ownFile_ = sfile.getSaveFile();
+        rememberDiskState();
         recentOverride_.reset();   // the document is its file now
         showInfo();
         refreshEncodingBar();
@@ -1248,6 +1294,7 @@ void MainWindow::fileOpen() {
         newFromVideo(result->getSaveFile(), false);
         return;
     }
+    if (raiseWindowOf(result->getSaveFile())) return;   // keeps its own media too
     MainWindow *w = loadFileFromHere(*result, false);
     if (w) {
         w->mfile_ = std::move(mf);
