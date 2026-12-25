@@ -31,21 +31,67 @@ QByteArray loadRawBytes(const QString &path) {
     return f.readAll();
 }
 
+namespace {
+int bomLength(const QByteArray &bytes) {
+    const auto *b = reinterpret_cast<const unsigned char *>(bytes.constData());
+    const qsizetype n = bytes.size();
+    if (n >= 4 && ((b[0] == 0xFF && b[1] == 0xFE && b[2] == 0 && b[3] == 0) || (b[0] == 0 && b[1] == 0 && b[2] == 0xFE && b[3] == 0xFF))) return 4;
+    if (n >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) return 3;
+    if (n >= 2 && ((b[0] == 0xFE && b[1] == 0xFF) || (b[0] == 0xFF && b[1] == 0xFE))) return 2;
+    return 0;
+}
+
+constexpr qsizetype SAMPLE = 64 * 1024;   // enough to tell, cheap on a large file
+}  // namespace
+
 QString bomEncoding(const QByteArray &bytes) {
-    if (bytes.size() < 3)
-        return QString();
-    const unsigned char *b = reinterpret_cast<const unsigned char *>(bytes.constData());
-    if (b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) return QStringLiteral("UTF-8");
-    if (b[0] == 0xFE && b[1] == 0xFF) return QStringLiteral("UTF-16");
-    if (b[0] == 0xFF && b[1] == 0xFE) return QStringLiteral("UTF-16");
+    const auto *b = reinterpret_cast<const unsigned char *>(bytes.constData());
+    switch (bomLength(bytes)) {
+        case 4: return b[0] == 0xFF ? QStringLiteral("X-UTF-32LE-BOM") : QStringLiteral("X-UTF-32BE-BOM");
+        case 3: return QStringLiteral("UTF-8");
+        // "UTF-16" is big-endian with a mark (Java), so it writes the file back
+        // as it was; a little-endian file is kept so with its mark added.
+        case 2: return b[0] == 0xFE ? QStringLiteral("UTF-16") : QStringLiteral("UTF-16LE");
+        default: return QString();
+    }
+}
+
+QString unmarkedUnicodeEncoding(const QByteArray &bytes) {
+    if (bomLength(bytes)) return QString();
+    const auto *b = reinterpret_cast<const unsigned char *>(bytes.constData());
+    const qsizetype n = std::min(bytes.size(), SAMPLE);
+    if (n < 4) return QString();
+    qsizetype zero[4] = {0, 0, 0, 0};
+    for (qsizetype i = 0; i < n; ++i)
+        if (!b[i]) ++zero[i % 4];
+    const double quads = double(n / 4);
+    // UTF-32: the two high bytes of every BMP character are zero, the lowest one almost never.
+    if (zero[2] >= quads * 0.95 && zero[3] >= quads * 0.95 && zero[0] < quads * 0.05) return QStringLiteral("UTF-32LE");
+    if (zero[0] >= quads * 0.95 && zero[1] >= quads * 0.95 && zero[3] < quads * 0.05) return QStringLiteral("UTF-32BE");
+    // UTF-16: digits, time stamps and punctuation (ASCII) give zero high bytes
+    // on one side only, even in a text of another script.
+    const double pairs = double(n / 2);
+    const qsizetype even = zero[0] + zero[2], odd = zero[1] + zero[3];
+    if (odd >= pairs * 0.2 && even < pairs * 0.02) return QStringLiteral("UTF-16LE");
+    if (even >= pairs * 0.2 && odd < pairs * 0.02) return QStringLiteral("UTF-16BE");
     return QString();
 }
 
+bool looksBinary(const QByteArray &bytes) {
+    if (bomLength(bytes) || !unmarkedUnicodeEncoding(bytes).isNull()) return false;
+    const qsizetype n = std::min(bytes.size(), SAMPLE);
+    qsizetype controls = 0;
+    for (qsizetype i = 0; i < n; ++i) {
+        const uchar c = uchar(bytes.at(i));
+        if (c == 0) return true;
+        // Tab, line feed, vertical tab, form feed, carriage return, DOS end of file, escape.
+        if (c < 0x20 && c != 0x09 && c != 0x0A && c != 0x0B && c != 0x0C && c != 0x0D && c != 0x1A && c != 0x1B) ++controls;
+    }
+    return controls * 50 > n;   // over 2 %
+}
+
 bool isBlank(const QByteArray &raw) {
-    QByteArray rest = raw;
-    const QString bom = bomEncoding(raw);
-    if (bom == QLatin1String("UTF-8")) rest.remove(0, 3);
-    else if (!bom.isNull()) rest.remove(0, 2);
+    QByteArray rest = raw.mid(bomLength(raw));
     rest.replace('\0', QByteArray());   // UTF-16 white space is its ASCII byte and a zero
     return rest.trimmed().isEmpty();
 }
@@ -54,7 +100,8 @@ LoadFailure loadFailure(const QString &path, const QByteArray &raw) {
     const QFileInfo info(path);
     if (raw.isNull() && (!info.isFile() || !info.isReadable()))
         return LoadFailure::Unreadable;
-    return isBlank(raw) ? LoadFailure::Empty : LoadFailure::Encoding;
+    if (isBlank(raw)) return LoadFailure::Empty;
+    return looksBinary(raw) ? LoadFailure::Binary : LoadFailure::Encoding;
 }
 
 SubFormatPtr formatForSaving(const QString &path, const SubFormatPtr &selected, bool &appendExtension) {
@@ -102,13 +149,15 @@ QString prepareForParsing(QString text) {
 }
 
 QString detectAndDecode(SubFile &sfile, const QByteArray &bytes, bool debug) {
-    if (bytes.isNull())
+    if (bytes.isNull() || looksBinary(bytes))
         return QString();
     struct Step { QString label, encoding; bool strict; };
     QList<Step> steps;
     const QString bom = bomEncoding(bytes);
     if (!bom.isNull())
         steps.append({QStringLiteral("BOM: ") + bom, bom, false});
+    if (const QString unmarked = unmarkedUnicodeEncoding(bytes); !unmarked.isNull())
+        steps.append({QStringLiteral("without BOM: ") + unmarked, unmarked, true});
     steps.append({QStringLiteral("UTF-8"), QStringLiteral("UTF-8"), true});
     const QString cjk = Options::getDefaultEncodingCjk();
     if (!cjk.isEmpty())
@@ -124,6 +173,7 @@ QString detectAndDecode(SubFile &sfile, const QByteArray &bytes, bool debug) {
         const QString text = decodeFrom(bytes, s.encoding, s.strict);
         if (!text.isNull()) {
             sfile.setEncoding(s.encoding);
+            sfile.setByteOrderMark(s.encoding == bom);
             if (debug)
                 Debug::debug(QStringLiteral("Decoded with ") + s.label);
             return text;

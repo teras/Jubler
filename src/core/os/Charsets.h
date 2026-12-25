@@ -33,5 +33,9 @@ enum class EncodeStatus { Ok, UnknownCharset, Unmappable };
 // As the Java: "UTF-16" is written big-endian with a byte-order mark, "UTF-32"
 // big-endian without one (without a mark both are read big-endian). An unmappable character becomes '?' and reports Unmappable.
 QByteArray encode(const QString &text, const QString &name, EncodeStatus *status = nullptr);
+// The byte-order mark to put before text encoded with `name` (UTF-8,
+// UTF-16LE/BE, UTF-32LE/BE); empty for the other charsets and for those whose
+// encoder writes its own ("UTF-16", the "-BOM" ones).
+QByteArray byteOrderMark(const QString &name);
 
 }  // namespace Charsets

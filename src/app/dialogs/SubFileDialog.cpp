@@ -73,10 +73,11 @@ std::optional<SubFile> getLoadFile(QWidget *parent, AppMediaFile *) {
         all.append(QStringLiteral("*.") + f->getExtension());
     }
     filters.prepend(__("All subtitle files") + QStringLiteral(" (") + all.join(QLatin1Char(' ')) + QLatin1Char(')'));
-    // A video opens as its own document (its subtitles are offered then).
-    for (const QString &e : MediaFilters::videoExtensions()) all.append(QLatin1Char('*') + e);
+    // A video or an audio file opens as its own document (a video's subtitles are offered then).
+    for (const QString &e : MediaFilters::videoExtensions() + MediaFilters::audioExtensions()) all.append(QLatin1Char('*') + e);
     filters.prepend(__("All supported files") + QStringLiteral(" (") + all.join(QLatin1Char(' ')) + QLatin1Char(')'));
     filters.append(MediaFilters::videoFilter());
+    filters.append(MediaFilters::audioFilter());
     filters.append(__("All files") + QStringLiteral(" (*)"));
     QFileDialog dlg(parent, __("Open"));
     dlg.setDirectory(startDir());   // apart, as in getSaveFile

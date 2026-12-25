@@ -55,7 +55,7 @@ bool AbstractGenericTextSubFormat::produce(const Subtitles &subs, const QString 
     QString text = render(subs, media);
     text.replace(QLatin1String("\n"), QLatin1String("\r\n"));
     QByteArray bytes;
-    const EncodeResult r = encodeText(text, ENCODING_, bytes);
+    const EncodeResult r = encodeText(text, ENCODING_, bytes, BOM_);
     if (r != EncodeResult::Ok) {
         error = {SaveError::Encoding, encodeErrorMessage(r, ENCODING_)};
         return false;
@@ -106,9 +106,10 @@ QList<SubEntryPtr> AbstractTextSubFormat::loadSubtitles(const QString &input, bo
     return entries;
 }
 
-EncodeResult encodeText(const QString &text, const QString &encoding, QByteArray &out) {
+EncodeResult encodeText(const QString &text, const QString &encoding, QByteArray &out, bool bom) {
     Charsets::EncodeStatus status;
     out = Charsets::encode(text, encoding, &status);
+    if (bom && status != Charsets::EncodeStatus::UnknownCharset) out.prepend(Charsets::byteOrderMark(encoding));
     switch (status) {
         case Charsets::EncodeStatus::UnknownCharset: return EncodeResult::UnknownCharset;
         case Charsets::EncodeStatus::Unmappable: return EncodeResult::Unmappable;

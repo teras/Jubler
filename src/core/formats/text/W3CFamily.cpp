@@ -1370,7 +1370,7 @@ bool W3CFamily::produce(const Subtitles &subs, const QString &outfile, const Med
     const QString body = renderDocument(subs, media);
     const QString text = QStringLiteral("<?xml version=\"1.0\" encoding=\"%1\" standalone=\"no\"?>\n").arg(ENCODING_) + body;
     QByteArray bytes;
-    const EncodeResult r = encodeText(text, ENCODING_, bytes);
+    const EncodeResult r = encodeText(text, ENCODING_, bytes, BOM_);
     if (r != EncodeResult::Ok) {
         error = {SaveError::Encoding, encodeErrorMessage(r, ENCODING_)};
         return false;

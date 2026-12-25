@@ -51,6 +51,7 @@ public:
     virtual bool hasFrameRateHeader() const { return false; }
     float fps() const { return FPS_; }
     QString encoding() const { return ENCODING_; }
+    bool byteOrderMark() const { return BOM_; }
 
     int getFormatOrder() const { return formatOrder_; }
     void setFormatOrder(int o) { formatOrder_ = o; }
@@ -66,6 +67,7 @@ protected:
     float FPS_ = 25.0f;
     bool fpsForced_ = false;   // SubFile::isFPSForced(): a declared frame rate is ignored
     QString ENCODING_ = QStringLiteral("UTF-8");
+    bool BOM_ = false;   // SubFile::hasByteOrderMark()
     int formatOrder_ = 100;
 };
 

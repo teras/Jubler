@@ -59,6 +59,7 @@ std::unique_ptr<Subtitles> loadFile(const QString &path, bool debug, QString &er
         switch (FileCommunicator::loadFailure(sfile.getSaveFile(), raw)) {
             case FileCommunicator::LoadFailure::Unreadable: error = QStringLiteral("Could not read file %1").arg(path); break;
             case FileCommunicator::LoadFailure::Empty: error = QStringLiteral("File %1 is empty: it has no subtitles").arg(path); break;
+            case FileCommunicator::LoadFailure::Binary: error = QStringLiteral("File %1 is not a text file: it has no subtitles").arg(path); break;
             case FileCommunicator::LoadFailure::Encoding: error = QStringLiteral("Could not load file. Possibly an encoding error."); break;
         }
         return nullptr;

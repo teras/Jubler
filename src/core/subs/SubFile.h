@@ -41,6 +41,10 @@ public:
     bool exists() const;
     void setEncoding(const QString &enc);         // null/empty → UTF-8
     QString getEncoding() const { return encoding_; }
+    // The file began with a byte-order mark: a Unicode encoding writes one
+    // back, so a save keeps the file as it was (see Charsets::byteOrderMark).
+    void setByteOrderMark(bool bom) { bom_ = bom; }
+    bool hasByteOrderMark() const { return bom_; }
     void setFPS(float fps);                       // <= 0 → 25
     float getFPS() const { return fps_; }
     void setFormat(const SubFormatPtr &f);        // null → basicFormat()
@@ -85,4 +89,5 @@ private:
     bool fpsForced_ = false;
     bool frameRateHeader_ = false;
     bool located_ = false;
+    bool bom_ = false;
 };

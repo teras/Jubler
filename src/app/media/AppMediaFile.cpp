@@ -36,13 +36,19 @@ namespace MediaFilters {
 const QStringList &videoExtensions() {
     static const QStringList l{QStringLiteral(".avi"), QStringLiteral(".mpg"), QStringLiteral(".mpeg"), QStringLiteral(".m1v"), QStringLiteral(".m2v"),
                                QStringLiteral(".mov"), QStringLiteral(".mkv"), QStringLiteral(".ogm"), QStringLiteral(".divx"), QStringLiteral(".bin"),
-                               QStringLiteral(".wmv"), QStringLiteral(".flv"), QStringLiteral(".mp4"), QStringLiteral(".m4v"), QStringLiteral(".webm")};
+                               QStringLiteral(".wmv"), QStringLiteral(".flv"), QStringLiteral(".mp4"), QStringLiteral(".m4v"), QStringLiteral(".webm"),
+                               QStringLiteral(".ts"), QStringLiteral(".m2ts"), QStringLiteral(".mts"), QStringLiteral(".m2t"), QStringLiteral(".vob"),
+                               QStringLiteral(".3gp"), QStringLiteral(".3g2"), QStringLiteral(".ogv"), QStringLiteral(".asf"), QStringLiteral(".rm"),
+                               QStringLiteral(".rmvb"), QStringLiteral(".f4v"), QStringLiteral(".mxf"), QStringLiteral(".dv")};
     return l;
 }
 
 const QStringList &audioExtensions() {
     static const QStringList l{QStringLiteral(".wav"), QStringLiteral(".mp3"), QStringLiteral(".ogg"), QStringLiteral(".ac3"), QStringLiteral(".m4a"),
-                               QStringLiteral(".flac"), QStringLiteral(".aac"), QStringLiteral(".opus"), QStringLiteral(".mka")};
+                               QStringLiteral(".flac"), QStringLiteral(".aac"), QStringLiteral(".opus"), QStringLiteral(".mka"),
+                               QStringLiteral(".oga"), QStringLiteral(".wma"), QStringLiteral(".aif"), QStringLiteral(".aiff"), QStringLiteral(".alac"),
+                               QStringLiteral(".mp2"), QStringLiteral(".eac3"), QStringLiteral(".dts"), QStringLiteral(".amr"), QStringLiteral(".ape"),
+                               QStringLiteral(".wv"), QStringLiteral(".weba")};
     return l;
 }
 

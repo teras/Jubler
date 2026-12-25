@@ -63,7 +63,8 @@ protected:
 enum class EncodeResult { Ok, UnknownCharset, Unmappable };
 // Encode `text` with the named charset (see Charsets::encode: "UTF-16" gets a
 // big-endian BOM, "UTF-32" is big-endian without one, as the Java wrote them).
-EncodeResult encodeText(const QString &text, const QString &encoding, QByteArray &out);
+// `bom`: a Unicode encoding starts with its byte-order mark.
+EncodeResult encodeText(const QString &text, const QString &encoding, QByteArray &out, bool bom = false);
 QString encodeErrorMessage(EncodeResult r, const QString &encoding);
 // Write bytes atomically: temp file next to the target, then rename over it.
 bool writeFileAtomically(const QString &path, const QByteArray &bytes, QString &error);

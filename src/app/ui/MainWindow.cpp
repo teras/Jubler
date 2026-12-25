@@ -931,6 +931,7 @@ MainWindow *MainWindow::loadFile(const SubFile &sfileIn, bool forceIntoSameWindo
         switch (FileCommunicator::loadFailure(path, raw)) {
             case FileCommunicator::LoadFailure::Unreadable: why = __("Could not read file {0}", QDir::toNativeSeparators(path)); break;
             case FileCommunicator::LoadFailure::Empty: why = __("The file is empty: it has no subtitles."); break;
+            case FileCommunicator::LoadFailure::Binary: why = __("The file is not a text file: it has no subtitles."); break;
             case FileCommunicator::LoadFailure::Encoding: why = __("Could not load file. Possibly an encoding error."); break;
         }
         QMessageBox::critical(this, __("Error while loading file"), why + unrecovered());
@@ -961,6 +962,7 @@ MainWindow *MainWindow::loadFile(const SubFile &sfileIn, bool forceIntoSameWindo
     work->setSubs(std::move(newsubs));
     work->ownFile_ = sfile.getSaveFile();
     work->recentOverride_.reset();
+    work->barFormatChosen_ = false;
     work->encodingBar_->showFor(encoding, work->mfile_.get(), work->subs_.get());
     work->encodingBar_->show();
     work->tbEncoding_->setChecked(true);
@@ -988,6 +990,7 @@ void MainWindow::saveFile(const SubFile &sfile) {
         ownFile_ = sfile.getSaveFile();
         recentOverride_.reset();   // the document is its file now
         showInfo();
+        refreshEncodingBar();
         AppContext::updateRecents();
         dispatchPluginEvent([](jubler::EventListener &l, jubler::Document &d) { l.afterSave(d); return true; });
     } else
@@ -1225,7 +1228,7 @@ void MainWindow::recentMenuCallback(const SubFile *sfile) {
         if (MainWindow *w = newFromVideo(sfile->getSaveFile(), false)) w->importRecentStream(stream, language);
         return;
     }
-    if (AppMediaFile::isVideoFile(sfile->getSaveFile())) {
+    if (AppMediaFile::isMediaFile(sfile->getSaveFile())) {
         newFromVideo(sfile->getSaveFile(), false);
         return;
     }
@@ -1237,7 +1240,7 @@ void MainWindow::fileOpen() {
     auto mf = std::make_unique<AppMediaFile>();
     const std::optional<SubFile> result = SubFileDialog::getLoadFile(this, mf.get());
     if (!result) return;
-    if (AppMediaFile::isVideoFile(result->getSaveFile())) {
+    if (AppMediaFile::isMediaFile(result->getSaveFile())) {
         newFromVideo(result->getSaveFile(), false);
         return;
     }
@@ -1590,6 +1593,7 @@ void MainWindow::reloadFromBar() {
     if (supportsFps) sfile.setFPS(encodingBar_->fps());
     Options::rememberEncoding(enc);
     if (subs_->hasLoadedBytes() && !subs_->getLoadedBytes().isEmpty()) {
+        sfile.setByteOrderMark(!FileCommunicator::bomEncoding(subs_->getLoadedBytes()).isNull());
         const QString data = FileCommunicator::decodeFrom(subs_->getLoadedBytes(), enc, false);
         if (!data.isNull()) {
             SubFile sf(sfile);
@@ -1598,20 +1602,30 @@ void MainWindow::reloadFromBar() {
             fresh->populate(sf, data, false);
             fresh->setLoadedBytes(subs_->getLoadedBytes());
             if (!fresh->isEmpty()) {
-                // Re-detection may pick another format than the one chosen on
-                // the bar; the bar's choice wins (JAVA_BUGS #15).
-                const SubFormatPtr chosen = Availabilities::formats().findFromName(encodingBar_->formatName());
+                // Re-detection may pick another format than the one the user
+                // chose on the bar; that choice wins (JAVA_BUGS #15). A format
+                // the bar only shows was detected from the old decoding (plain
+                // text out of a wrong encoding): the new detection replaces it.
+                const SubFormatPtr chosen = barFormatChosen_ ? Availabilities::formats().findFromName(encodingBar_->formatName()) : nullptr;
                 SubFile &fs = fresh->getSubFile();
                 if (chosen && (!fs.getFormat() || fs.getFormat()->getName() != chosen->getName())) {
                     fs.setFormat(chosen->newInstance());
                     fs.updateFileByType();
                 }
                 setSubs(std::move(fresh));
+                refreshEncodingBar();
                 return;
             }
         }
     }
     if (changed) { setUnsaved(true); showInfo(); }
+}
+
+// The bar follows the document's encoding, frame rate and format after a
+// reload or a save in another format.
+void MainWindow::refreshEncodingBar() {
+    if (subs_ && !encodingBar_->isHidden())
+        encodingBar_->showFor(subs_->getSubFile().getEncoding(), mfile_.get(), subs_.get());
 }
 
 void MainWindow::closeEncodingBar() {
@@ -1641,6 +1655,7 @@ void MainWindow::toggleEncodingBar() {
 void MainWindow::applyFormatFromBar(const SubFormatPtr &fmt) {
     if (!subs_ || !fmt) return;
     SubFile &sf = subs_->getSubFile();
+    barFormatChosen_ = true;
     if (sf.getFormat() && sf.getFormat()->getName() == fmt->getName()) return;
     sf.setFormat(fmt->newInstance());
     sf.updateFileByType();
@@ -1823,7 +1838,7 @@ void MainWindow::openFiles(const QStringList &paths, bool fromHere) {
     QStringList subtitles, videos;
     for (const QString &p : paths) {
         if (!QFileInfo(p).isFile()) continue;   // folders and the like are ignored (Java: isFile)
-        (AppMediaFile::isVideoFile(p) ? videos : subtitles).append(p);
+        (AppMediaFile::isMediaFile(p) ? videos : subtitles).append(p);
     }
     QPointer<MainWindow> target(this);
     for (const QString &p : std::as_const(subtitles)) {

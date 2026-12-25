@@ -142,6 +142,7 @@ public:
     void reloadFromBar();
     void applyFormatFromBar(const SubFormatPtr &fmt);
     void showEncodingBar();
+    void refreshEncodingBar();
     void closeEncodingBar();
     void toggleEncodingBar();
 
@@ -268,6 +269,9 @@ private:
     // The file the document was read from or last saved to: Save replaces only
     // this one without asking.
     QString ownFile_;
+    // The format on the encoding bar was picked by the user, not detected: a
+    // reload with another encoding or frame rate keeps it.
+    bool barFormatChosen_ = false;
     QAction *actAnalyse_ = nullptr, *actMaxVideo_ = nullptr;   // the preview may report before the menus exist
     QList<QAction *> columnActs_, columnPopupActs_;
     QAction *tbSave_, *tbEncoding_, *tbInfo_, *tbQuality_, *tbCut_, *tbCopy_, *tbPaste_, *tbUndo_, *tbRedo_, *tbSort_, *tbPreview_, *tbOrientation_, *tbNewVersion_;

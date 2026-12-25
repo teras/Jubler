@@ -142,7 +142,7 @@ public:
             error = {SaveError::Io, __("The {0} format could not write the subtitles", f_->name())};
             return false;
         }
-        const EncodeResult r = encodeText(text, ENCODING_, bytes);
+        const EncodeResult r = encodeText(text, ENCODING_, bytes, BOM_);
         if (r != EncodeResult::Ok) {
             error = {SaveError::Encoding, encodeErrorMessage(r, ENCODING_)};
             return false;

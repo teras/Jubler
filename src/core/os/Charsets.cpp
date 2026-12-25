@@ -332,6 +332,16 @@ QString decode(const QByteArray &bytes, const QString &nameIn, bool *error) {
     return QString();
 }
 
+QByteArray byteOrderMark(const QString &nameIn) {
+    const QString u = resolve(nameIn).toUpper();
+    if (u == QLatin1String("UTF-8") || u == QLatin1String("UTF8")) return QByteArray("\xEF\xBB\xBF", 3);
+    if (u == QLatin1String("UTF-16LE")) return QByteArray("\xFF\xFE", 2);
+    if (u == QLatin1String("UTF-16BE")) return QByteArray("\xFE\xFF", 2);
+    if (u == QLatin1String("UTF-32LE")) return QByteArray("\xFF\xFE\x00\x00", 4);
+    if (u == QLatin1String("UTF-32BE")) return QByteArray("\x00\x00\xFE\xFF", 4);
+    return QByteArray();
+}
+
 QByteArray encode(const QString &text, const QString &nameIn, EncodeStatus *status) {
     if (status) *status = EncodeStatus::Ok;
     const QString name = resolve(nameIn);

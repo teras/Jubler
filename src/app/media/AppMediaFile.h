@@ -75,7 +75,8 @@ public:
     AppMediaFile(const AppMediaFile &other);
     ~AppMediaFile() override;
 
-    static bool isVideoFile(const QString &path) { return MediaFilters::isVideo(path); }
+    // A video or an audio-only file: opened as the media of a document, never as subtitles.
+    static bool isMediaFile(const QString &path) { return MediaFilters::isMedia(path); }
     static QString videoFilterString() { return MediaFilters::videoFilter(); }
 
     // Make sure a valid video is set: true immediately when one exists (and
