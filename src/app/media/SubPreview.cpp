@@ -17,6 +17,7 @@
 #include <QToolBar>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <cmath>
 
 #include "app/Theme.h"
@@ -40,6 +41,46 @@ namespace {
 constexpr int ZOOM_INITIAL = 30;
 constexpr int ZOOM_CLICK = 5;   // slider positions per click of a zoom button
 constexpr int REFRESH_DEBOUNCE_MS = 100;   // the Java waited 300 ms (VLC)
+
+// A document whose format carries no styles (SRT and the like) is shown the way
+// players show such subtitles: with a solid outline, readable on white, yellow
+// or cyan video. Its own default style has no outline (only a soft shadow), so
+// the exported ASS gets an outline of 8 % of the font size (at least 1.5) on
+// every outlined style ("BorderStyle" 1) with a thinner one. ASS/SSA documents
+// keep their styles as authored.
+QByteArray withReadableOutline(const QByteArray &ass) {
+    QList<QByteArray> lines = ass.split('\n');
+    int nameCol = -1, sizeCol = -1, borderStyleCol = -1, outlineCol = -1;
+    bool inStyles = false;
+    for (QByteArray &raw : lines) {
+        const QByteArray line = raw.trimmed();
+        if (line.startsWith('[')) {
+            inStyles = line.contains("Styles]");
+            continue;
+        }
+        if (!inStyles) continue;
+        if (line.startsWith("Format:")) {
+            const QList<QByteArray> cols = line.mid(7).split(',');
+            for (int i = 0; i < cols.size(); ++i) {
+                const QByteArray c = cols[i].trimmed().toLower();
+                if (c == "name") nameCol = i;
+                else if (c == "fontsize") sizeCol = i;
+                else if (c == "borderstyle") borderStyleCol = i;
+                else if (c == "outline") outlineCol = i;
+            }
+            continue;
+        }
+        if (!line.startsWith("Style:") || sizeCol < 0 || borderStyleCol < 0 || outlineCol < 0) continue;
+        QList<QByteArray> fields = line.mid(6).split(',');
+        if (fields.size() <= std::max({nameCol, sizeCol, borderStyleCol, outlineCol})) continue;
+        if (fields[borderStyleCol].trimmed() != "1") continue;
+        const double minimum = std::max(1.5, fields[sizeCol].trimmed().toDouble() * 0.08);
+        if (fields[outlineCol].trimmed().toDouble() >= minimum) continue;
+        fields[outlineCol] = QByteArray::number(minimum, 'f', 1);
+        raw = "Style: " + fields.join(',').trimmed() + (raw.endsWith('\r') ? "\r" : "");
+    }
+    return lines.join('\n');
+}
 }  // namespace
 
 SubPreview::SubPreview(MainWindow *parent, QWidget *widget) : QWidget(widget), parent_(parent) {
@@ -473,6 +514,17 @@ void SubPreview::exportSubtitles() {
     QFile f(subFilePath_);
     QByteArray content;
     if (f.open(QIODevice::ReadOnly)) content = f.readAll();
+    f.close();
+    const SubFormatPtr own = subs->getSubFile().getFormat();
+    const bool styled = own && (own->getName() == QLatin1String("AdvancedSubStation") || own->getName() == QLatin1String("SubStationAlpha"));
+    if (!styled) {
+        const QByteArray readable = withReadableOutline(content);
+        if (readable != content && f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            f.write(readable);
+            f.close();
+        }
+        content = readable;
+    }
     if (content == lastExported_) return;
     lastExported_ = content;
     player_->setSubtitleFile(subFilePath_);
