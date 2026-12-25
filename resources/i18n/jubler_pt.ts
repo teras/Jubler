@@ -28,6 +28,18 @@
         <translation>%o é uma pasta na qual a ferramenta escreve</translation>
     </message>
     <message>
+        <source>&amp;Add to Custom Colors</source>
+        <translation>&amp;Adicionar às cores personalizadas</translation>
+    </message>
+    <message>
+        <source>&amp;Basic colors</source>
+        <translation>Cores &amp;básicas</translation>
+    </message>
+    <message>
+        <source>&amp;Custom colors</source>
+        <translation>Cores &amp;personalizadas</translation>
+    </message>
+    <message>
         <source>&amp;Edit</source>
         <translation>&amp;Editar</translation>
     </message>
@@ -36,12 +48,36 @@
         <translation>&amp;Arquivo</translation>
     </message>
     <message>
+        <source>&amp;Green:</source>
+        <translation>V&amp;erde:</translation>
+    </message>
+    <message>
+        <source>&amp;HTML:</source>
+        <translation>&amp;HTML:</translation>
+    </message>
+    <message>
         <source>&amp;Help</source>
         <translation>&amp;Ajuda</translation>
     </message>
     <message>
+        <source>&amp;Pick Screen Color</source>
+        <translation>&amp;Capturar cor da tela</translation>
+    </message>
+    <message>
+        <source>&amp;Red:</source>
+        <translation>&amp;Vermelho:</translation>
+    </message>
+    <message>
+        <source>&amp;Sat:</source>
+        <translation>&amp;Sat:</translation>
+    </message>
+    <message>
         <source>&amp;Tools</source>
         <translation>&amp;Ferramentas</translation>
+    </message>
+    <message>
+        <source>&amp;Val:</source>
+        <translation>&amp;Val:</translation>
     </message>
     <message>
         <source>-No parent available-</source>
@@ -98,6 +134,10 @@
     <message>
         <source>A parameter with this key already exists.</source>
         <translation>Já existe um parâmetro com esta chave.</translation>
+    </message>
+    <message>
+        <source>A&amp;lpha channel:</source>
+        <translation>Canal a&amp;lfa:</translation>
     </message>
     <message>
         <source>API key</source>
@@ -376,6 +416,10 @@ Todas as legendas contendo este estilo voltarão para o padrão</translation>
     <message>
         <source>Begin</source>
         <translation>Começar</translation>
+    </message>
+    <message>
+        <source>Bl&amp;ue:</source>
+        <translation>A&amp;zul:</translation>
     </message>
     <message>
         <source>Bold</source>
@@ -804,6 +848,12 @@ Todas as legendas contendo este estilo voltarão para o padrão</translation>
     <message>
         <source>Currently you have {0}</source>
         <translation>Atualmente você tem {0}</translation>
+    </message>
+    <message>
+        <source>Cursor at %1, %2
+Press ESC to cancel</source>
+        <translation>Cursor em %1, %2
+Pressione ESC para cancelar</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -1548,6 +1598,10 @@ Iniciar do começo.</translation>
     <message>
         <source>How to navigate with keyboard</source>
         <translation>Como navegar com o teclado</translation>
+    </message>
+    <message>
+        <source>Hu&amp;e:</source>
+        <translation>&amp;Matiz:</translation>
     </message>
     <message>
         <source>Hungarian</source>
@@ -2760,6 +2814,10 @@ Deseja usá-las nesta versão?</translation>
     <message>
         <source>Select All</source>
         <translation>Selecionar Todos</translation>
+    </message>
+    <message>
+        <source>Select Color</source>
+        <translation>Selecionar cor</translation>
     </message>
     <message>
         <source>Select a recipe to save.</source>

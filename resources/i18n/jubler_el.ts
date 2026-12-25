@@ -28,6 +28,18 @@
         <translation>%o είναι ένας φάκελος μέσα στον οποίο γράφει το εργαλείο</translation>
     </message>
     <message>
+        <source>&amp;Add to Custom Colors</source>
+        <translation>Προσ&amp;θήκη στα προσαρμοσμένα χρώματα</translation>
+    </message>
+    <message>
+        <source>&amp;Basic colors</source>
+        <translation>&amp;Βασικά χρώματα</translation>
+    </message>
+    <message>
+        <source>&amp;Custom colors</source>
+        <translation>&amp;Προσαρμοσμένα χρώματα</translation>
+    </message>
+    <message>
         <source>&amp;Edit</source>
         <translation>&amp;Επεξεργασία</translation>
     </message>
@@ -36,12 +48,36 @@
         <translation>&amp;Αρχείο</translation>
     </message>
     <message>
+        <source>&amp;Green:</source>
+        <translation>&amp;Πράσινο:</translation>
+    </message>
+    <message>
+        <source>&amp;HTML:</source>
+        <translation>&amp;HTML:</translation>
+    </message>
+    <message>
         <source>&amp;Help</source>
         <translation>&amp;Βοήθεια</translation>
     </message>
     <message>
+        <source>&amp;Pick Screen Color</source>
+        <translation>Λήψη χρώματος από την &amp;οθόνη</translation>
+    </message>
+    <message>
+        <source>&amp;Red:</source>
+        <translation>&amp;Κόκκινο:</translation>
+    </message>
+    <message>
+        <source>&amp;Sat:</source>
+        <translation>&amp;Κορεσμός:</translation>
+    </message>
+    <message>
         <source>&amp;Tools</source>
         <translation>Ε&amp;ργαλεία</translation>
+    </message>
+    <message>
+        <source>&amp;Val:</source>
+        <translation>&amp;Φωτεινότητα:</translation>
     </message>
     <message>
         <source>-No parent available-</source>
@@ -98,6 +134,10 @@
     <message>
         <source>A parameter with this key already exists.</source>
         <translation>Υπάρχει ήδη παράμετρος με αυτό το κλειδί.</translation>
+    </message>
+    <message>
+        <source>A&amp;lpha channel:</source>
+        <translation>Κανάλι &amp;alpha:</translation>
     </message>
     <message>
         <source>API key</source>
@@ -376,6 +416,10 @@ All subtitles having this style will fall back to default</source>
     <message>
         <source>Begin</source>
         <translation>Αρχή</translation>
+    </message>
+    <message>
+        <source>Bl&amp;ue:</source>
+        <translation>&amp;Μπλε:</translation>
     </message>
     <message>
         <source>Bold</source>
@@ -804,6 +848,12 @@ All subtitles having this style will fall back to default</source>
     <message>
         <source>Currently you have {0}</source>
         <translation>Αυτή τη στιγμή έχεις {0}</translation>
+    </message>
+    <message>
+        <source>Cursor at %1, %2
+Press ESC to cancel</source>
+        <translation>Δείκτης στο %1, %2
+Πάτησε ESC για ακύρωση</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -1548,6 +1598,10 @@ Start from the beginnning.</source>
     <message>
         <source>How to navigate with keyboard</source>
         <translation>Πλοήγηση με το πληκτρολόγιο</translation>
+    </message>
+    <message>
+        <source>Hu&amp;e:</source>
+        <translation>Από&amp;χρωση:</translation>
     </message>
     <message>
         <source>Hungarian</source>
@@ -2760,6 +2814,10 @@ Do you want to use them in this version?</source>
     <message>
         <source>Select All</source>
         <translation>Επιλογή όλων</translation>
+    </message>
+    <message>
+        <source>Select Color</source>
+        <translation>Επιλογή χρώματος</translation>
     </message>
     <message>
         <source>Select a recipe to save.</source>

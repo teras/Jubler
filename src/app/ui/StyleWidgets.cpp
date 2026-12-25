@@ -18,6 +18,7 @@
 #include <QScreen>
 #include <QSlider>
 #include <QVBoxLayout>
+#include <functional>
 
 #include "app/Theme.h"
 #include "core/i18n/I18N.h"
@@ -25,9 +26,11 @@
 
 // ---- alphaColorIcon -------------------------------------------------------------
 
+// The swatch's one-pixel frame is mid grey: a black or white colour (the
+// default outline is black) stays visible on a dark and on a light palette.
 QIcon alphaColorIcon(const std::optional<AlphaColor> &c, int size) {
     QPixmap pm(size, size);
-    pm.fill(Qt::black);
+    pm.fill(QColor(0x90, 0x90, 0x90));
     if (c) {
         QPainter p(&pm);
         const int w = size - 2, h = size - 2;
@@ -45,6 +48,28 @@ QIcon alphaColorIcon(const std::optional<AlphaColor> &c, int size) {
 }
 
 // ---- AlphaColorDialog -----------------------------------------------------------
+
+namespace {
+// QColorDialog embedded as a plain widget. As a QDialog it still handles
+// [ESCAPE]/[RETURN] itself and hides, which left the chooser with only the
+// alpha group: the outer dialog's buttons handle them instead.
+class EmbeddedColorDialog : public QColorDialog {
+public:
+    EmbeddedColorDialog(QWidget *parent, std::function<void(int)> finished)
+        : QColorDialog(parent), finished_(std::move(finished)) {}
+    void done(int result) override { finished_(result); }
+
+private:
+    std::function<void(int)> finished_;
+};
+
+// Qt's own texts of the colour dialog, for the catalog: Qt ships no Greek,
+// Portuguese or Serbian translation of them, and these are asked after Qt's.
+[[maybe_unused]] const char *const COLOR_DIALOG_TEXTS[] = {
+    N__("Hu&e:"), N__("&Sat:"), N__("&Val:"), N__("&Red:"), N__("&Green:"), N__("Bl&ue:"), N__("A&lpha channel:"),
+    N__("&HTML:"), N__("Select Color"), N__("&Basic colors"), N__("&Custom colors"), N__("&Add to Custom Colors"),
+    N__("&Pick Screen Color"), N__("Cursor at %1, %2\nPress ESC to cancel")};
+}  // namespace
 
 class AlphaColorDialog::AlphaPanel : public QWidget {
 public:
@@ -84,15 +109,16 @@ AlphaColorDialog::AlphaColorDialog(QWidget *parent) : QDialog(parent) {
     al->addWidget(slider_);
     al->addWidget(preview_, 0, Qt::AlignHCenter);
     layout->addWidget(alphaGroup);
-    chooser_ = new QColorDialog(this);
-    chooser_->setWindowFlags(Qt::Widget);
-    chooser_->setOptions(QColorDialog::NoButtons | QColorDialog::DontUseNativeDialog);
-    layout->addWidget(chooser_);
     auto *buttons = new QDialogButtonBox(this);
     QPushButton *ok = buttons->addButton(__("OK"), QDialogButtonBox::AcceptRole);
     QPushButton *cancel = buttons->addButton(__("Cancel"), QDialogButtonBox::RejectRole);
+    chooser_ = new EmbeddedColorDialog(this, [ok, cancel](int result) { (result == QDialog::Accepted ? ok : cancel)->click(); });
+    chooser_->setWindowFlags(Qt::Widget);
+    chooser_->setOptions(QColorDialog::NoButtons | QColorDialog::DontUseNativeDialog);
+    layout->insertWidget(1, chooser_);
     QPushButton *reset = buttons->addButton(__("Reset"), QDialogButtonBox::ResetRole);
     layout->addWidget(buttons);
+    ok->setDefault(true);
     connect(chooser_, &QColorDialog::currentColorChanged, this, [this](const QColor &c) { preview_->setColorOnly(c); });
     connect(slider_, &QSlider::valueChanged, this, [this](int a) { preview_->setAlphaOnly(a); });
     connect(ok, &QPushButton::clicked, this, [this]() {

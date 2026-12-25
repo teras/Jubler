@@ -28,6 +28,18 @@
         <translation>%o je fascikla u koju alat upisuje</translation>
     </message>
     <message>
+        <source>&amp;Add to Custom Colors</source>
+        <translation>&amp;Dodaj u prilagođene boje</translation>
+    </message>
+    <message>
+        <source>&amp;Basic colors</source>
+        <translation>&amp;Osnovne boje</translation>
+    </message>
+    <message>
+        <source>&amp;Custom colors</source>
+        <translation>&amp;Prilagođene boje</translation>
+    </message>
+    <message>
         <source>&amp;Edit</source>
         <translation>&amp;Uredi</translation>
     </message>
@@ -36,12 +48,36 @@
         <translation>&amp;Fajl</translation>
     </message>
     <message>
+        <source>&amp;Green:</source>
+        <translation>&amp;Zelena:</translation>
+    </message>
+    <message>
+        <source>&amp;HTML:</source>
+        <translation>&amp;HTML:</translation>
+    </message>
+    <message>
         <source>&amp;Help</source>
         <translation>&amp;Pomoc</translation>
     </message>
     <message>
+        <source>&amp;Pick Screen Color</source>
+        <translation>&amp;Uzmi boju sa ekrana</translation>
+    </message>
+    <message>
+        <source>&amp;Red:</source>
+        <translation>&amp;Crvena:</translation>
+    </message>
+    <message>
+        <source>&amp;Sat:</source>
+        <translation>&amp;Zasićenost:</translation>
+    </message>
+    <message>
         <source>&amp;Tools</source>
         <translation>&amp;Alatke</translation>
+    </message>
+    <message>
+        <source>&amp;Val:</source>
+        <translation>&amp;Vrednost:</translation>
     </message>
     <message>
         <source>-No parent available-</source>
@@ -98,6 +134,10 @@
     <message>
         <source>A parameter with this key already exists.</source>
         <translation>Parametar sa ovim ključem već postoji.</translation>
+    </message>
+    <message>
+        <source>A&amp;lpha channel:</source>
+        <translation>&amp;Alfa kanal:</translation>
     </message>
     <message>
         <source>API key</source>
@@ -376,6 +416,10 @@ Svi subtitlovi koji koriste ovaj stil ce biti vraceni na fabricki podesno</trans
     <message>
         <source>Begin</source>
         <translation>Početak</translation>
+    </message>
+    <message>
+        <source>Bl&amp;ue:</source>
+        <translation>&amp;Plava:</translation>
     </message>
     <message>
         <source>Bold</source>
@@ -804,6 +848,12 @@ Svi subtitlovi koji koriste ovaj stil ce biti vraceni na fabricki podesno</trans
     <message>
         <source>Currently you have {0}</source>
         <translation>Trenutno imate {0}</translation>
+    </message>
+    <message>
+        <source>Cursor at %1, %2
+Press ESC to cancel</source>
+        <translation>Kursor na %1, %2
+Pritisni ESC za otkazivanje</translation>
     </message>
     <message>
         <source>Custom</source>
@@ -1548,6 +1598,10 @@ Startuj od pocetka.</translation>
     <message>
         <source>How to navigate with keyboard</source>
         <translation>Kako se kretati pomoću tastature</translation>
+    </message>
+    <message>
+        <source>Hu&amp;e:</source>
+        <translation>&amp;Nijansa:</translation>
     </message>
     <message>
         <source>Hungarian</source>
@@ -2760,6 +2814,10 @@ Da li želite da ih koristite u ovoj verziji?</translation>
     <message>
         <source>Select All</source>
         <translation>Obelezi sve</translation>
+    </message>
+    <message>
+        <source>Select Color</source>
+        <translation>Izbor boje</translation>
     </message>
     <message>
         <source>Select a recipe to save.</source>

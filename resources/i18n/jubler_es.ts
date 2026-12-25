@@ -28,6 +28,18 @@
         <translation>%o es una carpeta en la que escribe la herramienta</translation>
     </message>
     <message>
+        <source>&amp;Add to Custom Colors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Basic colors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Custom colors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&amp;Edit</source>
         <translation>&amp;Editar</translation>
     </message>
@@ -36,12 +48,36 @@
         <translation>&amp;Fichero</translation>
     </message>
     <message>
+        <source>&amp;Green:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;HTML:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&amp;Help</source>
         <translation>&amp;Ayuda</translation>
     </message>
     <message>
+        <source>&amp;Pick Screen Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Red:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Sat:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&amp;Tools</source>
         <translation>&amp;Utilidades</translation>
+    </message>
+    <message>
+        <source>&amp;Val:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>-No parent available-</source>
@@ -98,6 +134,10 @@
     <message>
         <source>A parameter with this key already exists.</source>
         <translation>Ya existe un parámetro con esta clave.</translation>
+    </message>
+    <message>
+        <source>A&amp;lpha channel:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>API key</source>
@@ -376,6 +416,10 @@ Todos los subtítulos que lo estén usando pasarán a tener el estilo por defect
     <message>
         <source>Begin</source>
         <translation>Comenzar</translation>
+    </message>
+    <message>
+        <source>Bl&amp;ue:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Bold</source>
@@ -804,6 +848,11 @@ Todos los subtítulos que lo estén usando pasarán a tener el estilo por defect
     <message>
         <source>Currently you have {0}</source>
         <translation>Actualmente tienes {0}</translation>
+    </message>
+    <message>
+        <source>Cursor at %1, %2
+Press ESC to cancel</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Custom</source>
@@ -1548,6 +1597,10 @@ Comienzo desde el principio.</translation>
     <message>
         <source>How to navigate with keyboard</source>
         <translation>Cómo navegar con el teclado</translation>
+    </message>
+    <message>
+        <source>Hu&amp;e:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Hungarian</source>
@@ -2760,6 +2813,10 @@ Do you want to use them in this version?</source>
     <message>
         <source>Select All</source>
         <translation>Elegirlos todos</translation>
+    </message>
+    <message>
+        <source>Select Color</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select a recipe to save.</source>

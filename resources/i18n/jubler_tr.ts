@@ -28,6 +28,18 @@
         <translation>%o, aracın içine yazdığı bir klasördür</translation>
     </message>
     <message>
+        <source>&amp;Add to Custom Colors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Basic colors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Custom colors</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&amp;Edit</source>
         <translation>Dü&amp;zenle</translation>
     </message>
@@ -36,12 +48,36 @@
         <translation>&amp;Dosya</translation>
     </message>
     <message>
+        <source>&amp;Green:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;HTML:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&amp;Help</source>
         <translation>&amp;Yardım</translation>
     </message>
     <message>
+        <source>&amp;Pick Screen Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Red:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;Sat:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&amp;Tools</source>
         <translation>&amp;Araçlar</translation>
+    </message>
+    <message>
+        <source>&amp;Val:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>-No parent available-</source>
@@ -98,6 +134,10 @@
     <message>
         <source>A parameter with this key already exists.</source>
         <translation>Bu anahtara sahip bir parametre zaten var.</translation>
+    </message>
+    <message>
+        <source>A&amp;lpha channel:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>API key</source>
@@ -376,6 +416,10 @@ All subtitles having this style will fall back to default</source>
     <message>
         <source>Begin</source>
         <translation>Başla</translation>
+    </message>
+    <message>
+        <source>Bl&amp;ue:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Bold</source>
@@ -804,6 +848,11 @@ All subtitles having this style will fall back to default</source>
     <message>
         <source>Currently you have {0}</source>
         <translation>Şu anda sahipsiniz {0}</translation>
+    </message>
+    <message>
+        <source>Cursor at %1, %2
+Press ESC to cancel</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Custom</source>
@@ -1548,6 +1597,10 @@ Baştan başla.</translation>
     <message>
         <source>How to navigate with keyboard</source>
         <translation>Klavye ile nasıl gezinilir</translation>
+    </message>
+    <message>
+        <source>Hu&amp;e:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Hungarian</source>
@@ -2760,6 +2813,10 @@ Bunları bu sürümde kullanmak ister misiniz?</translation>
     <message>
         <source>Select All</source>
         <translation>Tümünü seç</translation>
+    </message>
+    <message>
+        <source>Select Color</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Select a recipe to save.</source>

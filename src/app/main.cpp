@@ -160,7 +160,14 @@ public:
     using QTranslator::QTranslator;
     bool isEmpty() const override { return false; }
     QString translate(const char *context, const char *sourceText, const char *, int) const override {
-        if (!context || qstrcmp(context, "QPlatformTheme") != 0 || !sourceText) return QString();
+        if (!context || !sourceText) return QString();
+        // The colour chooser's texts, from the catalog where Jubler translates
+        // them (languages Qt has no translation of); Qt's own otherwise.
+        if (qstrcmp(context, "QColorDialog") == 0) {
+            const QString t = QCoreApplication::translate("jubler", sourceText);
+            return t == QString::fromUtf8(sourceText) ? QString() : t;
+        }
+        if (qstrcmp(context, "QPlatformTheme") != 0) return QString();
         const QString plain = QString::fromUtf8(sourceText).remove(QLatin1Char('&'));
         const QString t = QCoreApplication::translate("jubler", plain.toUtf8().constData());
         return t == plain ? QString() : t;
