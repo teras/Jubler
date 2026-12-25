@@ -46,9 +46,13 @@ AnnouncementBanner::AnnouncementBanner(QWidget *parent) : QWidget(parent), net_(
     layout_->setContentsMargins(0, 0, 0, 0);
     layout_->setSpacing(0);
     setAutoFillBackground(true);
-    QPalette p = palette();
-    p.setColor(QPalette::Window, Theme::isDark() ? QColor(96, 79, 32) : QColor(244, 227, 174));
-    setPalette(p);
+    const auto tint = [this]() {
+        QPalette p = palette();
+        p.setColor(QPalette::Window, Theme::isDark() ? QColor(96, 79, 32) : QColor(244, 227, 174));
+        setPalette(p);
+    };
+    tint();
+    Theme::onPaletteChange(this, tint);
     bool exists = false;
     const QList<Item> c = cached(&exists);
     if (exists && !c.isEmpty())   // an empty cached list shows the offline row too
@@ -209,9 +213,13 @@ void AnnouncementBanner::populate(const QList<Item> &items, bool online) {
             sep->setFrameShape(QFrame::NoFrame);
             sep->setFixedHeight(1);
             sep->setAutoFillBackground(true);
-            QPalette sp = sep->palette();
-            sp.setColor(QPalette::Window, Theme::isDark() ? QColor(255, 255, 255, 40) : QColor(0, 0, 0, 40));
-            sep->setPalette(sp);
+            const auto tint = [sep]() {
+                QPalette sp = sep->palette();
+                sp.setColor(QPalette::Window, Theme::isDark() ? QColor(255, 255, 255, 40) : QColor(0, 0, 0, 40));
+                sep->setPalette(sp);
+            };
+            tint();
+            Theme::onPaletteChange(sep, tint);
             layout_->addWidget(sep);
         }
         loadIcon(it, icon, online);

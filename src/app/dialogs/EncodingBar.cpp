@@ -222,9 +222,13 @@ void RateChooser::setChooserEnabled(bool enabled) {
 
 EncodingBar::EncodingBar(QWidget *parent) : QWidget(parent) {
     setAutoFillBackground(true);
-    QPalette pal = palette();
-    pal.setColor(QPalette::Window, Theme::isDark() ? QColor(0x2C, 0x3E, 0x57) : QColor(0xD3, 0xE6, 0xF8));
-    setPalette(pal);
+    const auto tint = [this]() {
+        QPalette pal = palette();
+        pal.setColor(QPalette::Window, Theme::isDark() ? QColor(0x2C, 0x3E, 0x57) : QColor(0xD3, 0xE6, 0xF8));
+        setPalette(pal);
+    };
+    tint();
+    Theme::onPaletteChange(this, tint);
     auto *rows = new QVBoxLayout(this);
     rows->setContentsMargins(12, 3, 8, 3);
     rows->setSpacing(3);

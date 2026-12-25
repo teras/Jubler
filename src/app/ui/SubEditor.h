@@ -51,8 +51,13 @@ public:
     void clear();   // no icon and no text (before the first metrics)
 
 private:
+    // Icon and colour from the palette of the moment (again when it changes).
+    void paint();
+
     QString icon_;
     QLabel *iconL_, *textL_;
+    bool shown_ = false;   // an icon is shown (not cleared)
+    bool error_ = false;
 };
 
 class SubEditor : public QWidget {

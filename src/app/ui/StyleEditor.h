@@ -65,6 +65,7 @@ private:
 
     QLineEdit *name_;
     QWidget *dirty_;
+    bool nameDirty_ = false;
     QPushButton *cloneB_, *deleteB_;
     QToolButton *saveB_;
     QComboBox *fontName_, *fontSize_;

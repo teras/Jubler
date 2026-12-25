@@ -10,7 +10,10 @@
 #include <QColorSpace>
 #include <QFile>
 #include <QHash>
+#include <QIconEngine>
+#include <QLabel>
 #include <QPainter>
+#include <QTimer>
 #include <QPalette>
 #include <QProxyStyle>
 #include <QStyle>
@@ -205,18 +208,114 @@ QPixmap rawPixmap(const QString &name, int width, IconStatus status, const QColo
 }
 }  // namespace
 
+namespace {
 // Icons drawn with `currentColor` get their own disabled pixmaps in the
 // palette's disabled text colour: Qt's generated disabled pixmap keeps a black
 // ▼ nearly black on a light palette and makes a light one vanish on a dark one.
-QIcon icon(const QString &name, IconStatus status, double resize) {
-    QIcon ic;
-    const bool ink = usesInk(name);
-    for (int base : {16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64, 72, 96, 128}) {
-        const int size = qRound(base * resize);
-        ic.addPixmap(rawPixmap(name, size, status, inkColor()));   // also when checked: the Java kept the colours
-        if (ink) ic.addPixmap(rawPixmap(name, size, status, inkColor(QPalette::Disabled)), QIcon::Disabled);
+// Every pixmap is drawn when asked for, with the palette of that moment.
+class ThemedIconEngine : public QIconEngine {
+public:
+    ThemedIconEngine(const QString &name, IconStatus status) : name_(name), status_(status) {}
+
+    QIconEngine *clone() const override { return new ThemedIconEngine(name_, status_); }
+    QString key() const override { return QStringLiteral("JublerThemedIcon"); }
+
+    // The SVG's aspect ratio, fitted into `size`.
+    QSize actualSize(const QSize &size, QIcon::Mode, QIcon::State) override {
+        const QSize natural = naturalSize(name_);
+        if (natural.isEmpty() || size.isEmpty()) return size;
+        return natural.scaled(size, Qt::KeepAspectRatio);
     }
-    return ic;
+
+    QList<QSize> availableSizes(QIcon::Mode mode, QIcon::State state) override {
+        QList<QSize> sizes;
+        for (int base : {16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64, 72, 96, 128})
+            sizes.append(actualSize(QSize(base, base), mode, state));
+        return sizes;
+    }
+
+    QPixmap pixmap(const QSize &size, QIcon::Mode mode, QIcon::State state) override { return scaledPixmap(size, mode, state, 1.0); }
+
+    QPixmap scaledPixmap(const QSize &size, QIcon::Mode mode, QIcon::State state, qreal scale) override {
+        const int width = qMax(1, qRound(actualSize(size, mode, state).width() * scale));
+        QPixmap pm;
+        if (mode != QIcon::Disabled) {
+            pm = rawPixmap(name_, width, status_, inkColor());   // also when checked: the Java kept the colours
+        } else if (usesInk(name_)) {
+            pm = rawPixmap(name_, width, status_, inkColor(QPalette::Disabled));
+        } else {
+            QStyleOption opt;
+            opt.palette = QApplication::palette();
+            pm = QApplication::style()->generatedIconPixmap(QIcon::Disabled, rawPixmap(name_, width, status_, inkColor()), &opt);
+        }
+        pm.setDevicePixelRatio(scale);
+        return pm;
+    }
+
+    void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State state) override {
+        const qreal scale = painter->device() ? painter->device()->devicePixelRatio() : 1.0;
+        const QPixmap pm = scaledPixmap(rect.size(), mode, state, scale);
+        QRect target(QPoint(0, 0), pm.deviceIndependentSize().toSize());
+        target.moveCenter(rect.center());
+        painter->drawPixmap(target, pm);
+    }
+
+private:
+    QString name_;
+    IconStatus status_;
+};
+
+// Sends paletteChanged() once for every burst of application palette changes
+// (a switch of the system's scheme comes as a palette change and a theme change).
+class PaletteWatcher : public QObject {
+    Q_OBJECT
+public:
+    static PaletteWatcher *instance() {
+        static PaletteWatcher *watcher = new PaletteWatcher(qApp);
+        return watcher;
+    }
+
+signals:
+    void paletteChanged();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *e) override {
+        if (watched == qApp && (e->type() == QEvent::ApplicationPaletteChange || e->type() == QEvent::ThemeChange))
+            schedule();
+        return false;
+    }
+
+private:
+    explicit PaletteWatcher(QObject *parent) : QObject(parent) {
+        qApp->installEventFilter(this);
+        connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &PaletteWatcher::schedule);
+    }
+
+    void schedule() {
+        if (pending_) return;
+        pending_ = true;
+        // After Qt has applied the new palette everywhere.
+        QTimer::singleShot(0, this, [this]() {
+            pending_ = false;
+            emit paletteChanged();
+        });
+    }
+
+    bool pending_ = false;
+};
+}  // namespace
+
+QIcon icon(const QString &name, IconStatus status) {
+    return QIcon(new ThemedIconEngine(name, status));
+}
+
+void onPaletteChange(QObject *context, std::function<void()> fn) {
+    QObject::connect(PaletteWatcher::instance(), &PaletteWatcher::paletteChanged, context, std::move(fn));
+}
+
+void setLabelPixmap(QLabel *label, const QString &name, int width, IconStatus status) {
+    label->setPixmap(pixmap(name, width, status));
+    onPaletteChange(label, [label, name, width, status]() { label->setPixmap(pixmap(name, width, status)); });
 }
 
 namespace {
@@ -356,3 +455,5 @@ QCursor cursor(Qt::CursorShape shape) {
 }
 
 }  // namespace Theme
+
+#include "Theme.moc"

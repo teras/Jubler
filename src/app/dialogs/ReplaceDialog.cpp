@@ -27,7 +27,7 @@ ReplaceDialog::ReplaceDialog(MainWindow *window, int startRow) : QDialog(window)
     setModal(false);
     auto *outer = new QGridLayout(this);
     auto *icon = new QLabel(this);
-    icon->setPixmap(Theme::pixmap(QStringLiteral("find"), Theme::naturalSize(QStringLiteral("find")).width()));
+    Theme::setLabelPixmap(icon, QStringLiteral("find"), Theme::naturalSize(QStringLiteral("find")).width());
     icon->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
     icon->setContentsMargins(0, 30, 8, 0);
     outer->addWidget(icon, 0, 0, 3, 1);

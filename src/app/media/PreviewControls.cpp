@@ -188,7 +188,7 @@ PreviewControls::PreviewControls(MpvPlayer *player, QWidget *parent) : QWidget(p
         auto *v = new QVBoxLayout(w);
         v->setContentsMargins(4, 4, 4, 4);
         auto *ic = new QLabel(w);
-        ic->setPixmap(Theme::pixmap(icon, Theme::naturalSize(icon, 0.45).width()));
+        Theme::setLabelPixmap(ic, icon, Theme::naturalSize(icon, 0.45).width());
         ic->setAlignment(Qt::AlignHCenter);
         slider = new QSlider(Qt::Vertical, w);
         slider->setRange(0, max);

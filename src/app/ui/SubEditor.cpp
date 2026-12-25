@@ -74,26 +74,40 @@ MetricLabel::MetricLabel(const QString &icon, const QString &tip, QWidget *paren
     lay->addWidget(iconL_);
     lay->addWidget(textL_);
     setMetric(QString(), false);
+    Theme::onPaletteChange(this, [this]() { paint(); });
 }
 
 void MetricLabel::clear() {
+    shown_ = false;
     iconL_->clear();
     textL_->clear();
     textL_->hide();
 }
 
 void MetricLabel::setMetric(const QString &text, bool error) {
-    iconL_->setPixmap(Theme::pixmap(icon_, Theme::naturalSize(icon_).width(), error ? Theme::IconStatus::ERROR : Theme::IconStatus::NORMAL));
+    shown_ = true;
+    error_ = error;
     textL_->setText(text);
     textL_->setVisible(!text.isEmpty());
-    QPalette p = textL_->palette();
-    p.setColor(QPalette::WindowText, error ? INFOC_E : (Theme::isDark() ? QColor(Qt::white) : QColor(Qt::black)));
+    paint();
+}
+
+void MetricLabel::paint() {
+    if (!shown_) return;
+    iconL_->setPixmap(Theme::pixmap(icon_, Theme::naturalSize(icon_).width(), error_ ? Theme::IconStatus::ERROR : Theme::IconStatus::NORMAL));
+    QPalette p;   // nothing set: the palette is inherited, so it follows a change
+    if (error_) p.setColor(QPalette::WindowText, INFOC_E);
+    else p.setColor(QPalette::WindowText, Theme::isDark() ? QColor(Qt::white) : QColor(Qt::black));
     textL_->setPalette(p);
 }
 
 SubEditor::SubEditor(EditorHost *host, QWidget *parent) : QWidget(parent), host_(host) {
     buildUi();
     setEnabledPanel(false);
+    // The unstyled text takes the palette's text colour into its formatting.
+    Theme::onPaletteChange(this, [this]() {
+        if (panelEnabled_ && entry_) applyEntryFormatting();
+    });
 }
 
 void SubEditor::buildUi() {
@@ -240,7 +254,7 @@ void SubEditor::buildUi() {
     durationL_ = metricLabel(QStringLiteral("dur"), __("Duration"), styleP_);
     compactL_ = metricLabel(QStringLiteral("compact"), __("Subtitle could be compacted into fewer lines"), styleP_);
     unsavedL_ = new QLabel(styleP_);
-    unsavedL_->setPixmap(Theme::pixmap(QStringLiteral("save"), Theme::naturalSize(QStringLiteral("save")).width()));
+    Theme::setLabelPixmap(unsavedL_, QStringLiteral("save"), Theme::naturalSize(QStringLiteral("save")).width());
     unsavedL_->setEnabled(false);
     for (MetricLabel *l : {totalL_, newlineL_, lineCharsL_, cpsL_, fillL_, durationL_, compactL_})
         sl->addWidget(l);
@@ -360,7 +374,7 @@ void SubEditor::setEnabledPanel(bool enabled) {
     styleListC_->setEnabled(enabled && styleListC_->count() > 1);
     lockTimeSpinners(enabled);
     if (!enabled || !entry_) {
-        text_->setPalette(QApplication::palette());
+        text_->setPalette(QPalette());
     } else
         showStyle();
 }
@@ -526,7 +540,7 @@ void SubEditor::applyEntryFormatting() {
     QTextCharFormat plain;
     c.setCharFormat(plain);
     const SubStylePtr style = entry_->getStyle() ? entry_->getStyle() : host_->subtitles()->getStyleList().get(0);
-    QPalette pal = QApplication::palette();
+    QPalette pal;   // the application's: only what is set here stays fixed
     if (showStyleB_->isChecked() && style) {
         pal.setColor(QPalette::Base, style->color(StyleType::SHADOW).color());
         pal.setColor(QPalette::Text, style->color(StyleType::PRIMARY).color());
@@ -584,7 +598,7 @@ void SubEditor::applyEntryFormatting() {
     } else {
         // Without the style: the palette's own text area (white on a light
         // palette, dark on a dark one), docked or detached alike.
-        text_->setPalette(pal);
+        text_->setPalette(QPalette());
         QTextCharFormat f;
         f.setFontFamilies({WebSafeFonts::renderFamily(QStringLiteral("Arial"))});
         f.setProperty(QTextFormat::FontPixelSize, 24);

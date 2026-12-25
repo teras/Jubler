@@ -35,6 +35,7 @@ StyleEditor::StyleEditor(SubStyleList &styles, QWidget *parent) : QDialog(parent
     auto *nameRow = new QHBoxLayout;
     dirty_ = new QWidget(this);
     dirty_->setAutoFillBackground(true);
+    Theme::onPaletteChange(dirty_, [this]() { markNameDirty(nameDirty_); });
     auto *dl = new QHBoxLayout(dirty_);
     dl->setContentsMargins(2, 2, 2, 2);
     name_ = new QLineEdit(dirty_);
@@ -374,9 +375,13 @@ void StyleEditor::updatePreview() {
 // A typed but not yet stored name (stored with [RETURN]) gets a thin red frame;
 // a stored one shows none.
 void StyleEditor::markNameDirty(bool dirty) {
-    QPalette p = dirty_->palette();
-    p.setColor(QPalette::Window, dirty ? (Theme::isDark() ? QColor(0xE5, 0x73, 0x73) : QColor(0xD3, 0x2F, 0x2F))
-                                       : palette().color(QPalette::Window));
+    nameDirty_ = dirty;
+    if (!dirty) {
+        dirty_->setPalette(QPalette());   // the dialog's own background, whatever the scheme
+        return;
+    }
+    QPalette p;
+    p.setColor(QPalette::Window, Theme::isDark() ? QColor(0xE5, 0x73, 0x73) : QColor(0xD3, 0x2F, 0x2F));
     dirty_->setPalette(p);
 }
 

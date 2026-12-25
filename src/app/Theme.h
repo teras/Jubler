@@ -15,6 +15,11 @@
 #include <QPixmap>
 #include <QString>
 
+#include <functional>
+
+class QLabel;
+class QObject;
+
 // Icon loading with the Java `IconStatus` filters, port of `Theme`.
 namespace Theme {
 
@@ -30,12 +35,19 @@ int iconSize();
 QFont adjustFont(QFont font, double javaPixels);
 QSize naturalSize(const QString &name, double factor = 1.0);   // × the Java's loadIcon factor
 // An icon by resource name ("bold" → :/icons/bold.svg) with an optional
-// status filter and size multiplier.
-QIcon icon(const QString &name, IconStatus status = IconStatus::NORMAL, double resize = 1.0);
+// status filter. Drawn when shown, with the palette of
+// that moment, so it follows a change between Light and Dark.
+QIcon icon(const QString &name, IconStatus status = IconStatus::NORMAL);
 QPixmap pixmap(const QString &name, int size, IconStatus status = IconStatus::NORMAL);
 QImage filtered(const QImage &src, IconStatus status);
 // True when the palette is dark (window background luminance).
 bool isDark();
+// `fn` runs whenever the application palette changes (the system switching
+// between Light and Dark while Jubler runs), for as long as `context` lives:
+// for colours and pixmaps worked out from the palette once.
+void onPaletteChange(QObject *context, std::function<void()> fn);
+// The label shows `pixmap(name, width, status)`, drawn again when the palette changes.
+void setLabelPixmap(QLabel *label, const QString &name, int width, IconStatus status = IconStatus::NORMAL);
 // Apply the "Theme variation" preference (0 AUTO, 1 LIGHT, 2 DARK) once,
 // before the first window: through Qt's colour scheme where the platform
 // supports it, otherwise with an explicit light/dark palette.

@@ -46,7 +46,7 @@ SpellDialog::SpellDialog(QWidget *parent, std::shared_ptr<SpellChecker> checker,
     lay->addWidget(context_);
     auto *wordRow = new QHBoxLayout();
     auto *icon = new QLabel(this);
-    icon->setPixmap(Theme::pixmap(QStringLiteral("spellcheck"), Theme::naturalSize(QStringLiteral("spellcheck")).width()));
+    Theme::setLabelPixmap(icon, QStringLiteral("spellcheck"), Theme::naturalSize(QStringLiteral("spellcheck")).width());
     wordRow->addWidget(icon);
     wordRow->addWidget(new QLabel(__("Not in dictionary"), this));
     word_ = new QLabel(this);
