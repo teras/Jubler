@@ -172,6 +172,27 @@ public:
                                                          N__("No to All"), N__("Abort"), N__("Retry"), N__("Ignore"), N__("Close"), N__("Cancel"),
                                                          N__("Discard"), N__("Help"), N__("Apply"), N__("Reset"), N__("Restore Defaults")};
 
+bool loadJublerCatalog(QTranslator &t, const QLocale &locale) {
+    // A jubler_<lang>.qm next to the binary (i18n/) wins over the embedded one,
+    // so translators can try their work without rebuilding.
+    return t.load(locale, QStringLiteral("jubler"), QStringLiteral("_"), QCoreApplication::applicationDirPath() + QStringLiteral("/i18n"))
+        || t.load(locale, QStringLiteral("jubler"), QStringLiteral("_"), QStringLiteral(":/i18n"));
+}
+
+// The interface language when none is chosen: the first of the user's
+// preferred languages that Jubler speaks. English, the source language, has
+// no catalog, so asking for all of them at once (QTranslator::load with the
+// system locale) would skip it and take the next one (en-US, el-GR: Greek).
+QLocale automaticUiLocale() {
+    for (const QString &tag : QLocale::system().uiLanguages()) {
+        const QLocale candidate(tag);
+        if (candidate.language() == QLocale::English || candidate.language() == QLocale::C) return QLocale(QLocale::English);
+        QTranslator probe;
+        if (loadJublerCatalog(probe, candidate)) return candidate;
+    }
+    return QLocale(QLocale::English);
+}
+
 // Callable again (after a preferences migration): replaces the translators it installed.
 void installTranslations(QCoreApplication &app) {
     static QList<QTranslator *> installed;
@@ -182,20 +203,17 @@ void installTranslations(QCoreApplication &app) {
     installed.clear();
     const QString pref = Options::getLanguage();
     const bool automatic = pref.isEmpty() || pref == QLatin1String("auto");
-    QLocale locale = automatic ? QLocale::system() : QLocale(pref);
-    // A chosen language is Qt's default locale too (formats, dialogs); the C
-    // library's numeric locale stays "C" for libmpv.
-    QLocale::setDefault(locale);
+    const QLocale locale = automatic ? automaticUiLocale() : QLocale(pref);
+    // A chosen language is Qt's default locale too (formats, dialogs); the
+    // automatic one keeps the system's formats. The C library's numeric
+    // locale stays "C" for libmpv.
+    QLocale::setDefault(automatic ? QLocale::system() : locale);
     auto *qt = new QTranslator(&app);
     installed.append(qt);
     if (qt->load(locale, QStringLiteral("qtbase"), QStringLiteral("_"), QLibraryInfo::path(QLibraryInfo::TranslationsPath))) app.installTranslator(qt);
-    // A jubler_<lang>.qm next to the binary (i18n/) wins over the embedded one,
-    // so translators can try their work without rebuilding.
     auto *own = new QTranslator(&app);
     installed.append(own);
-    if (own->load(locale, QStringLiteral("jubler"), QStringLiteral("_"), QCoreApplication::applicationDirPath() + QStringLiteral("/i18n"))
-        || own->load(locale, QStringLiteral("jubler"), QStringLiteral("_"), QStringLiteral(":/i18n")))
-        app.installTranslator(own);
+    if (locale.language() != QLocale::English && loadJublerCatalog(*own, locale)) app.installTranslator(own);
     auto *buttons = new StandardButtonTranslator(&app);   // installed last: asked first
     installed.append(buttons);
     app.installTranslator(buttons);
