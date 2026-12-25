@@ -27,6 +27,8 @@ public:
     // Current step in seconds.
     double speed() const { return speed_; }
     void stepBy(int steps) override;
+    QSize minimumSizeHint() const override;
+    QSize sizeHint() const override;
     QValidator::State validate(QString &input, int &pos) const override;
     void fixup(QString &input) const override;
     bool isSuppressed() const { return suppress_; }

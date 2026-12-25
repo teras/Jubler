@@ -11,6 +11,9 @@
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QRegularExpression>
+#include <QStyle>
+#include <QStyleOptionSpinBox>
+#include <algorithm>
 #include <QTimer>
 
 TimeSpinner::TimeSpinner(QWidget *parent) : QAbstractSpinBox(parent) {
@@ -26,8 +29,24 @@ TimeSpinner::TimeSpinner(QWidget *parent) : QAbstractSpinBox(parent) {
     lineEdit()->setText(value_.toString());
     connect(lineEdit(), &QLineEdit::cursorPositionChanged, this, [this](int, int) { updateSpeedFromCaret(); });
     connect(lineEdit(), &QLineEdit::editingFinished, this, &TimeSpinner::commitText);
-    setMinimumWidth(QFontMetrics(f).horizontalAdvance(QStringLiteral("00:00:00,000")) + 40);
 }
+
+// The whole "00:00:00,000" plus what the style draws around the text (frame, the arrows:
+// wide side by side in the Windows 11 style, and scaled with the screen): a fixed margin
+// clipped the first digit at 200 % on Windows.
+QSize TimeSpinner::minimumSizeHint() const {
+    ensurePolished();
+    const QFontMetrics fm(lineEdit()->font());
+    const QMargins tm = lineEdit()->textMargins();
+    const int textW = fm.horizontalAdvance(QStringLiteral("00:00:00,000")) + tm.left() + tm.right()
+                      + 2 * style()->pixelMetric(QStyle::PM_DefaultFrameWidth, nullptr, this) + fm.averageCharWidth();
+    const int h = std::max(QAbstractSpinBox::minimumSizeHint().height(), fm.height() + 6);
+    QStyleOptionSpinBox opt;
+    initStyleOption(&opt);
+    return style()->sizeFromContents(QStyle::CT_SpinBox, &opt, QSize(textW, h), this).expandedTo(QSize(0, h));
+}
+
+QSize TimeSpinner::sizeHint() const { return minimumSizeHint(); }
 
 void TimeSpinner::setTimeValue(const Time &t) {
     suppress_ = true;
