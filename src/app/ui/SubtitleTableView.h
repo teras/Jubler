@@ -26,6 +26,10 @@ public:
     int visibleRowCount() const;
     // Apply the persisted widths (called after the model structure changed).
     void applyColumnWidths();
+    // The header and one row: the scroll area's own minimum (its scroll bars)
+    // is taller, and with the preview open a 1080p screen at 200 % cannot fit
+    // the window's minimum height.
+    QSize minimumSizeHint() const override;
 
 signals:
     void filesDropped(const QStringList &paths);

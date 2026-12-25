@@ -137,7 +137,10 @@ bool MpvPlayer::openGLAvailable() {
 }
 
 MpvPlayer::MpvPlayer(QWidget *parent) : QWidget(parent) {
-    setMinimumSize(160, 120);
+    // A 16:9 frame at the minimum width: with the preview open, a 1080p screen
+    // at 200 % has no room for more next to the window's other minimum heights,
+    // and the window's bottom bar would be cut.
+    setMinimumSize(160, 90);
     mpv_ = mpv_create();
     if (!mpv_) {
         Debug::debug(QStringLiteral("mpv: could not create the player context"));

@@ -106,6 +106,12 @@ SubtitleTableView::SubtitleTableView(QWidget *parent) : QTableView(parent) {
     });
 }
 
+QSize SubtitleTableView::minimumSizeHint() const {
+    const QSize base = QTableView::minimumSizeHint();
+    const int h = horizontalHeader()->height() + verticalHeader()->defaultSectionSize() + 2 * frameWidth();
+    return QSize(base.width(), std::min(base.height(), h));
+}
+
 QList<int> SubtitleTableView::selectedRows() const {
     QList<int> rows;
     if (!selectionModel()) return rows;
