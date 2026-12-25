@@ -8,6 +8,7 @@
 
 #include <QApplication>
 #include <QColorSpace>
+#include <QFile>
 #include <QHash>
 #include <QPainter>
 #include <QPalette>
@@ -69,9 +70,39 @@ QPalette darkPalette() {
     return p;
 }
 
+// Fill colours of the icon art that are too dark to read on a dark palette,
+// with the lighter shade of the same hue drawn instead.
+const std::pair<const char *, const char *> DARK_SUBSTITUTES[] = {
+    {"#3f51b5", "#7986cb"},   // Material Indigo 500 → 300: arrows, film strip, scissors
+};
+
+// The SVG source, themed: `currentColor` (the parts drawn as text, such as the
+// ▼ of drop-down buttons or a lock's shackle) becomes `ink`, and on a dark
+// palette the DARK_SUBSTITUTES apply.
+QByteArray themedSvg(const QString &name, const QColor &ink) {
+    static QHash<QString, QByteArray> sources;
+    auto it = sources.find(name);
+    if (it == sources.end()) {
+        QFile f(QStringLiteral(":/icons/%1.svg").arg(name));
+        it = sources.insert(name, f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray());
+    }
+    QByteArray svg = *it;
+    svg.replace("currentColor", ink.name().toLatin1());
+    if (isDark())
+        for (const auto &[from, to] : DARK_SUBSTITUTES) {
+            svg.replace(from, to);
+            svg.replace(QByteArray(from).toUpper(), to);
+        }
+    return svg;
+}
+
+QColor inkColor(QPalette::ColorGroup group = QPalette::Active) {
+    return QApplication::palette().color(group, QPalette::ButtonText);
+}
+
 // `width` wide, as tall as the SVG's own aspect ratio makes it (flags are 20×15).
-QImage render(const QString &name, int width) {
-    QSvgRenderer r(QStringLiteral(":/icons/%1.svg").arg(name));
+QImage render(const QString &name, int width, const QColor &ink = inkColor()) {
+    QSvgRenderer r(themedSvg(name, ink));
     const QSize natural = r.isValid() ? r.defaultSize() : QSize(1, 1);
     const int height = natural.width() > 0 ? qMax(1, qRound(width * double(natural.height()) / natural.width())) : width;
     QImage img(width, height, QImage::Format_ARGB32_Premultiplied);
@@ -86,6 +117,10 @@ QImage render(const QString &name, int width) {
     QPainter p(&img);
     r.render(&p);
     return img;
+}
+
+bool usesInk(const QString &name) {
+    return themedSvg(name, Qt::black) != themedSvg(name, Qt::white);
 }
 
 int clamp255(double v) { return v < 0 ? 0 : (v > 255 ? 255 : int(v)); }
@@ -145,7 +180,7 @@ QImage filtered(const QImage &srcIn, IconStatus status) {
 QPixmap pixmap(const QString &name, int size, IconStatus status) {
     static QHash<QString, QPixmap> cache;
     const qreal dpr = qApp ? qApp->devicePixelRatio() : 1.0;
-    const QString key = QStringLiteral("%1/%2/%3/%4").arg(name).arg(size).arg(int(status)).arg(dpr);
+    const QString key = QStringLiteral("%1/%2/%3/%4/%5/%6").arg(name).arg(size).arg(int(status)).arg(dpr).arg(inkColor().name()).arg(isDark());
     auto it = cache.find(key);
     if (it != cache.end())
         return *it;
@@ -156,23 +191,28 @@ QPixmap pixmap(const QString &name, int size, IconStatus status) {
 }
 
 namespace {
-QPixmap rawPixmap(const QString &name, int width, IconStatus status) {
+QPixmap rawPixmap(const QString &name, int width, IconStatus status, const QColor &ink) {
     static QHash<QString, QPixmap> cache;
-    const QString key = QStringLiteral("%1/%2/%3").arg(name).arg(width).arg(int(status));
+    const QString key = QStringLiteral("%1/%2/%3/%4/%5").arg(name).arg(width).arg(int(status)).arg(ink.name()).arg(isDark());
     auto it = cache.find(key);
     if (it != cache.end())
         return *it;
-    QPixmap pm = QPixmap::fromImage(filtered(render(name, width), status));
+    QPixmap pm = QPixmap::fromImage(filtered(render(name, width, ink), status));
     cache.insert(key, pm);
     return pm;
 }
 }  // namespace
 
+// Icons drawn with `currentColor` get their own disabled pixmaps in the
+// palette's disabled text colour: Qt's generated disabled pixmap keeps a black
+// ▼ nearly black on a light palette and makes a light one vanish on a dark one.
 QIcon icon(const QString &name, IconStatus status, double resize) {
     QIcon ic;
+    const bool ink = usesInk(name);
     for (int base : {16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64, 72, 96, 128}) {
         const int size = qRound(base * resize);
-        ic.addPixmap(rawPixmap(name, size, status));   // also when checked: the Java kept the colours
+        ic.addPixmap(rawPixmap(name, size, status, inkColor()));   // also when checked: the Java kept the colours
+        if (ink) ic.addPixmap(rawPixmap(name, size, status, inkColor(QPalette::Disabled)), QIcon::Disabled);
     }
     return ic;
 }
