@@ -758,6 +758,10 @@ Svi subtitlovi koji koriste ovaj stil ce biti vraceni na fabricki podesno</trans
         <translation>Nije moguće učitati recept: {0}</translation>
     </message>
     <message>
+        <source>Could not read file {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Could not read the downloaded subtitle.</source>
         <translation>Nije moguće pročitati preuzeti titl.</translation>
     </message>
@@ -1320,6 +1324,10 @@ Startuj od pocetka.</translation>
     <message>
         <source>File not recognized!</source>
         <translation>Fajl nije prepoznat</translation>
+    </message>
+    <message>
+        <source>File {0} already exists. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>File {0} is not a directory</source>
@@ -2822,6 +2830,10 @@ Da li želite da ih koristite u ovoj verziji?</translation>
         <translation>Izaberi...</translation>
     </message>
     <message>
+        <source>Selected subtitles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Selection by time</source>
         <translation>Selekcija po vremenu</translation>
     </message>
@@ -3134,10 +3146,6 @@ Da li želite da ih koristite u ovoj verziji?</translation>
         <translation>Faktor zumiranja titla</translation>
     </message>
     <message>
-        <source>Subtitles</source>
-        <translation>Titlovi</translation>
-    </message>
-    <message>
         <source>Subtitles are not saved.
 Do you really want to close this window?</source>
         <translation>Subtitlovi nisu snimljeni.
@@ -3250,6 +3258,10 @@ Da li stvarno zelite da zatvorite prozor?</translation>
     <message>
         <source>The fastest reading speed: the subtitle lasts at least its characters divided by this value, in seconds</source>
         <translation>Najveća brzina čitanja: titl traje najmanje onoliko koliko iznosi broj njegovih znakova podeljen ovom vrednošću, u sekundama</translation>
+    </message>
+    <message>
+        <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>

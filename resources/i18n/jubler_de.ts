@@ -758,6 +758,10 @@ Alle Untertitel mit diesem Stil werden auf den Standardstil gesetzt</translation
         <translation>Rezept konnte nicht geladen werden: {0}</translation>
     </message>
     <message>
+        <source>Could not read file {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Could not read the downloaded subtitle.</source>
         <translation>Der heruntergeladene Untertitel konnte nicht gelesen werden.</translation>
     </message>
@@ -1320,6 +1324,10 @@ Fange vorn wieder an.</translation>
     <message>
         <source>File not recognized!</source>
         <translation>Unbekanntes Dateiformat!</translation>
+    </message>
+    <message>
+        <source>File {0} already exists. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>File {0} is not a directory</source>
@@ -2822,6 +2830,10 @@ Möchten Sie sie in dieser Version verwenden?</translation>
         <translation>Auswählen...</translation>
     </message>
     <message>
+        <source>Selected subtitles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Selection by time</source>
         <translation>Auswahl nach Zeit</translation>
     </message>
@@ -3134,10 +3146,6 @@ Möchten Sie sie in dieser Version verwenden?</translation>
         <translation>Untertitelzoomfaktor</translation>
     </message>
     <message>
-        <source>Subtitles</source>
-        <translation>Untertitel</translation>
-    </message>
-    <message>
         <source>Subtitles are not saved.
 Do you really want to close this window?</source>
         <translation>Untertitel wurden nicht gespeichert.
@@ -3250,6 +3258,10 @@ Wirklich beenden?</translation>
     <message>
         <source>The fastest reading speed: the subtitle lasts at least its characters divided by this value, in seconds</source>
         <translation>Die höchste Lesegeschwindigkeit: Der Untertitel dauert mindestens seine Zeichenanzahl geteilt durch diesen Wert, in Sekunden</translation>
+    </message>
+    <message>
+        <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>

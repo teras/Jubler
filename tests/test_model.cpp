@@ -20,7 +20,11 @@
 #include "core/time/Time.h"
 #include "core/util/JavaCompat.h"
 #include "core/os/FileCommunicator.h"
+#include <QDir>
 #include <QFile>
+#include <QTemporaryDir>
+#include "core/formats/SubFormat.h"
+#include "core/os/AutoSaver.h"
 
 // Java's Float.toString: the float's own shortest digits (the Cps column showed "2.7999999").
 static void testFloatToString() {
@@ -421,6 +425,31 @@ static void testMicroDvdFrameRate() {
     CHECK_EQ(reloaded.get(0)->getStartTime().getMillis(), 960, "times at the forced FPS");
 }
 
+// A recovered autosave goes back to the document's own folder, name and
+// format (it went to the default folder).
+static void testAutosaveRecovery() {
+    QTemporaryDir home;
+    const QByteArray oldHome = qgetenv("HOME");
+    qputenv("HOME", home.path().toUtf8());
+    const QString folder = home.path() + QStringLiteral("/Ταινίες/sub dir");
+    QDir().mkpath(folder);
+    Subtitles doc(SubFile(folder + QStringLiteral("/Ελληνικά.srt"), SubFile::EXTENSION_GIVEN));
+    doc.getSubFile().setFormat(Availabilities::formats().findFromName(QStringLiteral("SubRip"))->newInstance());
+    doc.add(std::make_shared<SubEntry>(1.0, 2.0, QStringLiteral("unsaved")));
+    AutoSaver::launch([&doc]() { return QList<AutoSaver::Candidate>{{&doc, QStringLiteral("Ελληνικά.srt"), doc.getSubFile().getSaveFile()}}; });
+    AutoSaver::saveNow();
+    const QStringList left = AutoSaver::getAutoSaveListOnLoad();
+    CHECK_EQ(int(left.size()), 1, "one autosave to recover (the origin record is no document)");
+    const AutoSaver::Recovery r = AutoSaver::recoveryTarget(left.value(0));
+    CHECK_EQ(r.path, folder + QStringLiteral("/Ελληνικά.srt"), "recovered into its own folder");
+    CHECK(r.format && r.format->getName() == QLatin1String("SubRip"), "recovered in its own format");
+    // An autosave of an older version has no origin: the default folder.
+    QFile::remove(left.value(0) + QStringLiteral(".origin"));
+    CHECK_EQ(QFileInfo(AutoSaver::recoveryTarget(left.value(0)).path).fileName(), QStringLiteral("Ελληνικά.srt"), "no origin: the name kept");
+    AutoSaver::cleanup();
+    qputenv("HOME", oldHome);
+}
+
 int main(int argc, char **argv) {
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");
     QGuiApplication app(argc, argv);   // the font checks need the font database
@@ -438,5 +467,6 @@ int main(int argc, char **argv) {
     testQualityAndStyles();
     testInvalidFps();
     testMarkNamesAndFonts();
+    testAutosaveRecovery();
     return testFinish("test_model");
 }

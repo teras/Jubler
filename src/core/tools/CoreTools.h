@@ -231,6 +231,9 @@ public:
     static QString checkReplacement(const QRegularExpression &re, const QString &replacement);
     // Java replaceAll semantics ($1, ${name}, backslash escapes).
     static QString replaceAll(const QString &text, const QRegularExpression &re, const QString &replacement);
+    // The same, also telling where every result character takes its formatting
+    // from and where every original position went (see SubEntry::setTextRemapped).
+    static QString replaceAll(const QString &text, const QRegularExpression &re, const QString &replacement, QList<int> *source, QList<int> *positions);
 
 protected:
     void affect(SubEntry &sub) override;

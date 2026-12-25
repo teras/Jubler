@@ -758,6 +758,10 @@ Todos los subtítulos que lo estén usando pasarán a tener el estilo por defect
         <translation>No se pudo cargar la receta: {0}</translation>
     </message>
     <message>
+        <source>Could not read file {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Could not read the downloaded subtitle.</source>
         <translation>No se pudo leer el subtítulo descargado.</translation>
     </message>
@@ -1320,6 +1324,10 @@ Comienzo desde el principio.</translation>
     <message>
         <source>File not recognized!</source>
         <translation>¡Fichero no reconocido!</translation>
+    </message>
+    <message>
+        <source>File {0} already exists. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>File {0} is not a directory</source>
@@ -2822,6 +2830,10 @@ Do you want to use them in this version?</source>
         <translation>Seleccionar...</translation>
     </message>
     <message>
+        <source>Selected subtitles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Selection by time</source>
         <translation>Selección por tiempo</translation>
     </message>
@@ -3134,10 +3146,6 @@ Do you want to use them in this version?</source>
         <translation>Factor de zoom para el subtítulo</translation>
     </message>
     <message>
-        <source>Subtitles</source>
-        <translation>Subtítulos</translation>
-    </message>
-    <message>
         <source>Subtitles are not saved.
 Do you really want to close this window?</source>
         <translation>Los subtítulos no han sido guardardos.
@@ -3250,6 +3258,10 @@ Do you really want to close this window?</source>
     <message>
         <source>The fastest reading speed: the subtitle lasts at least its characters divided by this value, in seconds</source>
         <translation>La velocidad de lectura más rápida: el subtítulo dura al menos su número de caracteres dividido por este valor, en segundos</translation>
+    </message>
+    <message>
+        <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>

@@ -702,6 +702,20 @@ static void testTextFormats() {
             CHECK_EQ(dumpTimes(*qt), QStringLiteral("1500 2000 [") + QChar(0x00A0) + QStringLiteral("half [a] second]"), "timeScale:30 honoured");
     }
 
+    // QuickTime text shows every line of a sample as a line: a two-line
+    // subtitle is written and read back as two lines (the Java joined them).
+    {
+        SubFile sf(QStringLiteral("/tmp/x.txt"), SubFile::EXTENSION_GIVEN);
+        Subtitles s(sf);
+        s.add(std::make_shared<SubEntry>(Time(1.0), Time(2.5), QStringLiteral("Text with\nline break.")));
+        const QString written = render(s, QStringLiteral("Quicktime"));
+        CHECK(written.contains(QStringLiteral("[00:00:01.000]\nText with\nline break.\n[00:00:02.500]")), "Quicktime writes both lines");
+        auto back = parseWith(QStringLiteral("Quicktime"), written);
+        CHECK(back != nullptr, "Quicktime two lines parse");
+        if (back)
+            CHECK_EQ(dumpTimes(*back), QStringLiteral("1000 2500 [Text with\nline break.]"), "Quicktime two lines read back");
+    }
+
     // F23: a separator line of spaces is a blank line.
     {
         auto srt = parseWith(QStringLiteral("SubRip"), QStringLiteral("1\n00:00:01,000 --> 00:00:02,000\nfirst\n  \n2\n00:00:03,000 --> 00:00:04,000\nsecond\n"));
@@ -790,6 +804,32 @@ static void testTextFormats() {
     }
 }
 
+// Save As: the extension typed decides the format; the chosen format serves
+// only a name without a known extension (and its extension is added).
+static void testFormatForSaving() {
+    const SubFormatPtr srt = Availabilities::formats().findFromName(QStringLiteral("SubRip"));
+    bool append = true;
+    SubFormatPtr f = FileCommunicator::formatForSaving(QStringLiteral("/tmp/x.vtt"), srt, append);
+    CHECK(f && f->getName() == QLatin1String("WebVTT") && !append, "x.vtt with SRT chosen is WebVTT, name kept");
+    f = FileCommunicator::formatForSaving(QStringLiteral("/tmp/Ελληνικά.ASS"), srt, append);
+    CHECK(f && f->getExtension() == QLatin1String("ass") && !append, "upper case extension");
+    f = FileCommunicator::formatForSaving(QStringLiteral("/tmp/x"), srt, append);
+    CHECK(f == srt && append, "no extension: the chosen format, extension added");
+    f = FileCommunicator::formatForSaving(QStringLiteral("/tmp/x.final"), srt, append);
+    CHECK(f == srt && append, "unknown extension: the chosen format, extension added");
+    f = FileCommunicator::formatForSaving(QStringLiteral("/tmp/x.srt"), srt, append);
+    CHECK(f == srt && !append, "matching extension");
+    // Several formats write .txt: the chosen one wins when it is one of them.
+    SubFormatPtr chosenTxt;
+    for (const SubFormatPtr &g : Availabilities::formats().getFormats())
+        if (g->getExtension() == QLatin1String("txt") && g != Availabilities::formats().findFromExtension(QStringLiteral("txt"))) chosenTxt = g;
+    CHECK(chosenTxt != nullptr, "a second .txt format exists");
+    f = FileCommunicator::formatForSaving(QStringLiteral("/tmp/x.txt"), chosenTxt, append);
+    CHECK(f == chosenTxt && !append, "the chosen .txt format kept");
+    f = FileCommunicator::formatForSaving(QStringLiteral("/tmp/x.txt"), srt, append);
+    CHECK(f == Availabilities::formats().findFromExtension(QStringLiteral("txt")) && !append, "a .txt format for .txt");
+}
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     testInitPrefs();
@@ -808,6 +848,7 @@ int main(int argc, char **argv) {
     testW3CFamily();
     testTextFormats();
     testSrtInTheWild();
+    testFormatForSaving();
     return testFinish("test_formats");
 }
 

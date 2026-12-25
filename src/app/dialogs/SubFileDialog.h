@@ -16,7 +16,8 @@ class AppMediaFile;
 
 // The open/save dialogs of subtitle documents; the last directory is
 // remembered, the save dialog starts where the document belongs (its file or
-// its video), offers only the document's format and forces its extension.
+// its video) and saves in the format of the extension typed (the chosen
+// format, its extension added, for a name without a known one).
 // Port of `JSubFileDialog`.
 namespace SubFileDialog {
 std::optional<SubFile> getLoadFile(QWidget *parent, AppMediaFile *mfile);

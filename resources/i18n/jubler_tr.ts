@@ -758,6 +758,10 @@ All subtitles having this style will fall back to default</source>
         <translation>Tarif yüklenemedi: {0}</translation>
     </message>
     <message>
+        <source>Could not read file {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Could not read the downloaded subtitle.</source>
         <translation>İndirilen altyazı okunamadı.</translation>
     </message>
@@ -1320,6 +1324,10 @@ Baştan başla.</translation>
     <message>
         <source>File not recognized!</source>
         <translation>Dosya tanınmadı!</translation>
+    </message>
+    <message>
+        <source>File {0} already exists. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>File {0} is not a directory</source>
@@ -2822,6 +2830,10 @@ Bunları bu sürümde kullanmak ister misiniz?</translation>
         <translation>Seç...</translation>
     </message>
     <message>
+        <source>Selected subtitles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Selection by time</source>
         <translation>Zamana göre seçim</translation>
     </message>
@@ -3134,10 +3146,6 @@ Bunları bu sürümde kullanmak ister misiniz?</translation>
         <translation>Altyazı yakınlaştırma faktörü</translation>
     </message>
     <message>
-        <source>Subtitles</source>
-        <translation>Altyazılar</translation>
-    </message>
-    <message>
         <source>Subtitles are not saved.
 Do you really want to close this window?</source>
         <translation>Altyazılar kaydedilmedi.
@@ -3250,6 +3258,10 @@ Gerçekten pencereyi kapatmak istiyor musunuz?</translation>
     <message>
         <source>The fastest reading speed: the subtitle lasts at least its characters divided by this value, in seconds</source>
         <translation>En hızlı okuma hızı: altyazı en az, karakter sayısının bu değere bölümü kadar saniye sürer</translation>
+    </message>
+    <message>
+        <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>

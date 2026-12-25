@@ -51,6 +51,11 @@ bool hasSubtitles(const QString &tag);
 void clear();
 // Swap the tagged document with the default one.
 void swap(const QString &tag);
+// Read a subtitle file; null with `error` set when it cannot be used.
+std::unique_ptr<Subtitles> loadFile(const QString &path, bool debug, QString &error);
+// The document loaded with that tag, else the subtitle file at that path
+// (read once, kept until clear()); null with `error` set when it is neither.
+Subtitles *resolve(const QString &tagOrPath, QString &error);
 }  // namespace CommandLineContext
 
 // Base of every editing tool, port of the Java `Tool` minus the Swing

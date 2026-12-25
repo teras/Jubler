@@ -758,6 +758,10 @@ Tous les sous-titres qui utilisent ce style reprendront le style par défaut</tr
         <translation>Impossible de charger la recette : {0}</translation>
     </message>
     <message>
+        <source>Could not read file {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Could not read the downloaded subtitle.</source>
         <translation>Impossible de lire le sous-titre téléchargé.</translation>
     </message>
@@ -1319,6 +1323,10 @@ Commencez depuis le début.</translation>
     <message>
         <source>File not recognized!</source>
         <translation>Fichier non-reconnu!</translation>
+    </message>
+    <message>
+        <source>File {0} already exists. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>File {0} is not a directory</source>
@@ -2821,6 +2829,10 @@ Voulez-vous les utiliser dans cette version ?</translation>
         <translation>Tout sélectionner.</translation>
     </message>
     <message>
+        <source>Selected subtitles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Selection by time</source>
         <translation>Sélection par temps</translation>
     </message>
@@ -3133,10 +3145,6 @@ Voulez-vous les utiliser dans cette version ?</translation>
         <translation>Zoom</translation>
     </message>
     <message>
-        <source>Subtitles</source>
-        <translation>Sous-titres</translation>
-    </message>
-    <message>
         <source>Subtitles are not saved.
 Do you really want to close this window?</source>
         <translation>Les sous-titres ne sont pas enregistrés.
@@ -3249,6 +3257,10 @@ Voulez-vous vraiment fermer cette fenêtre?</translation>
     <message>
         <source>The fastest reading speed: the subtitle lasts at least its characters divided by this value, in seconds</source>
         <translation>La vitesse de lecture la plus rapide : le sous-titre dure au moins son nombre de caractères divisé par cette valeur, en secondes</translation>
+    </message>
+    <message>
+        <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>

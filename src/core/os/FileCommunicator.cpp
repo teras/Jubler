@@ -41,6 +41,35 @@ QString bomEncoding(const QByteArray &bytes) {
     return QString();
 }
 
+bool isBlank(const QByteArray &raw) {
+    QByteArray rest = raw;
+    const QString bom = bomEncoding(raw);
+    if (bom == QLatin1String("UTF-8")) rest.remove(0, 3);
+    else if (!bom.isNull()) rest.remove(0, 2);
+    rest.replace('\0', QByteArray());   // UTF-16 white space is its ASCII byte and a zero
+    return rest.trimmed().isEmpty();
+}
+
+LoadFailure loadFailure(const QString &path, const QByteArray &raw) {
+    const QFileInfo info(path);
+    if (raw.isNull() && (!info.isFile() || !info.isReadable()))
+        return LoadFailure::Unreadable;
+    return isBlank(raw) ? LoadFailure::Empty : LoadFailure::Encoding;
+}
+
+SubFormatPtr formatForSaving(const QString &path, const SubFormatPtr &selected, bool &appendExtension) {
+    const QString ext = QFileInfo(path).suffix();
+    appendExtension = false;
+    if (!ext.isEmpty()) {
+        if (selected && selected->getExtension().compare(ext, Qt::CaseInsensitive) == 0)
+            return selected;
+        if (SubFormatPtr byExt = Availabilities::formats().findFromExtension(ext))
+            return byExt;
+    }
+    appendExtension = true;
+    return selected;
+}
+
 QString decodeFrom(const QByteArray &bytesIn, const QString &encoding, bool strict) {
     bool error = false;
     QString text = Charsets::decode(bytesIn, encoding, &error);

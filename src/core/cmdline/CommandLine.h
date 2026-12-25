@@ -21,8 +21,11 @@
 namespace CommandLine {
 
 // True when the arguments select command-line mode (any --option or the
-// short aliases -l/-s/-x/-r/-h).
+// short aliases -l/-s/-x/-r/-h). --debug, with an optional true/false value,
+// is a GUI option as well and selects nothing by itself.
 bool isCommandLineInvocation(const QStringList &args);
+// The files of a GUI launch: the arguments without --debug and its value.
+QStringList guiFiles(const QStringList &args, bool *debug = nullptr);
 int run(const QStringList &args, QTextStream &out, QTextStream &err);
 
 // Pieces, also used by tests.

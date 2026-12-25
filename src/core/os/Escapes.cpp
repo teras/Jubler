@@ -52,6 +52,18 @@ QString unescapeJavaLenient(const QString &s) {
     return out;
 }
 
+namespace {
+// "key=C:/..." or "key=C:\\...": the colon of a Windows drive letter at the
+// start of a value is part of it, not a separator (no parameter key is one
+// letter followed by a path).
+bool isDriveColon(const QString &current, const QString &input, int i) {
+    const int eq = current.indexOf(QLatin1Char('='));
+    if (eq < 0 || current.length() != eq + 2 || !current.at(eq + 1).isLetter() || current.at(eq + 1).unicode() > 0x7F)
+        return false;
+    return i + 1 < input.length() && (input.at(i + 1) == QLatin1Char('/') || input.at(i + 1) == QLatin1Char('\\'));
+}
+}  // namespace
+
 QStringList parseParametersWithEscaping(const QString &input) {
     QStringList result;
     QString current;
@@ -63,7 +75,7 @@ QStringList parseParametersWithEscaping(const QString &input) {
             // regex escapes such as \d) is passed on to the value.
             if (n == QLatin1Char(':')) { current += n; ++i; }
             else { current += c; current += n; ++i; }
-        } else if (c == QLatin1Char(':')) { result.append(current); current.clear(); }
+        } else if (c == QLatin1Char(':') && !isDriveColon(current, input, i)) { result.append(current); current.clear(); }
         else current += c;
     }
     if (!current.isEmpty())

@@ -264,7 +264,10 @@ private:
     QToolBar *newsBar_ = nullptr;   // "New version!" at the end of the toolbar row
     QMenu *popup_;
     QMenu *recentMenu_, *styleMenu_, *stylePopup_, *deleteMenu_, *markMenu_, *markPopup_, *columnsMenu_, *columnsPopup_, *toolsMenu_, *previewMenu_, *externalsMenu_;
-    QAction *actSave_, *actSaveAs_, *actRevert_, *actChild_, *actInfo_, *actQuality_, *actUndo_, *actRedo_, *actToolsLock_, *actEnablePreview_, *actMaxWave_, *actSnap_, *actPlayAudio_;
+    QAction *actSave_, *actSaveAs_, *actRevert_, *actChild_, *actInfo_, *actQuality_, *actUndo_, *actRedo_, *actToolsLock_, *actEnablePreview_, *actMaxWave_, *actSnap_, *actPlayAudio_, *actFrameBack_, *actFrameForward_;
+    // The file the document was read from or last saved to: Save replaces only
+    // this one without asking.
+    QString ownFile_;
     QAction *actAnalyse_ = nullptr, *actMaxVideo_ = nullptr;   // the preview may report before the menus exist
     QList<QAction *> columnActs_, columnPopupActs_;
     QAction *tbSave_, *tbEncoding_, *tbInfo_, *tbQuality_, *tbCut_, *tbCopy_, *tbPaste_, *tbUndo_, *tbRedo_, *tbSort_, *tbPreview_, *tbOrientation_, *tbNewVersion_;

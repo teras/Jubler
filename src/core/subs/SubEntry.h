@@ -87,6 +87,14 @@ public:
 
     // --- text & times ---
     void setText(const QString &text);
+    // Replace the text, carrying the character overrides along: result
+    // character i takes the formatting of old character source[i] (the
+    // style's own when negative); point events (unknown tags) move from old
+    // position p to positions[p]. Whole-text overrides are kept.
+    void setTextRemapped(const QString &text, const QList<int> &source, const QList<int> &positions);
+    // The text of `from` with its character overrides (the formatting belongs
+    // to the text); this entry's whole-text overrides are kept.
+    void setTextWithFormatting(const SubEntry &from);
     const QString &getText() const { return subtext_; }
     void setStartTime(const Time &t) { start_.setTime(t); }
     void setFinishTime(const Time &t) { finish_.setTime(t); }

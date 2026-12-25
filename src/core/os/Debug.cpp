@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QTextStream>
+#include <atomic>
 #include <cstdio>
 #include <mutex>
 
@@ -19,7 +20,11 @@ namespace Debug {
 
 namespace {
 QFile *g_log = nullptr;
+std::atomic<bool> g_console{true};
 }
+
+void setConsole(bool on) { g_console = on; }
+bool console() { return g_console; }
 
 QString logFilePath() {
     if (SystemDependent::isMacOS())
@@ -45,7 +50,8 @@ void debug(const QString &msg) {
     const QString line = QDateTime::currentDateTime().toString(Qt::ISODateWithMs) + QLatin1Char(' ') + msg;
     static std::mutex mutex;   // worker threads and FFmpeg's own threads log too
     std::lock_guard<std::mutex> lock(mutex);
-    std::fprintf(stderr, "%s\n", line.toUtf8().constData());
+    if (g_console)
+        std::fprintf(stderr, "%s\n", line.toUtf8().constData());
     if (g_log) {
         QTextStream out(g_log);
         out << line << '\n';

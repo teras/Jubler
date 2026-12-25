@@ -758,6 +758,10 @@ All subtitles having this style will fall back to default</source>
         <translation>Αδυναμία φόρτωσης συνταγής: {0}</translation>
     </message>
     <message>
+        <source>Could not read file {0}</source>
+        <translation>Δεν ήταν δυνατή η ανάγνωση του αρχείου {0}</translation>
+    </message>
+    <message>
         <source>Could not read the downloaded subtitle.</source>
         <translation>Δεν ήταν δυνατή η ανάγνωση του υποτίτλου που λήφθηκε.</translation>
     </message>
@@ -1320,6 +1324,10 @@ Start from the beginnning.</source>
     <message>
         <source>File not recognized!</source>
         <translation>Μη αναγνωρίσιμος τύπος αρχείου!</translation>
+    </message>
+    <message>
+        <source>File {0} already exists. Do you want to overwrite it?</source>
+        <translation>Το αρχείο {0} υπάρχει ήδη. Θέλετε να το αντικαταστήσετε;</translation>
     </message>
     <message>
         <source>File {0} is not a directory</source>
@@ -2822,6 +2830,10 @@ Do you want to use them in this version?</source>
         <translation>Επιλογή...</translation>
     </message>
     <message>
+        <source>Selected subtitles</source>
+        <translation>Επιλεγμένοι υπότιτλοι</translation>
+    </message>
+    <message>
         <source>Selection by time</source>
         <translation>Επιλογή με βάση το χρόνο</translation>
     </message>
@@ -3134,10 +3146,6 @@ Do you want to use them in this version?</source>
         <translation>Παράμετρος μεγέθυνσης</translation>
     </message>
     <message>
-        <source>Subtitles</source>
-        <translation>Υπότιτλοι</translation>
-    </message>
-    <message>
         <source>Subtitles are not saved.
 Do you really want to close this window?</source>
         <translation>Οι υπότιτλοι δεν αποθηκεύτηκαν.
@@ -3250,6 +3258,10 @@ Do you really want to close this window?</source>
     <message>
         <source>The fastest reading speed: the subtitle lasts at least its characters divided by this value, in seconds</source>
         <translation>Η ταχύτερη ταχύτητα ανάγνωσης: ο υπότιτλος διαρκεί τουλάχιστον όσο οι χαρακτήρες του διαιρεμένοι με αυτή την τιμή, σε δευτερόλεπτα</translation>
+    </message>
+    <message>
+        <source>The file is empty: it has no subtitles.</source>
+        <translation>Το αρχείο είναι κενό: δεν περιέχει υπότιτλους.</translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>

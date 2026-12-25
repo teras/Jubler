@@ -73,6 +73,7 @@ if(WIN32)
     configure_file(packaging/windows/jubler.rc.in ${CMAKE_CURRENT_BINARY_DIR}/jubler.rc @ONLY)
     target_sources(jubler-qt PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/jubler.rc)
     set_target_properties(jubler-qt PROPERTIES WIN32_EXECUTABLE ON)
+    target_link_libraries(jubler-qt PRIVATE shell32)   # CommandLineToArgvW
 endif()
 if(APPLE)
     # Jubler.app (the icons are added by packaging/macos/make-dmg.sh).

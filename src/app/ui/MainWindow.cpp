@@ -399,6 +399,14 @@ void MainWindow::buildMenus() {
     edit->addSeparator();
     deleteMenu_ = edit->addMenu(__("Delete..."));
     editSubmenus_.append(deleteMenu_);
+    // A combination, not plain Delete: selecting a row puts the focus in the
+    // text editor, where Delete edits the text. Ctrl is Cmd on macOS.
+#ifdef Q_OS_MACOS
+    const QKeySequence deleteRowsKey(Qt::CTRL | Qt::SHIFT | Qt::Key_Backspace);
+#else
+    const QKeySequence deleteRowsKey(Qt::CTRL | Qt::SHIFT | Qt::Key_Delete);
+#endif
+    ed(deleteMenu_, __("Selected subtitles"), QStringLiteral("EDR"), deleteRowsKey, [this]() { if (!getSelectedRows().isEmpty()) editDeleteSelected(); });
     ed(deleteMenu_, __("Empty Lines"), QStringLiteral("EDE"), QKeySequence(), [this]() { editDeleteEmptyLines(); });
     deleteMenu_->addSeparator();
     QMenu *replace = edit->addMenu(__("Replace..."));
@@ -468,8 +476,8 @@ void MainWindow::buildMenus() {
     actSnap_->setCheckable(true);
     actSnap_->setChecked(true);
     actPlayAudio_ = addMenuAction(previewMenu_, __("Play current subtitle"), QStringLiteral("TPP"), QKeySequence(), [this]() { preview_->playbackWave(); });
-    addMenuAction(previewMenu_, __("Go backwards by one frame"), QStringLiteral("TPB"), QKeySequence(), [this]() { preview_->stepFrame(false); });
-    addMenuAction(previewMenu_, __("Go forwards by one frame"), QStringLiteral("TPF"), QKeySequence(), [this]() { preview_->stepFrame(true); });
+    actFrameBack_ = addMenuAction(previewMenu_, __("Go backwards by one frame"), QStringLiteral("TPB"), QKeySequence(), [this]() { preview_->stepFrame(false); });
+    actFrameForward_ = addMenuAction(previewMenu_, __("Go forwards by one frame"), QStringLiteral("TPF"), QKeySequence(), [this]() { preview_->stepFrame(true); });
     actAnalyse_ = addMenuAction(previewMenu_, __("Analyse audio"), QStringLiteral("TPW"), QKeySequence(), [this]() { preview_->analyseAudio(); });
     previewMenu_->addSeparator();
     // The video filling the window, as a double click on it; Escape leaves.
@@ -904,7 +912,9 @@ MainWindow *MainWindow::loadFile(const SubFile &sfileIn, bool forceIntoSameWindo
     const QString path = sfile.getSaveFile();
     const bool isAutoload = QFileInfo(path).fileName().startsWith(AutoSaver::AUTOSAVEPREFIX);
     const QByteArray raw = FileCommunicator::loadRawBytes(path);
-    const QString data = FileCommunicator::detectAndDecode(sfile, raw, true);
+    // A blank file has no subtitles in any format (the plain text one would
+    // make one out of white space).
+    const QString data = FileCommunicator::isBlank(raw) ? QString() : FileCommunicator::detectAndDecode(sfile, raw, true);
     // A recovered autosave that cannot be reopened is kept aside, never
     // deleted by the next autosave pass.
     const auto unrecovered = [&]() {
@@ -912,22 +922,21 @@ MainWindow *MainWindow::loadFile(const SubFile &sfileIn, bool forceIntoSameWindo
                           : QString();
     };
     if (data.isNull()) {
-        QMessageBox::critical(this, __("Error while loading file"), __("Could not load file. Possibly an encoding error.") + unrecovered());
+        QString why;
+        switch (FileCommunicator::loadFailure(path, raw)) {
+            case FileCommunicator::LoadFailure::Unreadable: why = __("Could not read file {0}", QDir::toNativeSeparators(path)); break;
+            case FileCommunicator::LoadFailure::Empty: why = __("The file is empty: it has no subtitles."); break;
+            case FileCommunicator::LoadFailure::Encoding: why = __("Could not load file. Possibly an encoding error."); break;
+        }
+        QMessageBox::critical(this, __("Error while loading file"), why + unrecovered());
         return nullptr;
     }
     SubFormatPtr originalFormat;
     if (isAutoload) {
-        // "<prefix>XXXX.<original name>.ass" → the original name in the default
-        // dir, saved again in its own format (an older "<name>.ass" stays ASS).
-        QString name = QFileInfo(path).fileName().mid(AutoSaver::AUTOSAVEPREFIX.length() + 5);
-        const QString inner = QFileInfo(name).completeBaseName();
-        if (name.endsWith(QLatin1String(".ass"), Qt::CaseInsensitive) && !QFileInfo(inner).suffix().isEmpty()) {
-            if (SubFormatPtr f = Availabilities::formats().findFromExtension(QFileInfo(inner).suffix())) {
-                originalFormat = f;
-                name = inner;
-            }
-        }
-        sfile.setFile(QFileInfo(SubFile().getSaveFile()).path() + QLatin1Char('/') + name);
+        // Back to the document's own file and format.
+        const AutoSaver::Recovery recovery = AutoSaver::recoveryTarget(path);
+        originalFormat = recovery.format;
+        sfile.setFile(recovery.path);
     }
     auto newsubs = std::make_unique<Subtitles>(sfile);
     newsubs->setLoadedBytes(raw);
@@ -945,6 +954,7 @@ MainWindow *MainWindow::loadFile(const SubFile &sfileIn, bool forceIntoSameWindo
     if (isAutoload) work->undo_.invalidateSaveMark(); else work->undo_.setSaveMark();
     const QString encoding = sfile.getEncoding();
     work->setSubs(std::move(newsubs));
+    work->ownFile_ = sfile.getSaveFile();
     work->recentOverride_.reset();
     work->encodingBar_->showFor(encoding, work->mfile_.get(), work->subs_.get());
     work->encodingBar_->show();
@@ -970,6 +980,7 @@ void MainWindow::saveFile(const SubFile &sfile) {
         enableWindowControls(false);
         undo_.setSaveMark();
         subs_->setSubFile(sfile);
+        ownFile_ = sfile.getSaveFile();
         recentOverride_.reset();   // the document is its file now
         showInfo();
         AppContext::updateRecents();
@@ -981,6 +992,7 @@ void MainWindow::saveFile(const SubFile &sfile) {
 void MainWindow::fileNew() {
     MainWindow *work = isEmptyCanvas() ? this : new MainWindow();
     work->show();
+    work->ownFile_.clear();
     work->setUnsaved(true);
     auto s = std::make_unique<Subtitles>();
     s->add(std::make_shared<SubEntry>(Time(0.0), Time(5.0), QString(QLatin1String(""))));
@@ -1241,7 +1253,17 @@ void MainWindow::fileSave() {
         fileSaveAs();
         return;
     }
-    saveFile(SubFile(subs_->getSubFile()));
+    const SubFile target(subs_->getSubFile());
+    // The target is another file than the document's own (a format chosen on
+    // the bar changed the extension, or a new document): never replaced unasked.
+    const QFileInfo info(target.getSaveFile());
+    if (info.exists() && (ownFile_.isEmpty() || info.absoluteFilePath() != QFileInfo(ownFile_).absoluteFilePath())
+        && QMessageBox::warning(this, __("Confirm Overwrite"), __("File {0} already exists. Do you want to overwrite it?", QDir::toNativeSeparators(info.absoluteFilePath())),
+                                QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
+        fileSaveAs();
+        return;
+    }
+    saveFile(target);
 }
 
 void MainWindow::fileSaveAs() {
@@ -1632,6 +1654,8 @@ void MainWindow::enablePreview(bool status) {
         actSnap_->setEnabled(nv);
         actMaxWave_->setEnabled(nv);
         actPlayAudio_->setEnabled(nv);
+        actFrameBack_->setEnabled(nv);
+        actFrameForward_->setEnabled(nv);
         actMaxVideo_->setEnabled(nv);
         tbOrientation_->setEnabled(nv);
         updatePreviewActions();
@@ -1783,8 +1807,10 @@ void MainWindow::dropEvent(QDropEvent *e) {
     openDroppedFiles(paths);
 }
 
+// Opened once the drop has returned: reading a video runs an event loop, which
+// must not happen inside the platform's drag and drop handling.
 void MainWindow::openDroppedFiles(const QStringList &paths) {
-    openFiles(paths, true);
+    QTimer::singleShot(0, this, [this, paths]() { openFiles(paths, true); });
 }
 
 void MainWindow::openFiles(const QStringList &paths, bool fromHere) {

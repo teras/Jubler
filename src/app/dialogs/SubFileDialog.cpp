@@ -95,7 +95,20 @@ std::optional<SubFile> getSaveFile(QWidget *parent, Subtitles *subs, AppMediaFil
     const SubFile &current = subs->getSubFile();
     const SubFormatPtr fmt = current.getFormat();
     const QString ext = fmt ? fmt->getExtension() : QStringLiteral("srt");
-    const QString filter = (fmt ? fmt->getName() : __("Subtitles")) + QStringLiteral(" (*.") + ext + QLatin1Char(')');
+    // Every format, the document's own first and chosen; the extension typed
+    // decides the format, the chosen one only serves a name without a known
+    // extension.
+    QStringList filters;
+    QList<SubFormatPtr> filterFormats;
+    const auto addFilter = [&](const SubFormatPtr &f) {
+        if (!f || f->getExtension().isEmpty()) return;
+        for (const SubFormatPtr &known : std::as_const(filterFormats))
+            if (known->getName() == f->getName()) return;
+        filters.append(f->getName() + QStringLiteral(" (*.") + f->getExtension() + QLatin1Char(')'));
+        filterFormats.append(f);
+    };
+    addFilter(fmt);
+    for (const SubFormatPtr &f : Availabilities::formats().getFormats()) addFilter(f);
     // Where the document belongs: its own folder and name (a file it was read
     // from or saved to, or the video it was made from); a new document takes
     // the folder and name of the video it was given, if any; only with neither
@@ -111,28 +124,37 @@ std::optional<SubFile> getSaveFile(QWidget *parent, Subtitles *subs, AppMediaFil
     if (folder.isEmpty()) folder = startDir();
     if (folder.endsWith(QLatin1Char('/'))) folder.chop(1);
     QString suggested = folder + QLatin1Char('/') + name + QLatin1Char('.') + ext;
+    QString chosenFilter = filters.value(0);
     while (true) {
         // Folder and name are given apart: from a single path Qt keeps the folder
         // only if this process sees it, and under Flatpak the user's folders are
         // outside the sandbox (only the portal's dialog sees them).
-        QFileDialog dlg(parent, __("Save Subtitles"), QString(), filter);
+        QFileDialog dlg(parent, __("Save Subtitles"), QString());
+        dlg.setNameFilters(filters);
+        dlg.selectNameFilter(chosenFilter);
         dlg.setDirectory(QFileInfo(suggested).path());
         dlg.selectFile(QFileInfo(suggested).fileName());
         dlg.setAcceptMode(QFileDialog::AcceptSave);
         dlg.setFileMode(QFileDialog::AnyFile);
         dlg.setLabelText(QFileDialog::Accept, __("Save Subtitles"));
-        // The overwrite check is ours (extension forced first) except under the
-        // portal, which already confirmed it.
+        // The overwrite check is ours (the extension may be added first) except
+        // under the portal, which already confirmed it.
         if (!SystemDependent::isFlatpak()) dlg.setOption(QFileDialog::DontConfirmOverwrite);
         if (dlg.exec() != QDialog::Accepted || dlg.selectedFiles().isEmpty()) return std::nullopt;
         const QString file = dlg.selectedFiles().first();
+        chosenFilter = dlg.selectedNameFilter();
+        const SubFormatPtr selected = filterFormats.value(std::max(0, int(filters.indexOf(chosenFilter))), fmt);
+        bool appendExtension = false;
+        const SubFormatPtr target = FileCommunicator::formatForSaving(file, selected, appendExtension);
         SubFile out(current);
+        if (target && (!fmt || target->getName() != fmt->getName())) out.setFormat(target->newInstance());
         out.setFile(file);
         if (SystemDependent::isFlatpak()) {
+            // The portal granted exactly this path: it is never renamed.
             rememberDir(file);
             return out;
         }
-        out.updateFileByType();
+        if (appendExtension) out.setFile(file + QLatin1Char('.') + out.getFormat()->getExtension());
         if (QFileInfo::exists(out.getSaveFile())) {
             const auto r = QMessageBox::warning(parent, __("Confirm Overwrite"), __("File already exists. Do you want to overwrite it?"), QMessageBox::Yes | QMessageBox::No);
             if (r != QMessageBox::Yes) {

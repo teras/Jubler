@@ -10,14 +10,22 @@
 #include <cmath>
 #include <limits>
 
+#include <QFileInfo>
+
 #include "core/os/Debug.h"
 #include "core/os/Escapes.h"
+#include "core/os/FileCommunicator.h"
+#include "core/subs/SubFile.h"
 
 // ---- CommandLineContext -------------------------------------------------------
 
 namespace CommandLineContext {
 namespace {
 std::map<QString, std::unique_ptr<Subtitles>> &map() {
+    static std::map<QString, std::unique_ptr<Subtitles>> m;
+    return m;
+}
+std::map<QString, std::unique_ptr<Subtitles>> &byPath() {
     static std::map<QString, std::unique_ptr<Subtitles>> m;
     return m;
 }
@@ -31,12 +39,59 @@ Subtitles *getSubtitles(const QString &tag) {
 void addSubtitles(const QString &tag, std::unique_ptr<Subtitles> subs) { map()[norm(tag)] = std::move(subs); }
 void removeSubtitles(const QString &tag) { map().erase(norm(tag)); }
 bool hasSubtitles(const QString &tag) { return map().count(norm(tag)) > 0; }
-void clear() { map().clear(); }
+void clear() {
+    map().clear();
+    byPath().clear();
+}
 void swap(const QString &tag) {
     std::unique_ptr<Subtitles> a = std::move(map()[norm(QString())]);
     std::unique_ptr<Subtitles> b = std::move(map()[norm(tag)]);
     map()[norm(QString())] = std::move(b);
     map()[norm(tag)] = std::move(a);
+}
+
+std::unique_ptr<Subtitles> loadFile(const QString &path, bool debug, QString &error) {
+    SubFile sfile(path, SubFile::EXTENSION_GIVEN);
+    const QByteArray raw = FileCommunicator::loadRawBytes(sfile.getSaveFile());
+    const bool blank = FileCommunicator::isBlank(raw);
+    const QString data = blank ? QString() : FileCommunicator::detectAndDecode(sfile, raw, debug);
+    if (data.isNull()) {
+        switch (FileCommunicator::loadFailure(sfile.getSaveFile(), raw)) {
+            case FileCommunicator::LoadFailure::Unreadable: error = QStringLiteral("Could not read file %1").arg(path); break;
+            case FileCommunicator::LoadFailure::Empty: error = QStringLiteral("File %1 is empty: it has no subtitles").arg(path); break;
+            case FileCommunicator::LoadFailure::Encoding: error = QStringLiteral("Could not load file. Possibly an encoding error."); break;
+        }
+        return nullptr;
+    }
+    auto subs = std::make_unique<Subtitles>(sfile);
+    subs->populate(sfile, data, debug);
+    if (subs->isEmpty()) {
+        error = QStringLiteral("File not recognized!");
+        return nullptr;
+    }
+    return subs;
+}
+
+Subtitles *resolve(const QString &tagOrPath, QString &error) {
+    if (tagOrPath.isEmpty()) {
+        error = QStringLiteral("No tag or file given");
+        return nullptr;
+    }
+    if (Subtitles *tagged = getSubtitles(tagOrPath))
+        return tagged;
+    const QFileInfo info(tagOrPath);
+    if (!info.isFile()) {
+        error = QStringLiteral("No subtitles loaded with tag '%1' and no file with that path").arg(tagOrPath);
+        return nullptr;
+    }
+    const QString key = info.absoluteFilePath();
+    auto it = byPath().find(key);
+    if (it != byPath().end())
+        return it->second.get();
+    std::unique_ptr<Subtitles> subs = loadFile(key, false, error);
+    if (!subs)
+        return nullptr;
+    return (byPath()[key] = std::move(subs)).get();
 }
 }  // namespace CommandLineContext
 
@@ -148,22 +203,34 @@ QStringList TimeBaseTool::gatherToolTags() const {
     return tags;
 }
 
+// A time range (either end may be left out), else a mark, else a style; with
+// none of them every subtitle. A mark or style that is given but unknown is an
+// error, never "all".
 QList<SubEntryPtr> TimeBaseTool::filterSubtitles(const Subtitles &subs, const QMap<QString, QString> &params) const {
-    const double start = parseDoubleParameter(params, QStringLiteral("start"));
-    const double end = parseDoubleParameter(params, QStringLiteral("end"));
-    if (!std::isnan(start) && !std::isnan(end)) {
+    double start = parseDoubleParameter(params, QStringLiteral("start"));
+    double end = parseDoubleParameter(params, QStringLiteral("end"));
+    if (!std::isnan(start) || !std::isnan(end)) {
+        if (std::isnan(start)) start = -std::numeric_limits<double>::infinity();
+        if (std::isnan(end)) end = std::numeric_limits<double>::infinity();
         QList<SubEntryPtr> out;
         for (const SubEntryPtr &e : subs.entries())
             if (e->getFinishTime().toSeconds() >= start && e->getStartTime().toSeconds() <= end)
                 out.append(e);
         return out;
     }
-    const int mark = parseMarkParam(params, QStringLiteral("bymark"));
-    if (mark >= 0)
+    if (params.contains(QStringLiteral("bymark"))) {
+        const int mark = parseMarkParam(params, QStringLiteral("bymark"));
+        if (mark < 0)
+            throw FilterException(QStringLiteral("Invalid bymark parameter: ") + params.value(QStringLiteral("bymark")));
         return filterByColor(subs, mark);
-    if (const SubStylePtr style = parseStyleParam(params, &subs, QStringLiteral("bystyle")))
+    }
+    if (params.contains(QStringLiteral("bystyle"))) {
+        const SubStylePtr style = parseStyleParam(params, &subs, QStringLiteral("bystyle"));
+        if (!style)
+            throw FilterException(QStringLiteral("Unable to find style named ") + params.value(QStringLiteral("bystyle")));
         return filterByStyle(subs, style);
-    throw FilterException(QStringLiteral("No valid subtitle filtering criteria found."));
+    }
+    return subs.entries();
 }
 
 QString TimeBaseTool::executeParams(const QMap<QString, QString> &params, bool debug) {

@@ -59,19 +59,8 @@ void debugLine(const QString &line) {
 
 std::unique_ptr<Subtitles> importFile(const QString &path, bool debug, QString &error) {
     if (debug) debugLine(QStringLiteral("Loading subtitle file: ") + path);
-    SubFile sfile(path, SubFile::EXTENSION_GIVEN);
-    const QString data = FileCommunicator::load(sfile, debug);
-    if (data.isNull()) {
-        error = QStringLiteral("Could not load file. Possibly an encoding error.");
-        return nullptr;
-    }
-    auto subs = std::make_unique<Subtitles>(sfile);
-    subs->populate(sfile, data, debug);
-    if (subs->isEmpty()) {
-        error = QStringLiteral("File not recognized!");
-        return nullptr;
-    }
-    if (debug)
+    auto subs = CommandLineContext::loadFile(path, debug, error);
+    if (subs && debug)
         debugLine(QStringLiteral("Loaded %1 subtitles from %2").arg(subs->size()).arg(path));
     return subs;
 }
@@ -112,12 +101,11 @@ void printToolList(QTextStream &s, bool withHint) {
 int executeTool(Ctx &c, const QString &toolString) {
     if (!CommandLineContext::getSubtitles(QString())) { c.err << "ERROR: No default subtitle file loaded\n"; return 1; }
     if (toolString.isEmpty()) { c.err << "ERROR: Tool string cannot be empty\n"; return 1; }
+    // "name", "name:" and "name:key=value:..." alike: each tool reports what it misses.
     const int colon = toolString.indexOf(QLatin1Char(':'));
-    if (colon < 0) { c.err << "ERROR: Tool string must have at least one parameter\n"; return 1; }
-    const QString toolName = toolString.left(colon).trimmed();
-    const QString parameters = toolString.mid(colon + 1).trimmed();
+    const QString toolName = (colon < 0 ? toolString : toolString.left(colon)).trimmed();
+    const QString parameters = colon < 0 ? QString() : toolString.mid(colon + 1).trimmed();
     if (toolName.isEmpty()) { c.err << "ERROR: Tool name cannot be empty\n"; return 1; }
-    if (parameters.isEmpty()) { c.err << "ERROR: Tool parameters cannot be empty\n"; return 1; }
     std::shared_ptr<Tool> tool = ToolRegistry::instance().findByCommandName(toolName);
     if (!tool) {
         c.err << "ERROR: Tool '" << toolName << "' not found\n";
@@ -172,9 +160,34 @@ QString usage() {
         "Argument --execute can be used more than once.\n");
 }
 
+namespace {
+bool isBooleanWord(const QString &s) {
+    static const QStringList words = {QStringLiteral("true"), QStringLiteral("1"), QStringLiteral("yes"),
+                                      QStringLiteral("false"), QStringLiteral("0"), QStringLiteral("no")};
+    return words.contains(s.toLower());
+}
+}  // namespace
+
+QStringList guiFiles(const QStringList &args, bool *debug) {
+    QStringList files;
+    if (debug) *debug = false;
+    for (int i = 0; i < args.size(); ++i) {
+        if (args.at(i) == QLatin1String("--debug")) {
+            bool on = true;
+            if (i + 1 < args.size() && isBooleanWord(args.at(i + 1))) {
+                const QString v = args.at(++i).toLower();
+                on = v == QLatin1String("true") || v == QLatin1String("1") || v == QLatin1String("yes");
+            }
+            if (debug) *debug = on;
+        } else
+            files.append(args.at(i));
+    }
+    return files;
+}
+
 bool isCommandLineInvocation(const QStringList &args) {
     static const QStringList shorts = {QStringLiteral("-l"), QStringLiteral("-s"), QStringLiteral("-x"), QStringLiteral("-r"), QStringLiteral("-h")};
-    for (const QString &a : args)
+    for (const QString &a : guiFiles(args))
         if (a.startsWith(QLatin1String("--")) || shorts.contains(a))
             return true;
     return false;
@@ -193,6 +206,12 @@ QString loadSubtitles(const QString &path, bool debug, QString &error) {
 int run(const QStringList &args, QTextStream &out, QTextStream &err) {
     Ctx c{out, err, false};
     g_debugOut = &out;
+    // Diagnostics of the formats and tools reach the console only with --debug.
+    struct ConsoleGuard {
+        bool before = Debug::console();
+        ~ConsoleGuard() { Debug::setConsole(before); }
+    } consoleGuard;
+    Debug::setConsole(false);
     static const QStringList valued = {QStringLiteral("--load"), QStringLiteral("-l"), QStringLiteral("--save"), QStringLiteral("-s"),
                                        QStringLiteral("--execute"), QStringLiteral("-x"), QStringLiteral("--remove"), QStringLiteral("-r"),
                                        QStringLiteral("--swap"), QStringLiteral("--help-tool")};
@@ -236,6 +255,7 @@ int run(const QStringList &args, QTextStream &out, QTextStream &err) {
                 ++i;
             } else
                 c.debug = true;
+            Debug::setConsole(c.debug);
         } else if (a == QLatin1String("--load") || a == QLatin1String("-l")) {
             if (!needValue(i, a)) return 1;
             QString tag, file;
@@ -291,6 +311,7 @@ int run(const QStringList &args, QTextStream &out, QTextStream &err) {
             out << name << "\n";
             const QString help = tool->getCommandLineHelp();
             out << "  " << (help.isEmpty() ? QStringLiteral("No help available for this tool") : help) << "\n";
+            out << "Parameters are separated by ':'; write a ':' inside a value as \\: (a drive letter as in C:/ or C:\\ needs no escape).\n";
         } else
             leftovers.append(a);
     }

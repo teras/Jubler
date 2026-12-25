@@ -758,6 +758,10 @@ Alle ondertitels met deze stijl vallen terug naar standaard waarde</translation>
         <translation>Kan recept niet laden: {0}</translation>
     </message>
     <message>
+        <source>Could not read file {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Could not read the downloaded subtitle.</source>
         <translation>Kan de gedownloade ondertitel niet lezen.</translation>
     </message>
@@ -1320,6 +1324,10 @@ Start zoeken vanaf begin?</translation>
     <message>
         <source>File not recognized!</source>
         <translation>Bestand niet herkend!</translation>
+    </message>
+    <message>
+        <source>File {0} already exists. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>File {0} is not a directory</source>
@@ -2822,6 +2830,10 @@ Wilt u ze in deze versie gebruiken?</translation>
         <translation>Selecteren...</translation>
     </message>
     <message>
+        <source>Selected subtitles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Selection by time</source>
         <translation>Selectie via tijd</translation>
     </message>
@@ -3134,10 +3146,6 @@ Wilt u ze in deze versie gebruiken?</translation>
         <translation>Ondertitel zoom factor</translation>
     </message>
     <message>
-        <source>Subtitles</source>
-        <translation>Ondertitels</translation>
-    </message>
-    <message>
         <source>Subtitles are not saved.
 Do you really want to close this window?</source>
         <translation>Ondertitel(s) niet opgeslagen.
@@ -3250,6 +3258,10 @@ Wil je het scherm echt sluiten?</translation>
     <message>
         <source>The fastest reading speed: the subtitle lasts at least its characters divided by this value, in seconds</source>
         <translation>De hoogste leessnelheid: de ondertitel duurt minstens het aantal tekens gedeeld door deze waarde, in seconden</translation>
+    </message>
+    <message>
+        <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>

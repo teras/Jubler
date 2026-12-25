@@ -758,6 +758,10 @@ I sottotitoli interessati torneranno allo stile predefinito.</translation>
         <translation>Impossibile caricare la ricetta: {0}</translation>
     </message>
     <message>
+        <source>Could not read file {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Could not read the downloaded subtitle.</source>
         <translation>Impossibile leggere il sottotitolo scaricato.</translation>
     </message>
@@ -1320,6 +1324,10 @@ Ricominciare dall'inizio?</translation>
     <message>
         <source>File not recognized!</source>
         <translation>File non riconosciuto!</translation>
+    </message>
+    <message>
+        <source>File {0} already exists. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>File {0} is not a directory</source>
@@ -2822,6 +2830,10 @@ Vuoi usarle in questa versione?</translation>
         <translation>Seleziona...</translation>
     </message>
     <message>
+        <source>Selected subtitles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Selection by time</source>
         <translation>Istante specificato</translation>
     </message>
@@ -3134,10 +3146,6 @@ Vuoi usarle in questa versione?</translation>
         <translation>Ingrandimento sottotitoli </translation>
     </message>
     <message>
-        <source>Subtitles</source>
-        <translation>Sottotitoli</translation>
-    </message>
-    <message>
         <source>Subtitles are not saved.
 Do you really want to close this window?</source>
         <translation>Sottotitoli non salvati. 
@@ -3250,6 +3258,10 @@ Sei sicuro di voler uscire?</translation>
     <message>
         <source>The fastest reading speed: the subtitle lasts at least its characters divided by this value, in seconds</source>
         <translation>La velocità di lettura più alta: il sottotitolo dura almeno il numero dei suoi caratteri diviso per questo valore, in secondi</translation>
+    </message>
+    <message>
+        <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>

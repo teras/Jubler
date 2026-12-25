@@ -758,6 +758,10 @@ Všechny titulky s tímto stylem se vrátí do stylu výchozího (default)</tran
         <translation>Recept se nepodařilo načíst: {0}</translation>
     </message>
     <message>
+        <source>Could not read file {0}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Could not read the downloaded subtitle.</source>
         <translation>Nepodařilo se přečíst stažený titulek.</translation>
     </message>
@@ -1320,6 +1324,10 @@ Začít od začátku?</translation>
     <message>
         <source>File not recognized!</source>
         <translation>Soubor nebyl rozpoznán!</translation>
+    </message>
+    <message>
+        <source>File {0} already exists. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>File {0} is not a directory</source>
@@ -2822,6 +2830,10 @@ Chcete je použít v této verzi?</translation>
         <translation>Vybrat...</translation>
     </message>
     <message>
+        <source>Selected subtitles</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Selection by time</source>
         <translation>Výběr podle času</translation>
     </message>
@@ -3134,10 +3146,6 @@ Chcete je použít v této verzi?</translation>
         <translation>Zoom faktor titulku</translation>
     </message>
     <message>
-        <source>Subtitles</source>
-        <translation>Titulky</translation>
-    </message>
-    <message>
         <source>Subtitles are not saved.
 Do you really want to close this window?</source>
         <translation>Titulky nejsou uloženy.
@@ -3250,6 +3258,10 @@ Opravdu chcete zavřít okno?</translation>
     <message>
         <source>The fastest reading speed: the subtitle lasts at least its characters divided by this value, in seconds</source>
         <translation>Nejvyšší rychlost čtení: titulek trvá nejméně počet svých znaků dělený touto hodnotou, v sekundách</translation>
+    </message>
+    <message>
+        <source>The file is empty: it has no subtitles.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The following files are unsaved:</source>

@@ -28,8 +28,17 @@ Provider g_provider;
 
 QString olds() { return directory() + QStringLiteral("/olds"); }
 
+// "<autosave file>.origin" holds the document's path, in UTF-8.
+const QString ORIGIN_SUFFIX = QStringLiteral(".origin");
+
 bool isAutosaveName(const QString &name) {
     return name.startsWith(AUTOSAVEPREFIX);
+}
+
+QString readOrigin(const QString &autosavePath) {
+    QFile f(autosavePath + ORIGIN_SUFFIX);
+    if (!f.open(QIODevice::ReadOnly)) return QString();
+    return QString::fromUtf8(f.readAll()).trimmed();
 }
 
 void deleteDirContents(const QString &dir) {
@@ -76,6 +85,11 @@ void saveNow() {
             const QString err = FileCommunicator::save(clone, sf, nullptr);
             if (!err.isNull())
                 Debug::debug(QStringLiteral("Autosave failed: ") + err);
+            else if (!c.path.isEmpty()) {
+                QFile origin(sf.getSaveFile() + ORIGIN_SUFFIX);
+                if (origin.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                    origin.write(QFileInfo(c.path).absoluteFilePath().toUtf8());
+            }
         }
     }
     deleteDirContents(olds());
@@ -92,9 +106,27 @@ QStringList getAutoSaveListOnLoad() {
     QDir().rmdir(olds());
     QStringList out;
     for (const QFileInfo &fi : QDir(dir).entryInfoList(QDir::Files))
-        if (fi.fileName().startsWith(AUTOSAVEPREFIX))
+        if (fi.fileName().startsWith(AUTOSAVEPREFIX) && !fi.fileName().endsWith(ORIGIN_SUFFIX))
             out.append(fi.absoluteFilePath());
     return out;
+}
+
+Recovery recoveryTarget(const QString &autosavePath) {
+    // "<prefix>XXXX.<original name>.ass" gives the name and the format (an
+    // older "<name>.ass" stays ASS).
+    Recovery r;
+    QString name = QFileInfo(autosavePath).fileName().mid(AUTOSAVEPREFIX.length() + 5);
+    const QString inner = QFileInfo(name).completeBaseName();
+    if (name.endsWith(QLatin1String(".ass"), Qt::CaseInsensitive) && !QFileInfo(inner).suffix().isEmpty()) {
+        if (SubFormatPtr f = Availabilities::formats().findFromExtension(QFileInfo(inner).suffix())) {
+            r.format = f;
+            name = inner;
+        }
+    }
+    r.path = readOrigin(autosavePath);
+    if (r.path.isEmpty())
+        r.path = QFileInfo(SubFile().getSaveFile()).path() + QLatin1Char('/') + name;
+    return r;
 }
 
 QString keepUnrecovered(const QString &path) {
@@ -103,6 +135,8 @@ QString keepUnrecovered(const QString &path) {
     const QString target = dir + QLatin1Char('/') + QFileInfo(path).fileName();
     QFile::remove(target);
     if (!QFile::rename(path, target)) return path;
+    QFile::remove(target + ORIGIN_SUFFIX);
+    QFile::rename(path + ORIGIN_SUFFIX, target + ORIGIN_SUFFIX);
     Debug::debug(QStringLiteral("Autosave file could not be recovered, kept as ") + target);
     return target;
 }

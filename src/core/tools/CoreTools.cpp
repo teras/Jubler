@@ -110,15 +110,16 @@ void Synchronize::affect(SubEntry &sub) {
         sub.setFinishTime(from->getFinishTime());
     }
     if (copytext_)
-        sub.setText(from->getText());
+        sub.setTextWithFormatting(*from);
 }
 
 QString Synchronize::applyToolSpecificArguments(const QMap<QString, QString> &args) {
     if (!args.contains(QStringLiteral("sourcesub")))
         return QStringLiteral("Missing source subtitle file");
-    model_ = CommandLineContext::getSubtitles(args.value(QStringLiteral("sourcesub")));
+    QString error;
+    model_ = CommandLineContext::resolve(args.value(QStringLiteral("sourcesub")), error);
     if (!model_)
-        return QStringLiteral("Unable to locate sourcesub ") + args.value(QStringLiteral("sourcesub"));
+        return QStringLiteral("Unable to locate sourcesub %1: %2").arg(args.value(QStringLiteral("sourcesub")), error);
     target_ = CommandLineContext::getSubtitles(QString());
     // Defaults follow the dialog: timing on, text off.
     // An unreadable value is false (Java Boolean.TRUE.equals); only a missing one defaults to true.
@@ -171,7 +172,9 @@ void Fixer::affect(SubEntry &sub) {
     switch (pushmodel_) {
         case SHIFT: {
             sub.getFinishTime().setTime(curstart + curdur);
-            const double dt = curstart + curdur + gap_ - upperlimit;
+            // The next entry is still at its original start: it receives the
+            // push accumulated so far only on its own turn.
+            const double dt = curstart + curdur + gap_ - (upperlimit + pushTime_);
             if (dt > 0)
                 pushTime_ += dt;
             break;
@@ -362,9 +365,7 @@ void SplitEntries::affect(SubEntry &sub) {
 
 RegExpReplace::RegExpReplace() : OneByOneTool(false, std::nullopt) {}
 QString RegExpReplace::getToolTitle() const { return __("Regular Expression replace"); }
-QString RegExpReplace::getCommandLineHelp() const {
-    return QStringLiteral("Perform regular expression-based find and replace operations on subtitle text (format: regex:pattern=…:replace=…)");
-}
+QString RegExpReplace::getCommandLineHelp() const { return QString::fromUtf8(ToolHelp::regex); }
 
 bool RegExpReplace::setRules(const QList<QPair<QString, QString>> &rules, QString *error) {
     patterns_.clear();
@@ -423,56 +424,139 @@ QString RegExpReplace::checkReplacement(const QRegularExpression &re, const QStr
 // Java Matcher.replaceAll semantics: "$n"/"${name}" insert a group, "\\x"
 // inserts x literally; an unknown group inserts nothing.
 QString RegExpReplace::replaceAll(const QString &text, const QRegularExpression &re, const QString &replacement) {
+    return replaceAll(text, re, replacement, nullptr, nullptr);
+}
+
+namespace {
+// One piece of a replacement: literal text, or a group (by number, or by
+// name when `name` is set; group -1 = nothing to insert).
+struct ReplacementPiece {
+    QString literal;
+    int group = -1;
+    QString name;
+    bool isGroup = false;
+};
+
+QList<ReplacementPiece> parseReplacement(const QRegularExpression &re, const QString &replacement) {
+    QList<ReplacementPiece> pieces;
+    auto literal = [&](QChar c) {
+        if (pieces.isEmpty() || pieces.last().isGroup) pieces.append(ReplacementPiece());
+        pieces.last().literal += c;
+    };
+    const int groups = re.captureCount();
+    for (int i = 0; i < replacement.length(); ++i) {
+        const QChar c = replacement[i];
+        if (c == QLatin1Char('\\') && i + 1 < replacement.length()) {
+            literal(replacement[++i]);
+        } else if (c == QLatin1Char('$') && i + 1 < replacement.length()) {
+            if (replacement[i + 1] == QLatin1Char('{')) {
+                const int close = replacement.indexOf(QLatin1Char('}'), i + 2);
+                if (close > i + 2) {
+                    ReplacementPiece p;
+                    p.isGroup = true;
+                    p.name = replacement.mid(i + 2, close - i - 2);
+                    pieces.append(p);
+                    i = close;
+                    continue;
+                }
+                literal(c);
+            } else if (replacement[i + 1].isDigit()) {
+                // The longest group number the pattern has (Java rule); an
+                // unmatched group inserts nothing.
+                int j = i + 1, number = replacement[j].digitValue();
+                while (j + 1 < replacement.length() && replacement[j + 1].isDigit() && number * 10 + replacement[j + 1].digitValue() <= groups) {
+                    ++j;
+                    number = number * 10 + replacement[j].digitValue();
+                }
+                ReplacementPiece p;
+                p.isGroup = true;
+                p.group = number <= groups ? number : -1;
+                pieces.append(p);
+                i = j;
+            } else
+                literal(c);
+        } else
+            literal(c);
+    }
+    return pieces;
+}
+}  // namespace
+
+// `source` receives, for every character of the result, the character of
+// `text` whose formatting it takes: itself outside the matches and for text
+// copied from a group; literal replacement text takes the formatting of the
+// matched text it stands for (between the group copied before it and the one
+// after it, in whichever order they were in the text), or, when there is none,
+// of the character before it, as typing there would. `positions` maps every position of `text` (0..length) to the
+// result: inside a match to where the replacement starts.
+QString RegExpReplace::replaceAll(const QString &text, const QRegularExpression &re, const QString &replacement, QList<int> *source, QList<int> *positions) {
+    const QList<ReplacementPiece> pieces = parseReplacement(re, replacement);
     QString out;
     int last = 0;
+    auto keep = [&](int from, int count) {
+        for (int k = 0; k < count; ++k) {
+            if (positions) positions->append(out.length());
+            if (source) source->append(from + k);
+            out += text[from + k];
+        }
+    };
     auto it = re.globalMatch(text);
     while (it.hasNext()) {
         const auto m = it.next();
-        out += text.mid(last, m.capturedStart() - last);
-        for (int i = 0; i < replacement.length(); ++i) {
-            const QChar c = replacement[i];
-            if (c == QLatin1Char('\\') && i + 1 < replacement.length()) {
-                out += replacement[++i];
-            } else if (c == QLatin1Char('$') && i + 1 < replacement.length()) {
-                if (replacement[i + 1] == QLatin1Char('{')) {
-                    const int close = replacement.indexOf(QLatin1Char('}'), i + 2);
-                    if (close > i + 2) {
-                        out += m.captured(replacement.mid(i + 2, close - i - 2));
-                        i = close;
-                        continue;
-                    }
-                    out += c;
-                } else if (replacement[i + 1].isDigit()) {
-                    // The longest group number the pattern has (Java rule); an
-                    // unmatched group inserts nothing.
-                    const int groups = re.captureCount();
-                    int j = i + 1, group = replacement[j].digitValue();
-                    while (j + 1 < replacement.length() && replacement[j + 1].isDigit() && group * 10 + replacement[j + 1].digitValue() <= groups) {
-                        ++j;
-                        group = group * 10 + replacement[j].digitValue();
-                    }
-                    if (group <= groups) out += m.captured(group);
-                    i = j;
-                } else
-                    out += c;
-            } else
-                out += c;
+        keep(last, m.capturedStart() - last);
+        const int matchStart = m.capturedStart(), matchEnd = m.capturedEnd();
+        if (positions)
+            for (int p = matchStart; p < matchEnd; ++p) positions->append(out.length());
+        const auto groupStart = [&](const ReplacementPiece &p) { return p.name.isEmpty() ? (p.group < 0 ? -1 : m.capturedStart(p.group)) : m.capturedStart(p.name); };
+        const auto groupLength = [&](const ReplacementPiece &p) { return p.name.isEmpty() ? (p.group < 0 ? 0 : m.capturedLength(p.group)) : m.capturedLength(p.name); };
+        int previousStart = matchStart, previousEnd = matchStart;   // the last copied group
+        for (int i = 0; i < pieces.size(); ++i) {
+            const ReplacementPiece &p = pieces.at(i);
+            if (p.isGroup) {
+                const int start = groupStart(p);
+                if (start < 0) continue;
+                const int length = groupLength(p);
+                out += text.mid(start, length);
+                if (source)
+                    for (int k = 0; k < length; ++k) source->append(start + k);
+                previousStart = start;
+                previousEnd = start + length;
+                continue;
+            }
+            out += p.literal;
+            if (!source) continue;
+            int nextStart = matchEnd, nextEnd = matchEnd;
+            for (int j = i + 1; j < pieces.size(); ++j)
+                if (pieces.at(j).isGroup && groupStart(pieces.at(j)) >= 0) {
+                    nextStart = groupStart(pieces.at(j));
+                    nextEnd = nextStart + groupLength(pieces.at(j));
+                    break;
+                }
+            // The matched text between the two groups, also when they are swapped.
+            int from = previousEnd - 1;
+            if (previousEnd < nextStart) from = previousEnd;
+            else if (nextEnd < previousStart) from = nextEnd;
+            if (from < 0) from = 0;
+            if (from >= text.length()) from = text.length() - 1;   // -1 for an empty text
+            for (int k = 0; k < p.literal.length(); ++k) source->append(from);
         }
-        last = m.capturedEnd();
+        last = matchEnd;
         if (m.capturedLength() == 0 && last < text.length()) {
-            out += text[last];
+            keep(last, 1);
             ++last;
         }
     }
-    out += text.mid(last);
+    keep(last, text.length() - last);
+    if (positions) positions->append(out.length());
     return out;
 }
 
 void RegExpReplace::affect(SubEntry &sub) {
-    QString res = sub.getText();
-    for (int i = 0; i < patterns_.size(); ++i)
-        res = replaceAll(res, patterns_[i], replacements_[i]);
-    sub.setText(res);
+    for (int i = 0; i < patterns_.size(); ++i) {
+        QList<int> source, positions;
+        const QString res = replaceAll(sub.getText(), patterns_[i], replacements_[i], &source, &positions);
+        sub.setTextRemapped(res, source, positions);
+    }
 }
 
 QString RegExpReplace::applyToolSpecificArguments(const QMap<QString, QString> &args) {
@@ -553,9 +637,12 @@ QString SubJoin::executeParams(const QMap<QString, QString> &params, bool) {
     Subtitles *current = CommandLineContext::getSubtitles(QString());
     if (!current)
         return QStringLiteral("No default subtitle file loaded");
-    Subtitles *other = CommandLineContext::getSubtitles(params.value(QStringLiteral("append")));
-    if (!other || !params.contains(QStringLiteral("append")))
+    if (!params.contains(QStringLiteral("append")))
         return QStringLiteral("Unable to locate other subtitle file");
+    QString error;
+    Subtitles *other = CommandLineContext::resolve(params.value(QStringLiteral("append")), error);
+    if (!other)
+        return QStringLiteral("Unable to locate other subtitle file: ") + error;
     double dt;
     try { dt = parseDoubleParameter(params, QStringLiteral("gap")); } catch (const FilterException &e) { return e.message(); }
     if (std::isnan(dt)) dt = 0;

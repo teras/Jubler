@@ -256,8 +256,8 @@ Time Quicktime::stampTime(const QRegularExpressionMatch &m) const {
 }
 
 SubEntryPtr Quicktime::getSubEntry(const QRegularExpressionMatch &m) {
-    QString t = m.captured(5);
-    t = jc::trim(t.replace(QLatin1Char('\n'), QLatin1Char(' ')));
+    // Every line of a text sample is a line on screen.
+    const QString t = jc::trim(m.captured(5));
     if (!start_) {
         start_ = stampTime(m);
         text_ = t;
@@ -295,8 +295,7 @@ void Quicktime::appendSubEntry(const SubEntry &sub, QString &str) {
     }
     if (start_->compareTo(*finish_) > 0)
         printTime(str, *start_);
-    QString text = sub.getText();
-    str += text.replace(QLatin1Char('\n'), QLatin1Char(' ')) + QLatin1Char('\n');
+    str += sub.getText() + QLatin1Char('\n');
     finish_ = sub.getFinishTime();
     if (start_->compareTo(*finish_) < 0)
         printTime(str, *finish_);

@@ -8,10 +8,18 @@
 // CommandLineIntegrationTest cases).
 #include "TestSupport.h"
 
+#include <QDir>
 #include <QFile>
+#include <QTemporaryDir>
 #include <cmath>
+#include <cstdio>
+
+#ifdef Q_OS_UNIX
+#include <unistd.h>
+#endif
 
 #include "core/cmdline/CommandLine.h"
+#include "core/os/Debug.h"
 #include "core/os/Escapes.h"
 #include "core/subs/Subtitles.h"
 #include "core/tools/CoreTools.h"
@@ -38,6 +46,12 @@ static Subtitles &subs() { return *CommandLineContext::getSubtitles(QString()); 
 
 static void testEscapes() {
     CHECK_EQ(Escapes::parseParametersWithEscaping(QStringLiteral("a=1:b=2\\:3:c=\\d")).join(QLatin1Char('|')), QStringLiteral("a=1|b=2:3|c=\\d"), "split keeps escapes other than \\:");
+    // Windows paths: the colon of a drive letter starting a value is kept.
+    CHECK_EQ(Escapes::parseParametersWithEscaping(QStringLiteral("append=C:/x/y.srt:gap=2")).join(QLatin1Char('|')), QStringLiteral("append=C:/x/y.srt|gap=2"), "drive letter with /");
+    CHECK_EQ(Escapes::parseParametersWithEscaping(QStringLiteral("sourcesub=C:\\x\\y.srt:text=true")).join(QLatin1Char('|')), QStringLiteral("sourcesub=C:\\x\\y.srt|text=true"), "drive letter with \\");
+    CHECK_EQ(Escapes::unescapeParameterValue(QStringLiteral("C:\\x\\y.srt")), QStringLiteral("C:\\x\\y.srt"), "backslash path value kept");
+    CHECK_EQ(Escapes::parseParametersWithEscaping(QStringLiteral("pattern=a:replace=b:c")).join(QLatin1Char('|')), QStringLiteral("pattern=a|replace=b|c"), "a one-letter value before a colon still splits");
+    CHECK_EQ(Escapes::parseParametersWithEscaping(QStringLiteral("pattern=x:/y")).join(QLatin1Char('|')), QStringLiteral("pattern=x:/y"), "letter, colon, slash reads as a drive (write \\: otherwise)");
     CHECK_EQ(Escapes::unescapeParameterValue(QStringLiteral("12\\:30\\=x\\\\y\\d")), QStringLiteral("12:30=x\\y\\d"), "unescape values");
     CHECK_EQ(Escapes::unescapeJavaLenient(QStringLiteral("a\\tb\\u0041\\101\\q\\")), QStringLiteral("a\tbAA\\q\\"), "java lenient unescape");
 }
@@ -92,7 +106,9 @@ static void testMarkStyleDelete() {
     for (const char *c : {"red", "blue", "green", "purple", "black", "white"})
         CHECK(!run(QStringLiteral("mark:start=0:end=10:mark=%1").arg(QLatin1String(c))).isNull(), "non-key colour rejected");
     CHECK(run(QStringLiteral("shift:bymark=cyan:delta=1.0")).isNull(), "bymark filter");
-    CHECK(run(QStringLiteral("shift:bymark=invalidcolor:delta=1.0")).contains(QStringLiteral("No valid subtitle filtering criteria")), "invalid bymark → no criteria");
+    // A mark or style that is given but unknown is an error, never "every subtitle".
+    CHECK(run(QStringLiteral("shift:bymark=invalidcolor:delta=1.0")).contains(QStringLiteral("Invalid bymark")), "invalid bymark rejected");
+    CHECK(run(QStringLiteral("shift:bystyle=Nope:delta=1.0")).contains(QStringLiteral("Nope")), "unknown bystyle rejected");
     CHECK(run(QStringLiteral("style:start=0:end=10:style=Default")).isNull(), "style Default ok");
     CHECK(!run(QStringLiteral("style:start=0:end=10:style=Nope")).isNull(), "unknown style rejected");
     const int n = subs().size();
@@ -332,6 +348,214 @@ static void testWorkflow() {
     CHECK(subs().size() > 0, "document survives the workflow");
 }
 
+// One command-line run from a clean state: its exit code and its output.
+static int cli(const QStringList &args, QString *outS = nullptr, QString *errS = nullptr) {
+    QString o, e;
+    QTextStream out(&o), err(&e);
+    CommandLineContext::clear();
+    const int rc = CommandLine::run(args, out, err);
+    out.flush();
+    err.flush();
+    if (outS) *outS = o;
+    if (errS) *errS = e;
+    return rc;
+}
+
+static QStringList entryTexts(const QString &srt) {
+    QStringList texts;
+    for (const QString &block : QString(srt).remove(QLatin1Char('\r')).split(QStringLiteral("\n\n"), Qt::SkipEmptyParts))
+        texts.append(block.section(QLatin1Char('\n'), 2));
+    return texts;
+}
+
+// overlap=shift pushes the following subtitles by what is missing, once: the
+// push already applied is not counted again (it grew geometrically).
+static void testFixerShiftChain() {
+    const QString out = QStringLiteral("/tmp/jubler-qt-fix-shift.srt");
+    CHECK_EQ(cli({QStringLiteral("--load"), g_fixtures + QStringLiteral("/simple.srt"), QStringLiteral("-x"),
+                  QStringLiteral("fix:start=0:end=999:mintime=1:gap=0.5:overlap=shift"), QStringLiteral("--save"), out}), 0, "fix shift runs");
+    QStringList stamps;
+    for (const QString &line : readTextFile(out).remove(QLatin1Char('\r')).split(QLatin1Char('\n')))
+        if (line.contains(QStringLiteral("-->"))) stamps.append(line);
+    CHECK_EQ(int(stamps.size()), 17, "17 entries");
+    // Back to back 3 s entries with a 0.5 s gap: entry i starts at 3.5 * i.
+    CHECK_EQ(stamps.value(1), QStringLiteral("00:00:03,500 --> 00:00:06,500"), "second pushed by the gap");
+    CHECK_EQ(stamps.value(2), QStringLiteral("00:00:07,000 --> 00:00:10,000"), "third pushed by two gaps");
+    CHECK_EQ(stamps.value(16), QStringLiteral("00:00:56,000 --> 00:00:59,000"), "last pushed by 16 gaps");
+    QFile::remove(out);
+
+    // A chain of overlaps, then a subtitle with room: pushed by the total of
+    // the overlaps (3 + 3 s), not by a compounded amount.
+    CommandLineContext::clear();
+    CommandLineContext::addSubtitles(QString(), std::make_unique<Subtitles>());
+    subs().add(std::make_shared<SubEntry>(0.0, 4.0, QStringLiteral("a")));
+    subs().add(std::make_shared<SubEntry>(1.0, 5.0, QStringLiteral("b")));
+    subs().add(std::make_shared<SubEntry>(2.0, 6.0, QStringLiteral("c")));
+    subs().add(std::make_shared<SubEntry>(20.0, 21.0, QStringLiteral("d")));
+    CHECK(run(QStringLiteral("fix:overlap=shift")).isNull(), "fix shift on a chain");
+    QList<long long> starts;
+    for (const SubEntryPtr &e : subs().entries()) starts.append(e->getStartTime().getMillis());
+    CHECK_EQ(starts.value(0), 0LL, "first stays");
+    CHECK_EQ(starts.value(1), 4000LL, "second after the first");
+    CHECK_EQ(starts.value(2), 8000LL, "third after the second");
+    CHECK_EQ(starts.value(3), 26000LL, "the rest pushed by 6 s");
+    for (const SubEntryPtr &e : subs().entries())
+        CHECK(e->getFinishTime().getMillis() - e->getStartTime().getMillis() == (e->getText() == QLatin1String("d") ? 1000 : 4000), "durations kept");
+}
+
+// Replacing text keeps the inline formatting on the characters it belongs
+// to. Text copied from a group keeps its own; literal replacement text takes
+// the formatting of the matched text it stands for (between the groups around
+// it), and where there is none, of the character before it, as typing there.
+static void testRegexKeepsFormatting() {
+    const QString out = QStringLiteral("/tmp/jubler-qt-regex.srt");
+    auto regex = [&](const QString &rule) {
+        CHECK_EQ(cli({QStringLiteral("--load"), g_fixtures + QStringLiteral("/simple.srt"), QStringLiteral("-x"), rule, QStringLiteral("--save"), out}), 0,
+                 qPrintable(QStringLiteral("runs: ") + rule));
+        const QStringList texts = entryTexts(readTextFile(out));
+        QFile::remove(out);
+        return texts;
+    };
+    QStringList t = regex(QStringLiteral("regex:pattern=(\\w+) text:replace=[$1] TEXT"));
+    CHECK_EQ(t.value(6), QStringLiteral("<font color=\"#ff0000\">Red</font> and [<font color=\"#00ff00\">green</font>] TEXT."), "group keeps its colour, literals the text around");
+    CHECK_EQ(t.value(8), QStringLiteral("<font size=\"27\">[Larger] TEXT</font> here."), "a match inside a span stays inside");
+    CHECK_EQ(t.value(9), QStringLiteral("<font color=\"#ff0000\" size=\"18\">Big red</font> and <font color=\"#0000ff\" size=\"13\">small [blue</font>] TEXT."),
+             "the bracket typed after a blue space is blue");
+    t = regex(QStringLiteral("regex:pattern=green:replace=GREENER"));
+    CHECK_EQ(t.value(6), QStringLiteral("<font color=\"#ff0000\">Red</font> and <font color=\"#00ff00\">GREENER</font> text."), "longer literal replacement keeps the span");
+    t = regex(QStringLiteral("regex:pattern=Red and :replace="));
+    CHECK_EQ(t.value(6), QStringLiteral("<font color=\"#00ff00\">green</font> text."), "removed text takes its span along");
+    t = regex(QStringLiteral("regex:pattern=(\\w+) and (\\w+):replace=$2 or $1"));
+    CHECK_EQ(t.value(6), QStringLiteral("<font color=\"#00ff00\">green</font> or <font color=\"#ff0000\">Red</font> text."), "swapped groups swap their colours");
+    t = regex(QStringLiteral("regex:pattern=bold:replace=b"));
+    CHECK_EQ(t.value(1), QStringLiteral("<b>This text is b.</b>"), "whole-entry bold kept");
+}
+
+// Copying text from another subtitle brings its formatting along.
+static void testSyncTextKeepsFormatting() {
+    const QString out = QStringLiteral("/tmp/jubler-qt-sync.srt");
+    const QString src = g_fixtures + QStringLiteral("/simple.srt");
+    CHECK_EQ(cli({QStringLiteral("--load"), QStringLiteral(":src:") + src, QStringLiteral("--load"), src, QStringLiteral("-x"),
+                  QStringLiteral("sync:sourcesub=src:text=true:timestamp=false:offset=1"), QStringLiteral("--save"), out}), 0, "sync text runs");
+    const QStringList t = entryTexts(readTextFile(out));
+    QFile::remove(out);
+    CHECK_EQ(t.value(0), QStringLiteral("<b>This text is bold.</b>"), "bold text arrives bold");
+    CHECK_EQ(t.value(1), QStringLiteral("<i>This text is italic.</i>"), "the target's bold does not stay on the italic text");
+    CHECK_EQ(t.value(5), QStringLiteral("<font color=\"#ff0000\">Red</font> and <font color=\"#00ff00\">green</font> text."), "spans follow the text");
+}
+
+// The range is optional everywhere (every subtitle); join and sync take a tag
+// or a file path; every help lists its parameters in plain ASCII.
+static void testOptionalRangeAndHelp() {
+    const QString src = g_fixtures + QStringLiteral("/simple.srt");
+    QString o, e;
+    CHECK_EQ(cli({QStringLiteral("--load"), src, QStringLiteral("-x"), QStringLiteral("sort")}, &o, &e), 0, "-x sort without parameters");
+    CHECK_EQ(cli({QStringLiteral("--load"), src, QStringLiteral("-x"), QStringLiteral("sort:")}, &o, &e), 0, "-x sort: with empty parameters");
+    for (const char *rule : {"shift:delta=1", "fix:mintime=1", "round:decimals=1", "recode:fromfps=25:tofps=24", "regex:pattern=a:replace=b",
+                             "mark:mark=pink", "splittext", "jointext"})
+        CHECK_EQ(cli({QStringLiteral("--load"), src, QStringLiteral("-x"), QLatin1String(rule)}, &o, &e), 0, qPrintable(QStringLiteral("no range: %1 %2").arg(QLatin1String(rule), e)));
+    loadDefault(QStringLiteral("simple.srt"));
+    CHECK(run(QStringLiteral("shift:delta=1.5")).isNull(), "shift without range");
+    CHECK_EQ(subs().get(0)->getStartTime().getMillis(), 1500LL, "first shifted");
+    CHECK_EQ(subs().get(16)->getStartTime().getMillis(), 49500LL, "last shifted");
+    loadDefault(QStringLiteral("simple.srt"));
+    CHECK(run(QStringLiteral("shift:start=40:delta=1")).isNull(), "start only");
+    CHECK_EQ(subs().get(0)->getStartTime().getMillis(), 0LL, "before the start untouched");
+    CHECK_EQ(subs().get(16)->getStartTime().getMillis(), 49000LL, "after the start shifted");
+    loadDefault(QStringLiteral("simple.srt"));
+    CHECK(run(QStringLiteral("shift:end=2:delta=1")).isNull(), "end only");
+    CHECK_EQ(subs().get(0)->getStartTime().getMillis(), 1000LL, "before the end shifted");
+    CHECK_EQ(subs().get(16)->getStartTime().getMillis(), 48000LL, "after the end untouched");
+
+    // join and sync: a tag or a path.
+    loadDefault(QStringLiteral("simple.srt"));
+    CHECK(run(QStringLiteral("join:append=") + src).isNull(), "join with a path");
+    CHECK_EQ(subs().size(), 34, "joined from the path");
+    CHECK(run(QStringLiteral("join:append=/nonexistent/x.srt")).contains(QStringLiteral("no file")), "join with a missing path");
+    CHECK(run(QStringLiteral("join:append=C:/nonexistent/x.srt:gap=1")).contains(QStringLiteral("'C:/nonexistent/x.srt'")), "a drive-letter path reaches join whole");
+    CHECK(run(QStringLiteral("sync:sourcesub=C:\\nonexistent\\x.srt:text=true")).contains(QStringLiteral("'C:\\nonexistent\\x.srt'")), "a backslash path reaches sync whole");
+    loadDefault(QStringLiteral("simple.srt"));
+    CHECK(run(QStringLiteral("sync:sourcesub=") + src + QStringLiteral(":text=true:timestamp=false:offset=1")).isNull(), "sync with a path");
+    CHECK_EQ(subs().get(0)->getText(), QStringLiteral("This text is bold."), "synced from the path");
+    loadDefault(QStringLiteral("simple.srt"));
+    CHECK(run(QStringLiteral("join:append=")).contains(QStringLiteral("Unable to locate")), "join with an empty append");
+
+    CHECK_EQ(cli({QStringLiteral("--help-tool"), QStringLiteral("regex")}, &o, &e), 0, "help regex");
+    CHECK(o.contains(QStringLiteral("pattern=")) && o.contains(QStringLiteral("replace=")) && o.contains(QStringLiteral("start=")), "regex help lists its parameters");
+    CHECK_EQ(cli({QStringLiteral("--help-tool"), QStringLiteral("join")}, &o, &e), 0, "help join");
+    CHECK(o.contains(QStringLiteral("append=tag_or_file")), "join help: tag or file");
+    CHECK(o.contains(QStringLiteral("as \\:")), "help tells how to write a colon in a value");
+    CHECK_EQ(cli({QStringLiteral("--help-tool"), QStringLiteral("sync")}, &o, &e), 0, "help sync");
+    CHECK(o.contains(QStringLiteral("sourcesub=tag_or_file")), "sync help: tag or file");
+    QString all = CommandLine::usage();
+    for (const QString &name : ToolRegistry::instance().commandNames())
+        all += ToolRegistry::instance().findByCommandName(name)->getCommandLineHelp();
+    bool ascii = true;
+    for (const QChar c : std::as_const(all))
+        if (c.unicode() > 0x7E || (c.unicode() < 0x20 && c != QLatin1Char('\n'))) ascii = false;
+    CHECK(ascii, "help texts are plain ASCII (cp437 consoles)");
+}
+
+// --debug alone is a GUI option: it does not switch to the command line.
+static void testGuiFlags() {
+    CHECK(!CommandLine::isCommandLineInvocation({QStringLiteral("--debug"), QStringLiteral("file.srt")}), "--debug file stays GUI");
+    CHECK(!CommandLine::isCommandLineInvocation({QStringLiteral("--debug"), QStringLiteral("false"), QStringLiteral("file.srt")}), "--debug false file stays GUI");
+    CHECK(!CommandLine::isCommandLineInvocation({QStringLiteral("--debug")}), "--debug alone stays GUI");
+    CHECK(CommandLine::isCommandLineInvocation({QStringLiteral("--debug"), QStringLiteral("--load"), QStringLiteral("x.srt")}), "--debug --load is CLI");
+    CHECK(CommandLine::isCommandLineInvocation({QStringLiteral("--list-tools")}), "--list-tools is CLI");
+    bool debug = false;
+    CHECK_EQ(CommandLine::guiFiles({QStringLiteral("a.srt"), QStringLiteral("--debug"), QStringLiteral("b.srt")}, &debug).join(QLatin1Char('|')),
+             QStringLiteral("a.srt|b.srt"), "the files without --debug");
+    CHECK(debug, "--debug seen");
+    CHECK_EQ(CommandLine::guiFiles({QStringLiteral("--debug"), QStringLiteral("no"), QStringLiteral("x.srt")}, &debug).join(QLatin1Char('|')), QStringLiteral("x.srt"), "value dropped");
+    CHECK(!debug, "--debug no");
+}
+
+// An empty file says so (not "an encoding error").
+static void testEmptyFileMessage() {
+    QTemporaryDir dir;
+    for (const QByteArray &content : {QByteArray(), QByteArray(" \n\r\n"), QByteArray("\xEF\xBB\xBF"), QByteArray("\xFF\xFE\n\0", 4)}) {
+        const QString path = dir.filePath(QStringLiteral("empty.srt"));
+        QFile f(path);
+        CHECK(f.open(QIODevice::WriteOnly | QIODevice::Truncate), "write empty file");
+        f.write(content);
+        f.close();
+        QString o, e;
+        CHECK_EQ(cli({QStringLiteral("--load"), path}, &o, &e), 1, "empty file fails");
+        CHECK(e.contains(QStringLiteral("is empty")) && !e.contains(QStringLiteral("encoding")), qPrintable(QStringLiteral("empty file message: ") + e));
+    }
+    QString o, e;
+    CHECK_EQ(cli({QStringLiteral("--load"), dir.filePath(QStringLiteral("missing.srt"))}, &o, &e), 1, "missing file fails");
+    CHECK(e.contains(QStringLiteral("Could not read")), "missing file message");
+}
+
+// Diagnostics of the formats (an ITT without ttp:frameRate) reach stderr only
+// with --debug.
+static void testQuietWithoutDebug() {
+#ifdef Q_OS_UNIX
+    auto stderrOf = [](const QStringList &args) {
+        std::fflush(stderr);
+        const QString capture = QStringLiteral("/tmp/jubler-qt-stderr-%1.txt").arg(QCoreApplication::applicationPid());
+        const int saved = dup(2);
+        FILE *f = std::fopen(capture.toUtf8().constData(), "w");
+        dup2(fileno(f), 2);
+        cli(args);
+        std::fflush(stderr);
+        dup2(saved, 2);
+        close(saved);
+        std::fclose(f);
+        const QString text = readTextFile(capture);
+        QFile::remove(capture);
+        return text;
+    };
+    const QString itt = g_fixtures + QStringLiteral("/simple.itt");
+    CHECK(!readTextFile(itt).contains(QStringLiteral("frameRate")), "fixture has no ttp:frameRate");
+    CHECK(!stderrOf({QStringLiteral("--load"), itt}).contains(QStringLiteral("frameRate")), "no diagnostics without --debug");
+    CHECK(stderrOf({QStringLiteral("--debug"), QStringLiteral("--load"), itt}).contains(QStringLiteral("frameRate")), "diagnostics with --debug");
+    CHECK(Debug::console(), "console echo restored after the run");
+#endif
+}
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     testInitPrefs();
@@ -347,5 +571,12 @@ int main(int argc, char **argv) {
     testCommandLineDriver();
     testParameterVariations();
     testWorkflow();
+    testFixerShiftChain();
+    testRegexKeepsFormatting();
+    testSyncTextKeepsFormatting();
+    testOptionalRangeAndHelp();
+    testGuiFlags();
+    testEmptyFileMessage();
+    testQuietWithoutDebug();
     return testFinish("test_tools");
 }

@@ -17,4 +17,8 @@ void debug(const QString &msg);
 void debug(const std::exception &e);
 void init();                 // open the log file
 QString logFilePath();
+// Whether messages are echoed to stderr (default true; the log file always
+// gets them). The command line echoes only with --debug.
+void setConsole(bool on);
+bool console();
 }  // namespace Debug

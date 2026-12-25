@@ -58,6 +58,7 @@
 #endif
 #include <cstdio>
 #include <windows.h>
+#include <shellapi.h>
 #endif
 
 namespace {
@@ -125,7 +126,9 @@ public:
     // Files handed over by the OS ("open with", dock drop on macOS).
     bool event(QEvent *e) override {
         if (e->type() == QEvent::FileOpen) {
-            openFiles({static_cast<QFileOpenEvent *>(e)->file()});
+            // Out of the event handler: opening a video runs an event loop.
+            const QString file = static_cast<QFileOpenEvent *>(e)->file();
+            QTimer::singleShot(0, this, [file]() { openFiles({file}); });
             return true;
         }
         return QApplication::event(e);
@@ -180,11 +183,50 @@ void installTranslations(QCoreApplication &app) {
     app.installTranslator(buttons);
 }
 
+// The program arguments. On Windows `argv` is in the ANSI code page, where
+// every character outside it is already a '?': the UTF-16 command line is
+// split instead, by the same rules.
+QStringList programArguments(int argc, char *argv[]) {
+    QStringList args;
+#ifdef Q_OS_WIN
+    int count = 0;
+    if (LPWSTR *wide = CommandLineToArgvW(GetCommandLineW(), &count)) {
+        for (int i = 1; i < count; ++i) args.append(QString::fromWCharArray(wide[i]));
+        LocalFree(wide);
+        return args;
+    }
+#endif
+    for (int i = 1; i < argc; ++i) args.append(QString::fromLocal8Bit(argv[i]));
+    return args;
+}
+
+// The second launch hands its files over as UTF-8 lines and disconnects; they
+// are opened once everything has arrived, outside the socket's signal
+// handlers: opening a video runs an event loop, during which the socket
+// finishes and is deleted.
+void acceptForwardedFiles(QLocalSocket *s) {
+    auto data = std::make_shared<QByteArray>();
+    auto done = std::make_shared<bool>(false);
+    auto finish = [s, data, done]() {
+        if (*done) return;
+        *done = true;
+        *data += s->readAll();
+        s->deleteLater();
+        const QStringList lines = QString::fromUtf8(*data).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        QTimer::singleShot(0, qApp, [lines]() {
+            if (!lines.isEmpty()) openFiles(lines);
+            raiseCurrent();
+        });
+    };
+    QObject::connect(s, &QLocalSocket::readyRead, s, [s, data]() { *data += s->readAll(); });
+    QObject::connect(s, &QLocalSocket::disconnected, s, finish);
+    if (s->state() == QLocalSocket::UnconnectedState) finish();   // gone before we looked
+}
+
 }  // namespace
 
 int main(int argc, char *argv[]) {
-    QStringList args;
-    for (int i = 1; i < argc; ++i) args.append(QString::fromLocal8Bit(argv[i]));
+    const QStringList args = programArguments(argc, argv);
 
     if (CommandLine::isCommandLineInvocation(args)) {
 #ifdef Q_OS_WIN
@@ -196,15 +238,30 @@ int main(int argc, char *argv[]) {
             std::freopen("CONOUT$", "w", stdout);
             std::freopen("CONOUT$", "w", stderr);
         }
+        // The output is UTF-8: a console shows it as such (file names, plugin
+        // texts) only in code page 65001, given back to it at the end.
+        struct ConsoleCodePage {
+            UINT before = GetConsoleOutputCP();
+            ConsoleCodePage() { if (before) SetConsoleOutputCP(CP_UTF8); }
+            ~ConsoleCodePage() { if (before) SetConsoleOutputCP(before); }
+        } consoleCodePage;
 #endif
         QCoreApplication app(argc, argv);
+        // Start-up diagnostics (plugins found, ...) reach the console only with --debug.
+        bool debug = false;
+        CommandLine::guiFiles(args, &debug);
+        Debug::setConsole(debug);
         std::setlocale(LC_NUMERIC, "C");
         QCoreApplication::setApplicationName(QStringLiteral("Jubler"));
         Options::load();
         installTranslations(app);
         PluginRegistry::discover(false);   // plugin command-line tools and formats
-        QTextStream out(stdout), err(stderr);
-        return CommandLine::run(args, out, err);
+        int rc;
+        {
+            QTextStream out(stdout), err(stderr);
+            rc = CommandLine::run(args, out, err);
+        }   // flushed while the console still has the UTF-8 code page
+        return rc;
     }
 
 #ifdef Q_OS_LINUX
@@ -245,7 +302,7 @@ int main(int argc, char *argv[]) {
         probe.connectToServer(instanceName());
         if (probe.waitForConnected(500)) {
             QStringList absolute;
-            for (const QString &a : args) absolute.append(QFileInfo(a).absoluteFilePath());
+            for (const QString &a : CommandLine::guiFiles(args)) absolute.append(QFileInfo(a).absoluteFilePath());
             probe.write((absolute.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
             probe.flush();
             probe.waitForBytesWritten(1000);
@@ -274,14 +331,8 @@ int main(int argc, char *argv[]) {
     QLocalServer::removeServer(instanceName());
     if (server->listen(instanceName())) {
         QObject::connect(server, &QLocalServer::newConnection, &app, [server]() {
-            while (QLocalSocket *s = server->nextPendingConnection()) {
-                QObject::connect(s, &QLocalSocket::readyRead, s, [s]() {
-                    const QStringList lines = QString::fromUtf8(s->readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-                    if (lines.isEmpty()) raiseCurrent(); else openFiles(lines);
-                    raiseCurrent();
-                });
-                QObject::connect(s, &QLocalSocket::disconnected, s, &QObject::deleteLater);
-            }
+            while (QLocalSocket *s = server->nextPendingConnection())
+                acceptForwardedFiles(s);
         });
     } else
         Debug::debug(QStringLiteral("Single-instance server unavailable: ") + server->errorString());
@@ -306,7 +357,7 @@ int main(int argc, char *argv[]) {
     auto *first = new MainWindow();
     first->show();
     // Files from the command line, then the recovered autosaves.
-    QTimer::singleShot(0, &app, [args, first]() {
+    QTimer::singleShot(0, &app, [files = CommandLine::guiFiles(args), first]() {
         TranslateUi::migrateLegacyKeys(first);
         const QList<PluginRegistry::PluginInfo> fresh = PluginRegistry::newPlugins();
         if (!fresh.isEmpty()) {
@@ -315,7 +366,7 @@ int main(int argc, char *argv[]) {
             msg += QStringLiteral("\n\n") + __("To use them, enable them in Preferences → Plugins and restart Jubler.");
             QMessageBox::information(first, __("New plugins found"), msg);
         }
-        openFiles(args + std::exchange(g_pendingFiles, {}));
+        openFiles(files + std::exchange(g_pendingFiles, {}));
         openFiles(AutoSaver::getAutoSaveListOnLoad());
         AutoUpdater::checkAtStartup();
         DesktopIntegration::registerAppImage();
@@ -323,7 +374,8 @@ int main(int argc, char *argv[]) {
             QList<AutoSaver::Candidate> out;
             for (MainWindow *w : AppContext::windows())
                 if (w->isUnsaved() && !w->isEmptyContent() && w->getSubtitles())
-                    out.append({w->getSubtitles(), QFileInfo(w->getSubtitles()->getSubFile().getSaveFile()).fileName()});
+                    out.append({w->getSubtitles(), QFileInfo(w->getSubtitles()->getSubFile().getSaveFile()).fileName(),
+                                w->getSubtitles()->getSubFile().getSaveFile()});
             return out;
         });
     });

@@ -6,6 +6,7 @@
 
 #include "core/subs/SubEntry.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -142,6 +143,53 @@ void SubEntry::setText(const QString &text) {
         if (emptystyles == StyleType::COUNT)
             hasOverstyle_ = false;
     }
+}
+
+void SubEntry::setTextRemapped(const QString &text, const QList<int> &source, const QList<int> &positions) {
+    const int oldLength = subtext_.length();
+    for (int i = 0; hasOverstyle_ && i < StyleType::COUNT; ++i) {
+        Styleover *o = overstyle_[i].get();
+        if (!o) continue;
+        if (!o->isSupported()) {
+            for (int e = 0; e < o->size(); ++e) {
+                Styleover::Entry &entry = o->get(e);
+                const auto moved = [&](int p) { return positions.value(std::clamp(p, 0, int(positions.size()) - 1), p); };
+                entry.prev.position = moved(entry.prev.position);
+                if (entry.next) entry.next->position = moved(entry.next->position);
+            }
+        } else if (o->kind() == Styleover::Character) {
+            const StyleValue &basic = basicValue(StyleType::Id(i));
+            QList<StyleValue> values(oldLength, basic);
+            o->forEachRun(basic, oldLength, [&](int from, int length, const StyleValue &v) {
+                for (int k = std::max(0, from); k < std::min(oldLength, from + length); ++k) values[k] = v;
+            });
+            o->clear();
+            StyleValue current = basic;
+            for (int c = 0; c < text.length(); ++c) {
+                const int src = source.value(c, -1);
+                const StyleValue &v = src >= 0 && src < oldLength ? values.at(src) : basic;
+                if (!(v == current)) {
+                    o->add(v, c);
+                    current = v;
+                }
+            }
+        }
+    }
+    setText(text);
+}
+
+void SubEntry::setTextWithFormatting(const SubEntry &from) {
+    for (int i = 0; i < StyleType::COUNT; ++i) {
+        const auto id = StyleType::Id(i);
+        if (styleoverKindFor(id) != Styleover::Character) continue;
+        if (from.overstyle_[i]) {
+            overstyle_[i] = std::make_unique<Styleover>(styleoverKindFor(id), id, styleoverSupported(id));
+            overstyle_[i]->updateClone(*from.overstyle_[i]);
+        } else
+            overstyle_[i].reset();
+    }
+    hasOverstyle_ = std::any_of(overstyle_.begin(), overstyle_.end(), [](const StyleoverPtr &o) { return bool(o); });
+    setText(from.subtext_);
 }
 
 QString SubEntry::getData(int row, int col) const {
