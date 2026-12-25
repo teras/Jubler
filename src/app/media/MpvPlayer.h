@@ -126,6 +126,11 @@ private:
     bool standsAt(qint64 ms) const;
     // Forget a played range (any navigation of the user's own does).
     void dropRange();
+    // A landing of an exact seek that overshot its target means the demuxer
+    // went to the key frame after the point hr-seek gave it (MPEG-TS and other
+    // files without an index): the seek goes again from further back. True
+    // when it does, so the landing is not reported.
+    bool retryOvershoot(qint64 landedMs);
     // Set the end of a played range on mpv (playRange, after its play()).
     void armRange(qint64 startMs, qint64 endMs);
     static void onUpdate(void *ctx);
@@ -168,6 +173,15 @@ private:
     qint64 dragMs_ = -1;        // the newest step of a drag, waiting for the seek on its way
     bool dragExact_ = false;
     quint64 seekSerial_ = 0;
+    // The target of the newest exact seek (or of the file's opening position),
+    // compared with where it lands; -1 when there is nothing to compare.
+    qint64 exactTargetMs_ = -1;
+    bool checkingLanding_ = false;   // its position is asked for: the reply decides
+    bool retryingSeek_ = false;      // the seek being sent repeats one that overshot
+    int overshootRetries_ = 0;
+    // hr-seek-demuxer-offset learned for the open file: how far before the
+    // target the demuxer is sent so that it lands on a key frame at or before it.
+    double demuxerOffsetS_ = 0;
     bool rangeActive_ = false;    // an A-B loop of ours is set on mpv
     qint64 rangeStartMs_ = 0;     // where it stands again once the range is over
     qint64 rangeEndMs_ = 0;

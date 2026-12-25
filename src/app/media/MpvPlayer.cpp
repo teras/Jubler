@@ -355,7 +355,7 @@ void MpvPlayer::handleEvent(void *ev) {
             }
             if (qstrcmp(prop->name, "time-pos") == 0 && prop->format == MPV_FORMAT_DOUBLE) {
                 const qint64 ms = qint64(std::llround(*static_cast<double *>(prop->data) * 1000.0));
-                if (seeking_) break;   // where it lands is read when it has landed
+                if (seeking_ || checkingLanding_) break;   // where it lands is read when it has landed
                 if (ms != timeMs_) sinceAdvance_.restart();
                 timeMs_ = ms;
                 emit timeChanged(timeMs_);
@@ -445,6 +445,7 @@ void MpvPlayer::handleEvent(void *ev) {
                     Debug::debug(QStringLiteral("mpv: the seek was refused: ") + QString::fromUtf8(mpv_error_string(event->error)));
                     seeking_ = seekAccepted_ = false;
                     dragMs_ = -1;
+                    exactTargetMs_ = -1;
                 } else {
                     seekAccepted_ = true;   // the next restart of playback is its landing
                 }
@@ -456,14 +457,20 @@ void MpvPlayer::handleEvent(void *ev) {
                 // Asked for: mpv reports a position only when it changes, and a
                 // seek to a key frame may land where it stood. Asked before the
                 // next step of a drag goes out, so it is this landing's.
+                checkingLanding_ = exactTargetMs_ >= 0 && dragMs_ < 0;
                 mpv_get_property_async(mpv_, POSITION_REPLY, "time-pos", MPV_FORMAT_DOUBLE);
                 if (dragMs_ >= 0) applySeek(std::exchange(dragMs_, -1), dragExact_);
+            } else if (exactTargetMs_ >= 0 && !seeking_ && loaded_) {
+                // The file opened at "start": that is an exact seek too.
+                checkingLanding_ = true;
+                mpv_get_property_async(mpv_, POSITION_REPLY, "time-pos", MPV_FORMAT_DOUBLE);
             }
             break;
         case MPV_EVENT_GET_PROPERTY_REPLY: {
             auto *prop = static_cast<mpv_event_property *>(event->data);
             if (event->reply_userdata != POSITION_REPLY || event->error < 0 || prop->format != MPV_FORMAT_DOUBLE) break;
             const qint64 ms = qint64(std::llround(*static_cast<double *>(prop->data) * 1000.0));
+            if (std::exchange(checkingLanding_, false) && retryOvershoot(ms)) break;
             // The picture shown; while the next step of a drag is on its way,
             // the player is still known by where it goes.
             if (!seeking_) timeMs_ = ms;
@@ -483,9 +490,13 @@ void MpvPlayer::handleEvent(void *ev) {
             dropRange();   // whatever was being played is gone with the file
             // "loadfile … replace" ends the outgoing file: that report is about
             // the one being dropped, while ours is still on its way.
-            if (!ef || ef->reason != MPV_END_FILE_REASON_STOP) loading_ = false;
+            if (!ef || ef->reason != MPV_END_FILE_REASON_STOP) {
+                loading_ = false;
+                exactTargetMs_ = -1;   // that load's opening position is not reached either
+            }
             seeking_ = seekAccepted_ = false;
             dragMs_ = -1;
+            checkingLanding_ = false;
             if (playing_) {
                 playing_ = false;
                 emit playingStateChanged(false);
@@ -544,6 +555,7 @@ void MpvPlayer::checkStall() {
 void MpvPlayer::loadMedia(const QString &path, qint64 startMs, const QString &audioFile, const QString &audioTrack) {
     dropRange();
     if (!hasAudioOutput()) useNullAudio("no audio output device");
+    const bool sameFile = path == path_;
     path_ = path;
     audioFile_ = audioFile;
     audioTrack_ = audioTrack;
@@ -581,6 +593,13 @@ void MpvPlayer::loadMedia(const QString &path, qint64 startMs, const QString &au
     // after it loads, so the first frame shown is already the right one.
     loadStartMs_ = timeMs_;
     setOption("start", QString::number(timeMs_ / 1000.0, 'f', 3));
+    exactTargetMs_ = timeMs_ > 0 ? timeMs_ : -1;
+    checkingLanding_ = false;
+    overshootRetries_ = 0;
+    if (!sameFile && demuxerOffsetS_ > 0) {
+        demuxerOffsetS_ = 0;   // learned per file
+        setOption("hr-seek-demuxer-offset", QStringLiteral("0"));
+    }
     // The video output needs the GL render context, created on first show.
     if (!renderCtx_ && !renderImpossible_) {
         loadDeferred_ = true;
@@ -609,6 +628,7 @@ void MpvPlayer::play() {
         loading_ = true;   // never loaded, or the file ended: open it again
         loadStartMs_ = timeMs_;
         setOption("start", QString::number(timeMs_ / 1000.0, 'f', 3));
+        exactTargetMs_ = timeMs_ > 0 ? timeMs_ : -1;
         command({QStringLiteral("loadfile"), path_, QStringLiteral("replace")});
     }
     pauseRequested_ = false;
@@ -766,7 +786,30 @@ void MpvPlayer::applySeek(qint64 ms, bool exact) {
     // The player can only stand on a frame, so it lands on the first one at or
     // after `ms`; the position comes from its own report of that landing.
     coarseSeek_ = !exact;
+    if (!std::exchange(retryingSeek_, false)) overshootRetries_ = 0;
+    exactTargetMs_ = exact ? ms : -1;
     sendSeek(QString::number(ms / 1000.0, 'f', 3), exact ? QStringLiteral("absolute+exact") : QStringLiteral("absolute+keyframes"));
+}
+
+bool MpvPlayer::retryOvershoot(qint64 landedMs) {
+    const qint64 target = std::exchange(exactTargetMs_, -1);
+    if (target < 0 || seeking_) return false;
+    // A frame or two late is the frame `target` falls in (or playback that
+    // went on before the reply); a key frame further on is a miss.
+    const qint64 slack = std::max<qint64>(150, qint64(std::ceil(2 * frameMs_)));
+    if (landedMs <= target + slack || overshootRetries_ >= 2) {
+        overshootRetries_ = 0;
+        return false;
+    }
+    ++overshootRetries_;
+    // The key frame it reached says there is none in between: the next try
+    // starts at least that far, and a second before, back.
+    demuxerOffsetS_ = std::min(120.0, std::max(demuxerOffsetS_ * 2, (landedMs - target) / 1000.0 + 1.0));
+    Debug::debug(QStringLiteral("mpv: a seek to %1 ms landed at %2 ms, seeking again with a demuxer offset of %3 s").arg(target).arg(landedMs).arg(demuxerOffsetS_));
+    setOption("hr-seek-demuxer-offset", QString::number(demuxerOffsetS_, 'f', 3));
+    retryingSeek_ = true;
+    applySeek(target);
+    return true;
 }
 
 void MpvPlayer::sendSeek(const QString &target, const QString &flags) {
@@ -790,6 +833,8 @@ void MpvPlayer::skip(qint64 deltaMs) {
     timeMs_ = std::max<qint64>(0, timeMs_ + deltaMs);
     if (durationMs_ > 0) timeMs_ = std::min(timeMs_, durationMs_);
     coarseSeek_ = false;
+    overshootRetries_ = 0;
+    exactTargetMs_ = timeMs_;
     sendSeek(QString::number(deltaMs / 1000.0, 'f', 3), QStringLiteral("relative+exact"));
 }
 
@@ -808,6 +853,7 @@ void MpvPlayer::stepFrame(bool forward) {
     }
     atEof_ = false;
     coarseSeek_ = false;
+    exactTargetMs_ = -1;
     seeking_ = true;
     seekAccepted_ = false;
     command({QStringLiteral("frame-back-step")}, ++seekSerial_);
