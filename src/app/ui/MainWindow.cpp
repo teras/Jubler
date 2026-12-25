@@ -26,6 +26,7 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
+#include <QHash>
 #include <QHeaderView>
 #include <QLabel>
 #include <QMenu>
@@ -319,7 +320,7 @@ void MainWindow::buildLayout() {
     table_->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(table_, &QWidget::customContextMenuRequested, this, [this](const QPoint &p) { popup_->exec(table_->viewport()->mapToGlobal(p)); });
     connect(table_->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this]() {
-        if (!table_->selectedRows().isEmpty())
+        if (!ignoreTableSelections_ && table_->selectionModel()->hasSelection())
             displaySubData(true);   // the user moved the selection
         dispatchPluginEvent([](jubler::EventListener &l, jubler::Document &d) { l.selectionChanged(d); return true; });
     });
@@ -690,8 +691,12 @@ void MainWindow::tableHasChanged(const QList<SubEntryPtr> &oldSelections) {
             indices.append(std::min(std::max(cur, 0), subs_->size() - 1));
         }
     } else {
+        // By identity in one pass: indexOf per entry is quadratic on a large selection.
+        QHash<const SubEntry *, int> rowOf;
+        rowOf.reserve(subs_->size());
+        for (int i = 0; i < subs_->size(); ++i) rowOf.insert(subs_->get(i).get(), i);
         for (const SubEntryPtr &e : oldSelections)
-            indices.append(subs_->indexOf(e));
+            indices.append(rowOf.value(e.get(), -1));
     }
     showInfo();
     model_->structureChanged();

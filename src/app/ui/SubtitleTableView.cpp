@@ -70,17 +70,35 @@ int SubtitleTableView::selectedRow() const {
     return rows.first();   // the lowest selected row, as the Java getSelectedRow()
 }
 
+// One selection change for the whole list, contiguous rows merged into
+// ranges: selecting row by row emits selectionChanged per row, and every
+// listener reads the whole selection back, which made a large selection cubic.
 void SubtitleTableView::selectRows(const QList<int> &rows) {
     if (!model() || !selectionModel()) return;
     const int n = model()->rowCount();
-    selectionModel()->clearSelection();
-    int first = -1;
-    for (int r : rows) {
-        if (r < 0 || n == 0) continue;
-        r = std::min(std::max(r, 0), n - 1);
-        if (first < 0) first = r;
-        selectionModel()->select(model()->index(r, 0), QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    if (n == 0 || rows.isEmpty()) {
+        selectionModel()->clearSelection();
+        return;
     }
+    int first = -1;
+    QList<int> sorted;
+    sorted.reserve(rows.size());
+    for (int r : rows) {
+        if (r < 0) continue;
+        r = std::min(r, n - 1);
+        if (first < 0) first = r;
+        sorted.append(r);
+    }
+    std::sort(sorted.begin(), sorted.end());
+    QItemSelection selection;
+    const int lastColumn = model()->columnCount() - 1;
+    for (int i = 0; i < sorted.size();) {
+        int j = i;
+        while (j + 1 < sorted.size() && sorted[j + 1] <= sorted[j] + 1) ++j;
+        selection.select(model()->index(sorted[i], 0), model()->index(sorted[j], std::max(lastColumn, 0)));
+        i = j + 1;
+    }
+    selectionModel()->select(selection, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
     if (first >= 0) {
         selectionModel()->setCurrentIndex(model()->index(first, 0), QItemSelectionModel::NoUpdate);
         bringRowIntoView(first);
