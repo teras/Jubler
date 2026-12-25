@@ -132,6 +132,7 @@ public:
     void showInfo() override;
     std::unique_ptr<Subtitles> swapSubtitles(std::unique_ptr<Subtitles> subs) override;
     void setSelectedRows(const QList<int> &rows, bool updateVisuals) override { setSelectedSub(rows, updateVisuals); }
+    QList<int> selectedRows() const override { return getSelectedRows(); }
 
     // --- EditorHost ---
     void keepUndo(const SubEntryPtr &entry) override;

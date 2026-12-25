@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include <QList>
 #include <QSet>
 #include <QString>
@@ -30,6 +32,10 @@ public:
     void shareWith(const UndoEntry &other);
     // Distinct entry copies held (the memory a step costs).
     void collectEntries(QSet<const SubEntry *> &into) const;
+    // The rows selected along with the snapshot: undoing an insertion selects
+    // the row the insertion was made from, not whatever row took its index.
+    const std::optional<QList<int>> &selection() const { return selection_; }
+    void setSelection(const QList<int> &rows) { selection_ = rows; }
 
 private:
     using Entries = QList<std::shared_ptr<const SubEntry>>;
@@ -37,6 +43,7 @@ private:
     QString name_;
     std::unique_ptr<Subtitles> shell_;   // styles, metadata and file, without entries
     Entries entries_;
+    std::optional<QList<int>> selection_;
 };
 
 // What the undo list needs from its window. Port of the JubFrame calls made
@@ -53,6 +60,7 @@ public:
     // Install `subs` as the window's document, returning the previous one.
     virtual std::unique_ptr<Subtitles> swapSubtitles(std::unique_ptr<Subtitles> subs) = 0;
     virtual void setSelectedRows(const QList<int> &rows, bool updateVisuals) = 0;
+    virtual QList<int> selectedRows() const { return {}; }
 };
 
 // Unlimited undo/redo stacks of document snapshots, neighbours sharing

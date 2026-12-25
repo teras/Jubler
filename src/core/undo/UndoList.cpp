@@ -72,6 +72,7 @@ void UndoList::addUndo(std::unique_ptr<UndoEntry> entry) {
     if (!entry)
         return;
     if (!undo_.isEmpty()) entry->shareWith(*undo_.last());
+    if (!entry->selection()) entry->setSelection(host_->selectedRows());   // recorded before the edit changes it
     undo_.append(std::shared_ptr<UndoEntry>(std::move(entry)));
     host_->setDoText(undo_.last()->getName(), true);
     redo_.clear();
@@ -95,9 +96,11 @@ void UndoList::applyDoCommand(bool isUndo, const QList<int> &selectedRows) {
     // Swap the window document with the snapshot.
     std::unique_ptr<Subtitles> restored = entry->restore();
     std::unique_ptr<Subtitles> current = host_->swapSubtitles(std::make_unique<Subtitles>());
+    const QList<int> rows = entry->selection().value_or(selectedRows);
     entry->capture(*current);
+    entry->setSelection(selectedRows);
     host_->swapSubtitles(std::move(restored));
-    host_->setSelectedRows(selectedRows, true);
+    host_->setSelectedRows(rows, true);
 }
 
 void UndoList::setSaveMark() {
