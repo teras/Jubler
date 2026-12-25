@@ -85,6 +85,7 @@ public:
     // (empty pointer = keep the current one).
     void windowHasChanged(const QList<int> *rows);
     void selectionHasChanged(const QList<int> *rows);
+    bool hasSelection() const { return !selected_.isEmpty(); }
     double getSelectionStart() const;
     double getSelectionEnd() const;
     Subtitles *parentWindowSubtitles() const;

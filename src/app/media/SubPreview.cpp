@@ -350,6 +350,11 @@ void SubPreview::mediaDurationChanged() {
 }
 
 void SubPreview::updateSelectedTime() {
+    if (!timeline_->hasSelection()) {
+        timePos_->clear();
+        timePos_->setToolTip(QString());
+        return;
+    }
     const QString info = Time(timeline_->getSelectionStart()).toString() + QStringLiteral(" -> ") + Time(timeline_->getSelectionEnd()).toString();
     timePos_->setText(info);
     timePos_->setToolTip(info);

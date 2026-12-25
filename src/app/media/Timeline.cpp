@@ -294,6 +294,7 @@ void Timeline::mouseReleaseEvent(QMouseEvent *e) {
             calcOverlaps();
             repaintAll();
             parent_->setSelectedSub(QList<int>{}, true);   // {} alone picks the int overload: row 0
+            preview_->updateSelectedTime();   // no row shows it: the window shows nothing selected
         }
         return;
     }
@@ -319,6 +320,7 @@ void Timeline::mouseReleaseEvent(QMouseEvent *e) {
     }
     dataHasChanged_ = false;
     parent_->setSelectedSub(sel, true);
+    if (sel.isEmpty()) preview_->updateSelectedTime();   // no row shows it: the window shows nothing selected
 }
 
 void Timeline::wheelEvent(QWheelEvent *e) {
