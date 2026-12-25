@@ -577,14 +577,14 @@ void SubEditor::applyEntryFormatting() {
         bf.setAlignment(al);
         pc.mergeBlockFormat(bf);
     } else {
-        pal.setColor(QPalette::Base, Qt::white);
-        pal.setColor(QPalette::Text, Qt::black);
+        // Without the style: the palette's own text area (white on a light
+        // palette, dark on a dark one), docked or detached alike.
         text_->setPalette(pal);
         QTextCharFormat f;
         f.setFontFamilies({WebSafeFonts::renderFamily(QStringLiteral("Arial"))});
         f.setProperty(QTextFormat::FontPixelSize, 24);
         f.setFontWeight(QFont::Normal);   // plain, as the Java (the pane's own font is bold)
-        f.setForeground(Qt::black);
+        f.setForeground(pal.color(QPalette::Text));
         c.mergeCharFormat(f);
         QTextCursor pc(text_->document());
         pc.select(QTextCursor::Document);
