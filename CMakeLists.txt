@@ -89,6 +89,8 @@ if(APPLE)
         OUTPUT_NAME Jubler
         MACOSX_BUNDLE ON
         MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_BINARY_DIR}/Info.plist)
+    # The default audio output device (MpvPlayer: playback without one).
+    target_link_libraries(jubler-qt PRIVATE "-framework CoreAudio")
 endif()
 # Linux/BSD: the FileTransfer portal (files dropped into the Flatpak).
 if(UNIX AND NOT APPLE)

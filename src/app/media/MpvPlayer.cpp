@@ -27,11 +27,30 @@
 #include "core/os/Debug.h"
 
 #include <QGuiApplication>
+#ifdef Q_OS_MACOS
+#include <CoreAudio/CoreAudio.h>
+#endif
 #if QT_CONFIG(xcb)
 #include <dlfcn.h>
 #endif
 
 namespace {
+// macOS without an output device (a Mac mini with nothing attached): Core
+// Audio still opens for mpv, but never asks for samples, so the audio clock
+// and with it the picture stand still. Other systems fail to open the output
+// instead, which "audio-fallback-to-null" covers.
+bool hasAudioOutput() {
+#ifdef Q_OS_MACOS
+    AudioObjectPropertyAddress address{kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, 0};
+    AudioDeviceID device = kAudioObjectUnknown;
+    UInt32 size = sizeof(device);
+    if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &address, 0, nullptr, &size, &device) != noErr) return true;
+    return device != kAudioObjectUnknown;
+#else
+    return true;
+#endif
+}
+
 // Reply tags of our own, apart from the seek serials (which count up from 1).
 constexpr quint64 POSITION_REPLY = ~quint64(0);
 constexpr quint64 STEP_REPLY = ~quint64(0) - 1;
@@ -143,6 +162,12 @@ MpvPlayer::MpvPlayer(QWidget *parent) : QWidget(parent) {
     mpv_set_option_string(mpv_, "input-default-bindings", "no");
     mpv_set_option_string(mpv_, "input-vo-keyboard", "no");
     mpv_set_option_string(mpv_, "terminal", "no");
+    mpv_set_option_string(mpv_, "audio-fallback-to-null", "yes");
+    if (!hasAudioOutput()) {
+        nullAudio_ = true;
+        mpv_set_option_string(mpv_, "ao", "null");
+        Debug::debug(QStringLiteral("mpv: no audio output device, playing without sound"));
+    }
     if (mpv_initialize(mpv_) < 0) {
         Debug::debug(QStringLiteral("mpv: could not initialise the player"));
         mpv_terminate_destroy(mpv_);
@@ -158,6 +183,9 @@ MpvPlayer::MpvPlayer(QWidget *parent) : QWidget(parent) {
     // which shows which hardware decoder is tried and why it fails.
     mpv_request_log_messages(mpv_, qEnvironmentVariableIsSet("JUBLER_MPV_LOG") ? qgetenv("JUBLER_MPV_LOG").constData() : "warn");
     mpv_set_wakeup_callback(mpv_, &MpvPlayer::onWakeup, this);
+    stallTimer_ = new QTimer(this);
+    stallTimer_->setInterval(500);
+    connect(stallTimer_, &QTimer::timeout, this, &MpvPlayer::checkStall);
     if (openGLAvailable()) {
         glView_ = new GLView(this);
         auto *layout = new QVBoxLayout(this);
@@ -325,6 +353,7 @@ void MpvPlayer::handleEvent(void *ev) {
             if (qstrcmp(prop->name, "time-pos") == 0 && prop->format == MPV_FORMAT_DOUBLE) {
                 const qint64 ms = qint64(std::llround(*static_cast<double *>(prop->data) * 1000.0));
                 if (seeking_) break;   // where it lands is read when it has landed
+                if (ms != timeMs_) sinceAdvance_.restart();
                 timeMs_ = ms;
                 emit timeChanged(timeMs_);
             } else if (qstrcmp(prop->name, "duration") == 0 && prop->format == MPV_FORMAT_DOUBLE) {
@@ -342,6 +371,11 @@ void MpvPlayer::handleEvent(void *ev) {
                 const bool playing = *static_cast<int *>(prop->data) == 0 && loaded_ && !pauseRequested_;
                 if (playing != playing_) {
                     playing_ = playing;
+                    if (playing_) {
+                        sinceAdvance_.restart();
+                        stallTimer_->start();
+                    } else
+                        stallTimer_->stop();
                     emit playingStateChanged(playing_);
                 }
             } else if (qstrcmp(prop->name, "container-fps") == 0 && prop->format == MPV_FORMAT_DOUBLE) {
@@ -479,8 +513,34 @@ void MpvPlayer::setOption(const char *name, const QString &value) {
     mpv_set_property_async(mpv_, 0, name, MPV_FORMAT_STRING, &data);
 }
 
+void MpvPlayer::useNullAudio(const char *why) {
+    if (nullAudio_ || !mpv_ || released_) return;
+    nullAudio_ = true;
+    Debug::debug(QStringLiteral("mpv: ") + QLatin1String(why) + QStringLiteral(", playing without sound"));
+    setOption("ao", QStringLiteral("null"));
+    command({QStringLiteral("ao-reload")});
+}
+
+void MpvPlayer::checkStall() {
+    if (!playing_ || nullAudio_ || !mpv_ || released_) {
+        stallTimer_->stop();
+        return;
+    }
+    if (seeking_ || loading_ || atEof_ || sinceAdvance_.elapsed() < 3000) return;
+    int flag = 0;
+    if (mpv_get_property(mpv_, "paused-for-cache", MPV_FORMAT_FLAG, &flag) >= 0 && flag) {
+        sinceAdvance_.restart();   // waiting for a slow source is no stall
+        return;
+    }
+    char *ao = mpv_get_property_string(mpv_, "current-ao");
+    const bool audioOpen = ao && qstrcmp(ao, "null") != 0;
+    mpv_free(ao);
+    if (audioOpen) useNullAudio("the audio output does not advance");
+}
+
 void MpvPlayer::loadMedia(const QString &path, qint64 startMs, const QString &audioFile, const QString &audioTrack) {
     dropRange();
+    if (!hasAudioOutput()) useNullAudio("no audio output device");
     path_ = path;
     audioFile_ = audioFile;
     audioTrack_ = audioTrack;

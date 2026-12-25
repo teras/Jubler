@@ -7,6 +7,8 @@
 #pragma once
 
 #include <QImage>
+#include <QElapsedTimer>
+#include <QTimer>
 #include <QWidget>
 #include <QPoint>
 #include <QString>
@@ -128,6 +130,11 @@ private:
     void armRange(qint64 startMs, qint64 endMs);
     static void onUpdate(void *ctx);
     static void onWakeup(void *ctx);
+    // Playback whose position stands still while the audio output is open
+    // (an output that opened but never consumes, as on a Mac without any
+    // output device) goes on without sound: the null output gives the clock.
+    void checkStall();
+    void useNullAudio(const char *why);
 
     mpv_handle *mpv_ = nullptr;
     mpv_render_context *renderCtx_ = nullptr;
@@ -168,4 +175,7 @@ private:
     qint64 timeMs_ = 0, durationMs_ = 0;
     int volume_ = 100;
     double speed_ = 1.0;
+    QTimer *stallTimer_ = nullptr;
+    QElapsedTimer sinceAdvance_;   // since the position last moved while playing
+    bool nullAudio_ = false;
 };
