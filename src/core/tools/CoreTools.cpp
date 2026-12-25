@@ -167,8 +167,10 @@ void Fixer::affect(SubEntry &sub) {
     }
     const SubEntryPtr next = getNextEntry();
     const SubEntryPtr prev = getPreviousEntry();
-    const double lowerlimit = prev ? prev->getFinishTime().toSeconds() : 0;
     const double upperlimit = next ? next->getStartTime().toSeconds() : Time::MAX_TIME;
+    // The first subtitle has no neighbour before it: its own start is its lower
+    // limit, so it never moves toward the empty time before it.
+    const double lowerlimit = prev ? prev->getFinishTime().toSeconds() : std::min(curstart, upperlimit);
     switch (pushmodel_) {
         case SHIFT: {
             sub.getFinishTime().setTime(curstart + curdur);
@@ -189,32 +191,32 @@ void Fixer::affect(SubEntry &sub) {
             }
             break;
         default: {
+            // A gap only between subtitles, never before the first.
+            const double lead = prev ? gap_ : 0;
             const double avail = upperlimit - lowerlimit;
-            if (curdur + 2 * gap_ <= avail) {
-                const double fulldur = curdur + 2 * gap_;
-                const double center = curstart + curdur / 2;
-                double newstart = center - fulldur / 2;
-                const double newfinish = center + fulldur / 2;
+            if (curdur + lead + gap_ <= avail) {
+                // Fits: the subtitle with its gaps is shifted inside the limits.
+                const double blockstart = curstart - lead;
+                const double blockfinish = curstart + curdur + gap_;
                 double dt = 0;
-                if (newfinish > upperlimit) dt = upperlimit - newfinish;
-                else if (newstart < lowerlimit) dt = lowerlimit - newstart;
-                newstart += dt + gap_;
+                if (blockfinish > upperlimit) dt = upperlimit - blockfinish;
+                else if (blockstart < lowerlimit) dt = lowerlimit - blockstart;
+                const double newstart = blockstart + dt + lead;
                 sub.getStartTime().setTime(newstart);
                 sub.getFinishTime().setTime(newstart + curdur);
             } else {
                 // Squeezed between its neighbours. The first subtitle has none
                 // before it to share room with: it keeps its start.
-                const double floor = prev ? lowerlimit : std::min(curstart, upperlimit);
-                const double room = upperlimit - floor;
-                const double gaps = prev ? 2 * gap_ : gap_;   // gap only between subtitles (not before the first)
+                const double room = upperlimit - lowerlimit;
+                const double gaps = lead + gap_;
                 if (mindur >= room) {
-                    sub.getStartTime().setTime(floor);
-                    sub.getFinishTime().setTime(floor + room);
+                    sub.getStartTime().setTime(lowerlimit);
+                    sub.getFinishTime().setTime(lowerlimit + room);
                 } else {
                     const double dcur = curdur - mindur;
                     const double factor = (room - mindur) / (dcur + gaps);
                     const double newdur = dcur * factor + mindur;
-                    const double newbegin = floor + (prev ? gap_ * factor : 0);
+                    const double newbegin = lowerlimit + lead * factor;
                     sub.getStartTime().setTime(newbegin);
                     sub.getFinishTime().setTime(newbegin + newdur);
                 }
