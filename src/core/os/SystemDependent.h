@@ -37,4 +37,7 @@ QString getConfigDirPath();
 QString getCacheDirPath();
 QString getAssetExtension();   // .dmg / .exe / .appimage
 QString getAssetTag();         // mac / win / linux
+// "Jubler/<version> (<Windows|macOS|Linux>; <cpu>)" for the requests to jubler.org; the
+// version is the application version set at start-up.
+QByteArray userAgent();
 }  // namespace SystemDependent

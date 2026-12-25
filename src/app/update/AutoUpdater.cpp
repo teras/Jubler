@@ -77,7 +77,7 @@ void checkAtStartup() {
     }
     auto *nam = new QNetworkAccessManager(qApp);
     QNetworkRequest req{QUrl(URL)};
-    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Jubler v") + Version::current());
+    req.setRawHeader("User-Agent", SystemDependent::userAgent());
     req.setRawHeader("Accept", "application/vnd.github+json");
     req.setTransferTimeout(15000);
     QNetworkReply *reply = nam->get(req);

@@ -26,7 +26,7 @@
 #include <memory>
 #include <mutex>
 
-#include "app/Version.h"
+#include "core/os/SystemDependent.h"
 #include "core/i18n/I18N.h"
 #include "core/options/Prefs.h"
 #include "core/os/Debug.h"
@@ -56,7 +56,7 @@ JublerHostServices &JublerHostServices::instance() {
     return s;
 }
 
-QString JublerHostServices::userAgent() const { return QStringLiteral("Jubler v") + Version::current(); }
+QString JublerHostServices::userAgent() const { return QString::fromUtf8(SystemDependent::userAgent()); }
 QString JublerHostServices::browserUserAgent() const {
     return QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0 Safari/537.36");
 }

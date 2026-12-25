@@ -6,11 +6,13 @@
 
 #include "core/os/SystemDependent.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcessEnvironment>
 #include <QStandardPaths>
+#include <QSysInfo>
 
 #ifdef Q_OS_LINUX
 #include <sys/xattr.h>
@@ -156,5 +158,10 @@ QString getConfigDirPath() {
 
 QString getAssetExtension() { return isMacOS() ? QStringLiteral(".dmg") : isWindows() ? QStringLiteral(".exe") : QStringLiteral(".appimage"); }
 QString getAssetTag() { return isMacOS() ? QStringLiteral("mac") : isWindows() ? QStringLiteral("win") : QStringLiteral("linux"); }
+
+QByteArray userAgent() {
+    const QString os = isMacOS() ? QStringLiteral("macOS") : isWindows() ? QStringLiteral("Windows") : QStringLiteral("Linux");
+    return QStringLiteral("Jubler/%1 (%2; %3)").arg(QCoreApplication::applicationVersion(), os, QSysInfo::currentCpuArchitecture()).toUtf8();
+}
 
 }  // namespace SystemDependent

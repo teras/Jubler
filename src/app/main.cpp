@@ -45,6 +45,7 @@
 #include "core/os/AutoSaver.h"
 #include "core/os/Debug.h"
 #include "core/os/SystemDependent.h"
+#include "app/Version.h"
 #include "app/media/AppMediaFile.h"
 #include "core/subs/SubFile.h"
 #include "core/subs/Subtitles.h"
@@ -253,6 +254,7 @@ int main(int argc, char *argv[]) {
         Debug::setConsole(debug);
         std::setlocale(LC_NUMERIC, "C");
         QCoreApplication::setApplicationName(QStringLiteral("Jubler"));
+        QCoreApplication::setApplicationVersion(Version::current());
         Options::load();
         installTranslations(app);
         PluginRegistry::discover(false);   // plugin command-line tools and formats
@@ -274,6 +276,7 @@ int main(int argc, char *argv[]) {
 #endif
     // The UI scaling preference must reach Qt before the application exists.
     QCoreApplication::setApplicationName(QStringLiteral("Jubler"));
+    QCoreApplication::setApplicationVersion(Version::current());
     const bool firstRun = !Prefs::storeExists();
     Options::load();
     const float scaling = Options::getScaling();

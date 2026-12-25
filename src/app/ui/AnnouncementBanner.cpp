@@ -9,6 +9,7 @@
 #include <QPainter>
 #include <QPointer>
 #include <QCryptographicHash>
+#include <QDate>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -25,6 +26,7 @@
 
 #include "app/Theme.h"
 #include "core/i18n/I18N.h"
+#include "core/options/Prefs.h"
 #include "core/os/Debug.h"
 #include "core/os/SystemDependent.h"
 
@@ -33,6 +35,10 @@ const QString AnnouncementBanner::SOURCE_URL = QStringLiteral("https://jubler.or
 namespace {
 constexpr int TIMEOUT_MS = 5000;
 constexpr int ICON_HEIGHT = 22;
+// The day of the last successful fetch: the announcements are fetched once a day,
+// so the day's requests to jubler.org count the installations in use that day.
+const QString LAST_KEY = QStringLiteral("announce.lastfetch");
+QString today() { return QDate::currentDate().toString(Qt::ISODate); }
 }  // namespace
 
 AnnouncementBanner::AnnouncementBanner(QWidget *parent) : QWidget(parent), net_(new QNetworkAccessManager(this)) {
@@ -49,7 +55,8 @@ AnnouncementBanner::AnnouncementBanner(QWidget *parent) : QWidget(parent), net_(
         populate(c, false);
     else
         populate({Item{__("Jubler is free software — please consider supporting its development"), QString(), QStringLiteral("https://www.jubler.org/donations.html")}}, false);
-    QTimer::singleShot(0, this, &AnnouncementBanner::fetch);
+    if (!exists || Prefs::getString(LAST_KEY, QString()) != today())
+        QTimer::singleShot(0, this, &AnnouncementBanner::fetch);
 }
 
 QString AnnouncementBanner::cacheDir() {
@@ -90,6 +97,7 @@ QString AnnouncementBanner::iconCacheFile(const QString &url) const {
 
 void AnnouncementBanner::fetch() {
     QNetworkRequest req{QUrl(SOURCE_URL)};
+    req.setRawHeader("User-Agent", SystemDependent::userAgent());
     req.setTransferTimeout(TIMEOUT_MS);
     QNetworkReply *reply = net_->get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
@@ -99,6 +107,7 @@ void AnnouncementBanner::fetch() {
             return;  // cache untouched, banner unchanged
         }
         const QString text = QString::fromUtf8(reply->readAll());
+        Prefs::set(LAST_KEY, today());
         QDir().mkpath(cacheDir());
         QFile f(cacheDir() + QStringLiteral("/announce.txt"));
         if (f.open(QIODevice::WriteOnly))
@@ -143,6 +152,7 @@ void AnnouncementBanner::loadIcon(const Item &item, QLabel *rawTarget, bool onli
     }
     if (!online) return;   // a cached list shows no icon it has not got (Java)
     QNetworkRequest req{QUrl(item.iconUrl)};
+    req.setRawHeader("User-Agent", SystemDependent::userAgent());
     req.setTransferTimeout(TIMEOUT_MS);
     QNetworkReply *reply = net_->get(req);
     connect(reply, &QNetworkReply::finished, this, [this, reply, item, target, apply]() {

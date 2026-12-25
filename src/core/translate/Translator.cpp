@@ -4,6 +4,7 @@
  * This file is part of Jubler.
  */
 
+#include "core/os/SystemDependent.h"
 #include "core/translate/Translator.h"
 
 #include <QEventLoop>
@@ -46,6 +47,7 @@ QString WebTranslator::translatePart(const QList<SubEntryPtr> &group, const Lang
     QNetworkAccessManager nam;
     nam.setTransferTimeout(std::max(connectTimeout_, readTimeout_));
     QNetworkRequest req{QUrl(url)};
+    req.setRawHeader("User-Agent", SystemDependent::userAgent());   // a service may set its own below
     for (const auto &p : getRequestProperties()) req.setRawHeader(p.first.toUtf8(), p.second.toUtf8());
     QNetworkReply *reply = isPost() ? nam.post(req, body.toUtf8()) : nam.get(req);
     QEventLoop loop;

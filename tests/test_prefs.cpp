@@ -11,6 +11,7 @@
 
 #include "core/options/AutoSaveOptions.h"
 #include "core/options/JavaPrefs.h"
+#include "core/os/SystemDependent.h"
 
 // A `Preferences.exportNode` export: the ancestors come with empty maps.
 static const char *EXPORT_XML = R"XML(<?xml version="1.0" encoding="UTF-8" standalone="no"?>
@@ -173,6 +174,14 @@ static void testVisibleColumns() {
     CHECK(AutoSaveOptions::getVisibleColumns()[8], "never zero columns");
 }
 
+static void testUserAgent() {
+    QCoreApplication::setApplicationVersion(QStringLiteral("11.0.0"));
+    const QString ua = QString::fromUtf8(SystemDependent::userAgent());
+    const QString os = SystemDependent::isMacOS() ? QStringLiteral("macOS") : SystemDependent::isWindows() ? QStringLiteral("Windows") : QStringLiteral("Linux");
+    CHECK(ua.startsWith(QStringLiteral("Jubler/11.0.0 (") + os + QStringLiteral("; ")), qPrintable(ua));
+    CHECK(ua.endsWith(QLatin1Char(')')) && !ua.contains(QStringLiteral("; )")), qPrintable(ua));
+}
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     testInitPrefs();
@@ -186,5 +195,6 @@ int main(int argc, char **argv) {
     testSnapshotRestore();
     testColumnOrder();
     testFloatString();
+    testUserAgent();
     return testFinish("test_prefs");
 }

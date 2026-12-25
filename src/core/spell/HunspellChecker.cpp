@@ -44,6 +44,7 @@ void fetch(const QString &url, const QString &target, DownloadProgress &progress
     QNetworkAccessManager nam;
     QNetworkRequest req{QUrl(url)};
     req.setTransferTimeout(10000);
+    req.setRawHeader("User-Agent", SystemDependent::userAgent());
     // Uncompressed transfer: the progress compares the bytes with Content-Length.
     req.setRawHeader("Accept-Encoding", "identity");
     QNetworkReply *reply = nam.get(req);

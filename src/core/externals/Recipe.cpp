@@ -375,7 +375,7 @@ std::optional<QList<Recipe>> cached() {
 std::optional<QList<Recipe>> fetch() {
     QNetworkAccessManager nam;
     QNetworkRequest req{QUrl(url())};
-    req.setRawHeader("User-Agent", "Jubler");
+    req.setRawHeader("User-Agent", SystemDependent::userAgent());
     req.setTransferTimeout(5000);
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     QNetworkReply *reply = nam.get(req);
