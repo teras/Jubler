@@ -102,6 +102,9 @@ void UndoList::applyDoCommand(bool isUndo, const QList<int> &selectedRows) {
 
 void UndoList::setSaveMark() {
     unsavedPos_ = undo_.size();
+    // The next edit of the subtitle being typed in starts a new undo step, or after a
+    // save the document would stay marked saved while that subtitle changes.
+    host_->resetUndoMark();
     host_->setUnsaved(false);
 }
 
