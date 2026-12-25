@@ -26,7 +26,7 @@
 // ---- Timeline --------------------------------------------------------------------------------
 
 const QColor Timeline::BackColor = Qt::black;
-const QColor Timeline::SubColor(30, 240, 50);
+const QColor Timeline::SubColor(76, 175, 80);   // Material Green 500: clear on the black strip, not glaring
 const QColor Timeline::SelectColor(20, 140, 255);
 const QColor Timeline::OverlapColor(230, 50, 20);
 const QColor Timeline::PlayheadColor(255, 60, 60);
@@ -605,8 +605,11 @@ void Ruler::mouseReleaseEvent(QMouseEvent *e) {
 
 void Ruler::paintEvent(QPaintEvent *) {
     QPainter p(this);
-    p.fillRect(rect(), Qt::lightGray);
-    p.setPen(QColor(64, 64, 64));
+    // Themed: a light ruler on a light palette, a dark one on a dark palette.
+    const bool dark = Theme::isDark();
+    const QColor back = dark ? QColor(0x4A, 0x4A, 0x4A) : QColor(Qt::lightGray);
+    const QColor ink = dark ? QColor(0xD8, 0xD8, 0xD8) : QColor(64, 64, 64);
+    p.fillRect(rect(), back);
     const int w = width(), h = height();
     if (w <= 0) return;
     const double perPixel = view_->getDuration() / w;
@@ -621,22 +624,37 @@ void Ruler::paintEvent(QPaintEvent *) {
     const double last = std::ceil((view_->getStart() + view_->getDuration()) / minor) * minor;
     long current = std::lround(first / minor);
     const PixelMap map(this);
-    const QColor tick(64, 64, 64);
+    // The labels sit below the ticks, a few pixels right of their tick, so
+    // neither the tick nor the playhead runs through their first character.
+    const QFontMetrics fm = p.fontMetrics();
+    const double labelTop = h - fm.height();
+    const double gap = 3;
+    struct Label { double x; QString text; };
+    QList<Label> labels;
     for (double t = first; t <= last + minor / 2; t += minor, ++current) {
         const double x = map.x((t - view_->getStart()) / view_->getDuration());
-        const auto line = [&](double len) { p.fillRect(QRectF(x, 0, map.onePixel(), len), tick); };
+        const auto line = [&](double len) { p.fillRect(QRectF(x, 0, map.onePixel(), len), ink); };
         if (current % perLabel == 0) {
-            line(h * 3 / 4);
-            if (t > -minor / 2) p.drawText(QPointF(x + 1, h - 1), rulerLabel(std::max(0.0, t), hours, step->label < 1));
+            line(h);
+            if (t > -minor / 2) labels.append({x + map.onePixel() + gap, rulerLabel(std::max(0.0, t), hours, step->label < 1)});
         } else if (current % perMid == 0)
-            line(h / 2);
+            line(std::min(h / 2.0, labelTop));
         else
-            line(h / 4);
+            line(std::min(h / 4.0, labelTop));
     }
     const double f = playhead_ < 0 ? -1 : (playhead_ - view_->getStart()) / view_->getDuration();
-    if (f < 0 || f > 1) return;
-    const double x = map.x(f), mid = x + map.onePixel() / 2, half = HANDLE_WIDTH / 2;
-    p.fillRect(QRectF(x, 0, map.onePixel(), h), Timeline::PlayheadColor);
+    const bool showHead = f >= 0 && f <= 1;
+    const double x = showHead ? map.x(f) : 0;
+    if (showHead) p.fillRect(QRectF(x, 0, map.onePixel(), h), Timeline::PlayheadColor);
+    // Each label on a patch of the ruler's colour: the playhead passes behind it.
+    p.setPen(ink);
+    for (const Label &l : labels) {
+        const QRectF box(l.x - 1, labelTop, fm.horizontalAdvance(l.text) + 2, fm.height());
+        p.fillRect(box, back);
+        p.drawText(QPointF(l.x, h - fm.descent()), l.text);
+    }
+    if (!showHead) return;
+    const double mid = x + map.onePixel() / 2, half = HANDLE_WIDTH / 2;
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Timeline::PlayheadColor.darker(170));
     p.setBrush(hovered_ || held_ ? Timeline::PlayheadColor.lighter(135) : Timeline::PlayheadColor);
