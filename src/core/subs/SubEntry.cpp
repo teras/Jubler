@@ -241,7 +241,10 @@ void SubEntry::appendWithFormatting(const SubEntry &other, const QString &separa
         if (styleoverKindFor(id) != Styleover::Character) continue;   // whole-text values: this entry's stay
         QList<StyleValue> values = characterValues(id);
         const QList<StyleValue> appended = other.characterValues(id);
-        const StyleValue joint = values.isEmpty() ? basicValue(id) : values.last();
+        // The separator joins a span only when it runs on across it; otherwise it
+        // is plain text, never inside the closing tag of this entry's last span.
+        const bool continued = !values.isEmpty() && !appended.isEmpty() && values.last() == appended.first();
+        const StyleValue joint = continued ? values.last() : basicValue(id);
         for (int k = 0; k < separator.length(); ++k) values.append(joint);
         values.append(appended);
         setCharacterValues(id, values);
