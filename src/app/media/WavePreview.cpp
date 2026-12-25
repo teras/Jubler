@@ -6,6 +6,7 @@
 
 #include "app/media/WavePreview.h"
 
+#include <QFontInfo>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
@@ -131,10 +132,20 @@ WavePreview::WavePreview(Timeline *timeline, QWidget *parent) : QWidget(parent),
     analyseB_ = new QPushButton(__("Analyse audio (waveform and key frames)"), this);
     analyseB_->setFocusPolicy(Qt::NoFocus);
     analyseB_->setCursor(Qt::ArrowCursor);
+    // Drawn over the always-dark waveform: an explicit chip, so that no platform
+    // style (macOS draws a flat, transparent button with dark text) leaves the
+    // text dark on dark or lets the zero line run through it.
+    analyseB_->setStyleSheet(QStringLiteral(
+        "QPushButton { color: #ffffff; background: rgba(28, 92, 160, 235); border: 1px solid rgba(255, 255, 255, 110);"
+        " border-radius: 6px; padding: 7px 16px; font-weight: bold; }"
+        "QPushButton:hover { background: rgba(40, 116, 196, 245); border-color: rgba(255, 255, 255, 170); }"
+        "QPushButton:pressed { background: rgba(20, 70, 125, 245); }"));
     connect(analyseB_, &QPushButton::clicked, this, [this]() { analyse(); });
     analyseB_->hide();
     noAudio_ = new QLabel(__("No audio"), this);
-    noAudio_->setStyleSheet(QStringLiteral("color: lightgray; background: rgba(0, 0, 0, 160); border-radius: 4px; padding: 2px 8px;"));
+    noAudio_->setStyleSheet(QStringLiteral("QLabel { color: #f2f2f2; background: rgba(0, 0, 0, 200); border: 1px solid rgba(255, 255, 255, 90);"
+                                           " border-radius: 6px; padding: 6px 16px; font-weight: bold; font-size: %1pt; }")
+                                .arg(QFontInfo(noAudio_->font()).pointSizeF() * 1.25, 0, 'f', 1));
     noAudio_->setAttribute(Qt::WA_TransparentForMouseEvents);
     noAudio_->hide();
     gainTimer_ = new QTimer(this);
