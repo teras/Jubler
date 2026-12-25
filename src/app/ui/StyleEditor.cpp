@@ -35,7 +35,7 @@ StyleEditor::StyleEditor(SubStyleList &styles, QWidget *parent) : QDialog(parent
     dirty_ = new QWidget(this);
     dirty_->setAutoFillBackground(true);
     auto *dl = new QHBoxLayout(dirty_);
-    dl->setContentsMargins(3, 3, 3, 3);
+    dl->setContentsMargins(2, 2, 2, 2);
     name_ = new QLineEdit(dirty_);
     name_->setToolTip(__("The name of this style. Remember to hit [RETURN] to store the name"));
     dl->addWidget(name_);
@@ -53,9 +53,7 @@ StyleEditor::StyleEditor(SubStyleList &styles, QWidget *parent) : QDialog(parent
     nameRow->addWidget(saveB_);
     outer->addLayout(nameRow);
     connect(name_, &QLineEdit::textEdited, this, [this]() {
-        QPalette p = dirty_->palette();
-        p.setColor(QPalette::Window, Qt::red);
-        dirty_->setPalette(p);
+        markNameDirty(true);
     });
     connect(name_, &QLineEdit::returnPressed, this, &StyleEditor::commitName);
     connect(cloneB_, &QPushButton::clicked, this, &StyleEditor::cloneStyle);
@@ -252,9 +250,7 @@ void StyleEditor::addFontIfMissing(const QString &name) {
 void StyleEditor::setValues() {
     suppress_ = true;
     name_->setText(current_->getName());
-    QPalette p = dirty_->palette();
-    p.setColor(QPalette::Window, Qt::green);
-    dirty_->setPalette(p);
+    markNameDirty(false);
     const bool isDefault = current_->isDefault() || current_ == styles_.get(0);
     name_->setReadOnly(isDefault);
     deleteB_->setEnabled(!isDefault);
@@ -374,6 +370,15 @@ void StyleEditor::updatePreview() {
     adjustSize();
 }
 
+// A typed but not yet stored name (stored with [RETURN]) gets a thin red frame;
+// a stored one shows none.
+void StyleEditor::markNameDirty(bool dirty) {
+    QPalette p = dirty_->palette();
+    p.setColor(QPalette::Window, dirty ? (Theme::isDark() ? QColor(0xE5, 0x73, 0x73) : QColor(0xD3, 0x2F, 0x2F))
+                                       : palette().color(QPalette::Window));
+    dirty_->setPalette(p);
+}
+
 void StyleEditor::commitName() {
     static const QRegularExpression bad(QStringLiteral("[^0-9a-zA-Z\\-_.]"));
     QString newname = name_->text().trimmed();
@@ -384,9 +389,7 @@ void StyleEditor::commitName() {
     }
     current_->setName(newname, styles_);
     name_->setText(current_->getName());
-    QPalette p = dirty_->palette();
-    p.setColor(QPalette::Window, Qt::green);
-    dirty_->setPalette(p);
+    markNameDirty(false);
 }
 
 void StyleEditor::cloneStyle() {

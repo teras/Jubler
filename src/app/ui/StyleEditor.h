@@ -46,6 +46,7 @@ private:
     void readOtherValues();
     void updatePreview();
     void commitName();
+    void markNameDirty(bool dirty);
     void cloneStyle();
     void deleteStyle();
     void saveDefault();
