@@ -329,6 +329,11 @@ void SubEditor::clearData() {
     dur_->setTimeValue(Time(0.0));
     ignoreChanges_ = false;
     setEnabledPanel(false);
+    // The metrics described the entry just cleared: none is left to describe.
+    for (MetricLabel *l : {newlineL_, lineCharsL_, cpsL_, fillL_})
+        l->clear();
+    durationL_->hide();
+    compactL_->hide();
 }
 
 void SubEditor::refreshStyles() {
