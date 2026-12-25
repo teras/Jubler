@@ -205,6 +205,70 @@ void SubEntry::setTextWithFormatting(const SubEntry &from) {
     setText(from.subtext_);
 }
 
+QList<StyleValue> SubEntry::characterValues(StyleType::Id type) const {
+    const StyleValue &basic = basicValue(type);
+    const int n = subtext_.length();
+    QList<StyleValue> values(n, basic);
+    if (hasOverstyle_ && overstyle_[type])
+        overstyle_[type]->forEachRun(basic, n, [&](int from, int length, const StyleValue &v) {
+            for (int k = std::max(0, from); k < std::min(n, from + length); ++k) values[k] = v;
+        });
+    return values;
+}
+
+void SubEntry::setCharacterValues(StyleType::Id type, const QList<StyleValue> &values) {
+    const StyleValue &basic = basicValue(type);
+    if (overstyle_[type]) overstyle_[type]->clear();
+    StyleValue current = basic;
+    for (int c = 0; c < values.size(); ++c) {
+        if (!(values[c] == current)) {
+            styleover(type).add(values[c], c);
+            current = values[c];
+        }
+    }
+    if (overstyle_[type] && overstyle_[type]->isEmpty()) overstyle_[type].reset();
+}
+
+void SubEntry::appendWithFormatting(const SubEntry &other, const QString &separator) {
+    const int offset = subtext_.length() + separator.length();
+    for (int i = 0; i < StyleType::COUNT; ++i) {
+        const auto id = StyleType::Id(i);
+        if (!styleoverSupported(id)) {
+            if (const Styleover *o = other.overstyle_[i].get())
+                for (const Styleover::Entry &e : o->entries()) styleover(id).add(e.prev.value, e.prev.position + offset);
+            continue;
+        }
+        if (styleoverKindFor(id) != Styleover::Character) continue;   // whole-text values: this entry's stay
+        QList<StyleValue> values = characterValues(id);
+        const QList<StyleValue> appended = other.characterValues(id);
+        const StyleValue joint = values.isEmpty() ? basicValue(id) : values.last();
+        for (int k = 0; k < separator.length(); ++k) values.append(joint);
+        values.append(appended);
+        setCharacterValues(id, values);
+    }
+    subtext_ += separator + other.subtext_;
+    hasOverstyle_ = std::any_of(overstyle_.begin(), overstyle_.end(), [](const StyleoverPtr &o) { return bool(o); });
+}
+
+SubEntry SubEntry::partWithFormatting(int from, int length) const {
+    SubEntry part(*this);
+    for (int i = 0; i < StyleType::COUNT; ++i) {
+        const auto id = StyleType::Id(i);
+        if (!part.overstyle_[i]) continue;
+        if (!styleoverSupported(id)) {
+            const QList<Styleover::Entry> events = part.overstyle_[i]->entries();
+            part.overstyle_[i]->clear();
+            for (const Styleover::Entry &e : events)
+                if (e.prev.position >= from && e.prev.position <= from + length) part.overstyle_[i]->add(e.prev.value, e.prev.position - from);
+            if (part.overstyle_[i]->isEmpty()) part.overstyle_[i].reset();
+        } else if (styleoverKindFor(id) == Styleover::Character)
+            part.setCharacterValues(id, characterValues(id).mid(from, length));
+    }
+    part.subtext_ = subtext_.mid(from, length);
+    part.hasOverstyle_ = std::any_of(part.overstyle_.begin(), part.overstyle_.end(), [](const StyleoverPtr &o) { return bool(o); });
+    return part;
+}
+
 QString SubEntry::getData(int row, int col) const {
     switch (col) {
         case 0: return QString::number(row + 1);

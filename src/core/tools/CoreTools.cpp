@@ -321,12 +321,10 @@ bool JoinEntries::affect(QList<SubEntryPtr> &list) {
         return true;
     const SubEntryPtr first = list.first();
     first->setFinishTime(list.last()->getFinishTime());
-    QString text = first->getText();
     for (int i = 1; i < list.size(); ++i) {
-        text += QLatin1Char('\n') + list.at(i)->getText();
+        first->appendWithFormatting(*list.at(i), QStringLiteral("\n"));
         subtitles_->remove(list.at(i));
     }
-    first->setText(text);
     return true;
 }
 
@@ -338,22 +336,37 @@ QString SplitEntries::getCommandLineHelp() const { return QString::fromUtf8(Tool
 
 void SplitEntries::affect(SubEntry &sub) {
     if (!subtitles_) return;
-    const QStringList tokens = sub.getText().split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-    if (tokens.isEmpty())
-        return;  // nothing to split; one line with breaks ("abc\n") is trimmed and shortened, as the Java
-    const double delta = (sub.getFinishTime().toSeconds() - sub.getStartTime().toSeconds()) / sub.getText().length();
-    Subtitles newsubs;
-    double from = sub.getStartTime().toSeconds();
-    for (const QString &t : tokens) {
-        const double upto = from + delta * t.length();
-        auto e = std::make_shared<SubEntry>(from, upto, t);
-        e->setStyle(sub.getStyle());
-        newsubs.add(e);
-        from = upto + 0.001;
+    // The lines (empty ones left out) with where each starts in the text.
+    QList<QPair<int, int>> lines;
+    int total = 0;
+    const QString &text = sub.getText();
+    for (int pos = 0; pos <= text.length();) {
+        int end = text.indexOf(QLatin1Char('\n'), pos);
+        if (end < 0) end = text.length();
+        if (end > pos) {
+            lines.append({pos, end - pos});
+            total += end - pos;
+        }
+        pos = end + 1;
     }
-    sub.setStartTime(newsubs.elementAt(0)->getStartTime());
-    sub.setFinishTime(newsubs.elementAt(0)->getFinishTime());
-    sub.setText(newsubs.elementAt(0)->getText());
+    if (lines.isEmpty())
+        return;  // nothing to split; one line with breaks ("abc\n") is trimmed and shortened, as the Java
+    // The duration goes to the lines in proportion to their characters (the
+    // line breaks have none); 1 ms between them, the last ends where the entry did.
+    const double start = sub.getStartTime().toSeconds();
+    const double finish = sub.getFinishTime().toSeconds();
+    Subtitles newsubs;
+    int done = 0;
+    for (int k = 0; k < lines.size(); ++k) {
+        const double from = start + (finish - start) * done / total + (k > 0 ? 0.001 : 0);
+        done += lines[k].second;
+        const double upto = k == lines.size() - 1 ? finish : start + (finish - start) * done / total;
+        auto e = std::make_shared<SubEntry>(sub.partWithFormatting(lines[k].first, lines[k].second));
+        e->setStartTime(Time(from));
+        e->setFinishTime(Time(std::max(from, upto)));
+        newsubs.add(e);
+    }
+    sub.copyRecord(*newsubs.elementAt(0));
     newsubs.remove(0);
     SubEntryPtr self;
     for (const SubEntryPtr &e : subtitles_->entries())

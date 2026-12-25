@@ -99,6 +99,13 @@ public:
     // The text of `from` with its character overrides (the formatting belongs
     // to the text); this entry's whole-text overrides are kept.
     void setTextWithFormatting(const SubEntry &from);
+    // Append `separator` and the text of `other`, each character of it with
+    // the formatting it had there (its style's values where they differ from
+    // this entry's); the separator takes the formatting before it.
+    void appendWithFormatting(const SubEntry &other, const QString &separator);
+    // This entry with only the text [from, from + length) and its formatting;
+    // point events (unknown tags) outside it are dropped.
+    SubEntry partWithFormatting(int from, int length) const;
     const QString &getText() const { return subtext_; }
     void setStartTime(const Time &t) { start_.setTime(t); }
     void setFinishTime(const Time &t) { finish_.setTime(t); }
@@ -166,6 +173,10 @@ private:
     static bool isHyphenatedWord(const QString &word);
     static QString collectWord(const QStringList &list, int from, int to);
     void copyOverstyle(const SubEntry &old);
+    // The value of a character-kind attribute at every character of the text.
+    QList<StyleValue> characterValues(StyleType::Id type) const;
+    // Rebuild the override of a character-kind attribute from per-character values.
+    void setCharacterValues(StyleType::Id type, const QList<StyleValue> &values);
 
     Time start_, finish_;
     QString subtext_;
