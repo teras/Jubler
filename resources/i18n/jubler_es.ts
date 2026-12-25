@@ -248,7 +248,7 @@ Consulta el fichero de registro para más detalles.</translation>
         <translation>Ángulo</translation>
     </message>
     <message>
-        <source>Append Subtitles</source>
+        <source>Append subtitles</source>
         <translation>Añadir subtítulos al final</translation>
     </message>
     <message>
@@ -412,10 +412,6 @@ Todos los subtítulos que lo estén usando pasarán a tener el estilo por defect
     <message>
         <source>Bulgarian</source>
         <translation>Búlgaro</translation>
-    </message>
-    <message>
-        <source>By Selection</source>
-        <translation>Por selección</translation>
     </message>
     <message>
         <source>By color marking</source>
@@ -2698,8 +2694,8 @@ Do you want to use them in this version?</source>
         <translation>Guardar los subtítulos</translation>
     </message>
     <message>
-        <source>Save as ...</source>
-        <translation>Guardar como ...</translation>
+        <source>Save as...</source>
+        <translation>Guardar como...</translation>
     </message>
     <message>
         <source>Save default style</source>

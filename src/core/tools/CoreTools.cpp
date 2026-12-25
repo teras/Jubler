@@ -279,7 +279,7 @@ QString Rounder::applyToolSpecificArguments(const QMap<QString, QString> &args) 
 
 // ---- Marker -------------------------------------------------------------------
 
-Marker::Marker() : OneByOneTool(true, ToolMenu{__("By Selection"), QStringLiteral("EMS"), ToolLocation::MARK}) {}
+Marker::Marker() : OneByOneTool(true, ToolMenu{__("By selection"), QStringLiteral("EMS"), ToolLocation::MARK}) {}
 QString Marker::getToolTitle() const { return __("Mark region"); }
 QString Marker::getCommandLineHelp() const { return QString::fromUtf8(ToolHelp::mark); }
 

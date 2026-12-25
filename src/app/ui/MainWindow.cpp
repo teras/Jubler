@@ -375,7 +375,7 @@ void MainWindow::buildMenus() {
     actRevert_ = addMenuAction(file, __("Revert"), QStringLiteral("FRE"), QKeySequence(), [this]() { fileRevert(); });
     recentMenu_ = file->addMenu(__("Recent files"));
     actSave_ = addMenuAction(file, __("Save"), QStringLiteral("FSV"), QKeySequence(Qt::CTRL | Qt::Key_S), [this]() { fileSave(); });
-    actSaveAs_ = addMenuAction(file, __("Save as ..."), QStringLiteral("FSA"), QKeySequence(), [this]() { fileSaveAs(); });
+    actSaveAs_ = addMenuAction(file, __("Save as..."), QStringLiteral("FSA"), QKeySequence(), [this]() { fileSaveAs(); });
     addMenuAction(file, __("Close"), QStringLiteral("FCL"), QKeySequence(Qt::CTRL | Qt::Key_W), [this]() { closeWindow(true, true); }, true);
     file->addSeparator();
     actInfo_ = addMenuAction(file, __("Information"), QStringLiteral("FIN"), QKeySequence(Qt::CTRL | Qt::Key_I), [this]() { fileInformation(); });
@@ -412,7 +412,7 @@ void MainWindow::buildMenus() {
     deleteMenu_->addSeparator();
     QMenu *replace = edit->addMenu(__("Replace..."));
     editSubmenus_.append(replace);
-    ed(replace, __("Find & replace"), QStringLiteral("ERS"), QKeySequence(Qt::CTRL | Qt::Key_F), [this]() { editFindReplace(); });
+    ed(replace, QString(__("Find & replace")).replace(QLatin1Char('&'), QLatin1String("&&")), QStringLiteral("ERS"), QKeySequence(Qt::CTRL | Qt::Key_F), [this]() { editFindReplace(); });
     ed(replace, __("Regular Expression"), QStringLiteral("ERG"), QKeySequence(Qt::CTRL | Qt::Key_R), [this]() { editRegExp(); });
     QMenu *insert = edit->addMenu(__("Insert..."));
     editSubmenus_.append(insert);

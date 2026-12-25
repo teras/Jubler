@@ -248,7 +248,7 @@ Raadpleeg het logbestand voor details.</translation>
         <translation>Hoek</translation>
     </message>
     <message>
-        <source>Append Subtitles</source>
+        <source>Append subtitles</source>
         <translation>Bijvoegen ondertitel</translation>
     </message>
     <message>
@@ -412,10 +412,6 @@ Alle ondertitels met deze stijl vallen terug naar standaard waarde</translation>
     <message>
         <source>Bulgarian</source>
         <translation>Bulgaars</translation>
-    </message>
-    <message>
-        <source>By Selection</source>
-        <translation>Via selectie</translation>
     </message>
     <message>
         <source>By color marking</source>
@@ -2698,7 +2694,7 @@ Wilt u ze in deze versie gebruiken?</translation>
         <translation>Opslaan ondertitel</translation>
     </message>
     <message>
-        <source>Save as ...</source>
+        <source>Save as...</source>
         <translation>Bewaar als</translation>
     </message>
     <message>

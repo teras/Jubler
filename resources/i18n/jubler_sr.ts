@@ -248,7 +248,7 @@ Proverite dnevnik za detalje.</translation>
         <translation>Ugao</translation>
     </message>
     <message>
-        <source>Append Subtitles</source>
+        <source>Append subtitles</source>
         <translation>Dodaj subtitlove</translation>
     </message>
     <message>
@@ -412,10 +412,6 @@ Svi subtitlovi koji koriste ovaj stil ce biti vraceni na fabricki podesno</trans
     <message>
         <source>Bulgarian</source>
         <translation>Bugarski</translation>
-    </message>
-    <message>
-        <source>By Selection</source>
-        <translation>Po selekciji</translation>
     </message>
     <message>
         <source>By color marking</source>
@@ -2698,8 +2694,8 @@ Da li želite da ih koristite u ovoj verziji?</translation>
         <translation>Snimi subtitlove</translation>
     </message>
     <message>
-        <source>Save as ...</source>
-        <translation>Snimi kao ...</translation>
+        <source>Save as...</source>
+        <translation>Snimi kao...</translation>
     </message>
     <message>
         <source>Save default style</source>

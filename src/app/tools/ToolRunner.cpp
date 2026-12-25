@@ -852,7 +852,7 @@ private:
         combo_->setToolTip(__("Subtitles file to use"));
         prepend_ = new QRadioButton(__("Prepend subtitles"), box);
         prepend_->setToolTip(__("Put subtitles in the beginning of the current subtitles"));
-        append_ = new QRadioButton(__("Append Subtitles"), box);
+        append_ = new QRadioButton(__("Append subtitles"), box);
         append_->setToolTip(__("Put subtitles at the end of the current subtitles"));
         append_->setChecked(true);
         bl->addWidget(combo_);

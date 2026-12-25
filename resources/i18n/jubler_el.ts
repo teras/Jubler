@@ -248,7 +248,7 @@ Please check the log file for details.</source>
         <translation>Γωνία</translation>
     </message>
     <message>
-        <source>Append Subtitles</source>
+        <source>Append subtitles</source>
         <translation>Πρόσθεσε στο τέλος</translation>
     </message>
     <message>
@@ -412,10 +412,6 @@ All subtitles having this style will fall back to default</source>
     <message>
         <source>Bulgarian</source>
         <translation>Βουλγαρικά</translation>
-    </message>
-    <message>
-        <source>By Selection</source>
-        <translation>Κατ' επιλογή</translation>
     </message>
     <message>
         <source>By color marking</source>
@@ -2698,8 +2694,8 @@ Do you want to use them in this version?</source>
         <translation>Αποθήκευση υποτίτλων</translation>
     </message>
     <message>
-        <source>Save as ...</source>
-        <translation>Αποθήκευση ως ...</translation>
+        <source>Save as...</source>
+        <translation>Αποθήκευση ως...</translation>
     </message>
     <message>
         <source>Save default style</source>

@@ -248,7 +248,7 @@ Ayrıntılar için günlük dosyasını kontrol edin.</translation>
         <translation>Açı</translation>
     </message>
     <message>
-        <source>Append Subtitles</source>
+        <source>Append subtitles</source>
         <translation>Altyazıları sona ekle</translation>
     </message>
     <message>
@@ -412,10 +412,6 @@ All subtitles having this style will fall back to default</source>
     <message>
         <source>Bulgarian</source>
         <translation>Bulgarca</translation>
-    </message>
-    <message>
-        <source>By Selection</source>
-        <translation>Seçime göre</translation>
     </message>
     <message>
         <source>By color marking</source>
@@ -2698,7 +2694,7 @@ Bunları bu sürümde kullanmak ister misiniz?</translation>
         <translation>Altyazıları kaydet</translation>
     </message>
     <message>
-        <source>Save as ...</source>
+        <source>Save as...</source>
         <translation>Farklı Kaydet</translation>
     </message>
     <message>

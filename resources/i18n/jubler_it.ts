@@ -248,7 +248,7 @@ Controlla il file di registro per i dettagli.</translation>
         <translation>Angolo</translation>
     </message>
     <message>
-        <source>Append Subtitles</source>
+        <source>Append subtitles</source>
         <translation>Incolla in coda </translation>
     </message>
     <message>
@@ -412,10 +412,6 @@ I sottotitoli interessati torneranno allo stile predefinito.</translation>
     <message>
         <source>Bulgarian</source>
         <translation>Bulgaro</translation>
-    </message>
-    <message>
-        <source>By Selection</source>
-        <translation>Selezionati</translation>
     </message>
     <message>
         <source>By color marking</source>
@@ -2698,7 +2694,7 @@ Vuoi usarle in questa versione?</translation>
         <translation>Salva con nome</translation>
     </message>
     <message>
-        <source>Save as ...</source>
+        <source>Save as...</source>
         <translation>Salva come...</translation>
     </message>
     <message>

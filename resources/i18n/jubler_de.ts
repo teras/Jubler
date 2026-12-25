@@ -248,7 +248,7 @@ Bitte prüfen Sie die Protokolldatei für Details.</translation>
         <translation>Drehung</translation>
     </message>
     <message>
-        <source>Append Subtitles</source>
+        <source>Append subtitles</source>
         <translation>Untertitel anhängen</translation>
     </message>
     <message>
@@ -412,10 +412,6 @@ Alle Untertitel mit diesem Stil werden auf den Standardstil gesetzt</translation
     <message>
         <source>Bulgarian</source>
         <translation>Bulgarisch</translation>
-    </message>
-    <message>
-        <source>By Selection</source>
-        <translation>Nach Auswahl</translation>
     </message>
     <message>
         <source>By color marking</source>
@@ -2698,7 +2694,7 @@ Möchten Sie sie in dieser Version verwenden?</translation>
         <translation>Untertitel speichern</translation>
     </message>
     <message>
-        <source>Save as ...</source>
+        <source>Save as...</source>
         <translation>Speichern unter...</translation>
     </message>
     <message>

@@ -248,7 +248,7 @@ Consultez le fichier journal pour plus de détails.</translation>
         <translation>Angle</translation>
     </message>
     <message>
-        <source>Append Subtitles</source>
+        <source>Append subtitles</source>
         <translation>Ajouter des sous-titres à la fin</translation>
     </message>
     <message>
@@ -412,10 +412,6 @@ Tous les sous-titres qui utilisent ce style reprendront le style par défaut</tr
     <message>
         <source>Bulgarian</source>
         <translation>bulgare</translation>
-    </message>
-    <message>
-        <source>By Selection</source>
-        <translation>Par sélection</translation>
     </message>
     <message>
         <source>By color marking</source>
@@ -2697,7 +2693,7 @@ Voulez-vous les utiliser dans cette version ?</translation>
         <translation>Enregistrer le fichier de sous-titres</translation>
     </message>
     <message>
-        <source>Save as ...</source>
+        <source>Save as...</source>
         <translation>Enregistrer sous...</translation>
     </message>
     <message>

@@ -248,7 +248,7 @@ Consulte o arquivo de registro para mais detalhes.</translation>
         <translation>Ângulo</translation>
     </message>
     <message>
-        <source>Append Subtitles</source>
+        <source>Append subtitles</source>
         <translation>Anexar legendas</translation>
     </message>
     <message>
@@ -412,10 +412,6 @@ Todas as legendas contendo este estilo voltarão para o padrão</translation>
     <message>
         <source>Bulgarian</source>
         <translation>Búlgaro</translation>
-    </message>
-    <message>
-        <source>By Selection</source>
-        <translation>Por Seleção</translation>
     </message>
     <message>
         <source>By color marking</source>
@@ -2698,7 +2694,7 @@ Deseja usá-las nesta versão?</translation>
         <translation>Salvar Legendas</translation>
     </message>
     <message>
-        <source>Save as ...</source>
+        <source>Save as...</source>
         <translation>Salvar como...</translation>
     </message>
     <message>

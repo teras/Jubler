@@ -248,7 +248,7 @@ Podrobnosti najdete v souboru protokolu.</translation>
         <translation>Úhel</translation>
     </message>
     <message>
-        <source>Append Subtitles</source>
+        <source>Append subtitles</source>
         <translation>Připojit titulky</translation>
     </message>
     <message>
@@ -412,10 +412,6 @@ Všechny titulky s tímto stylem se vrátí do stylu výchozího (default)</tran
     <message>
         <source>Bulgarian</source>
         <translation>Bulharština</translation>
-    </message>
-    <message>
-        <source>By Selection</source>
-        <translation>Výběr</translation>
     </message>
     <message>
         <source>By color marking</source>
@@ -2698,7 +2694,7 @@ Chcete je použít v této verzi?</translation>
         <translation>Uložit titulky</translation>
     </message>
     <message>
-        <source>Save as ...</source>
+        <source>Save as...</source>
         <translation>Uložit jako...</translation>
     </message>
     <message>
