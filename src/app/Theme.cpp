@@ -12,8 +12,10 @@
 #include <QHash>
 #include <QPainter>
 #include <QPalette>
+#include <QProxyStyle>
 #include <QStyle>
 #include <QStyleHints>
+#include <QStyleOption>
 #include <QSvgRenderer>
 
 
@@ -217,6 +219,84 @@ QIcon icon(const QString &name, IconStatus status, double resize) {
     return ic;
 }
 
+namespace {
+// A monochrome icon drawn in a near black (the generic icon theme's ⊘ of
+// Cancel/No, ✓ of Apply, × of Close, the floppy of Save) vanishes on the dark
+// palette: it is redrawn in the palette's text colour, alpha kept. Coloured
+// icons (the green OK, the red Discard) stay as they are.
+QIcon inkedIfDarkMonochrome(const QIcon &src) {
+    if (src.isNull())
+        return src;
+    QIcon out;
+    for (int size : {16, 22, 24, 32, 48, 64}) {
+        const QImage img = src.pixmap(size, size).toImage().convertToFormat(QImage::Format_ARGB32);
+        long lightness = 0, opaque = 0;
+        bool coloured = false;
+        for (int y = 0; y < img.height() && !coloured; ++y)
+            for (int x = 0; x < img.width(); ++x) {
+                const QColor c = QColor::fromRgba(img.pixel(x, y));
+                if (c.alpha() < 64) continue;
+                if (c.hslSaturation() > 48) { coloured = true; break; }
+                lightness += c.lightness();
+                ++opaque;
+            }
+        if (coloured || opaque == 0 || lightness / opaque > 100)
+            return src;
+        for (QPalette::ColorGroup group : {QPalette::Active, QPalette::Disabled}) {
+            const QRgb ink = inkColor(group).rgb();
+            QImage recoloured = img;
+            for (int y = 0; y < recoloured.height(); ++y) {
+                QRgb *line = reinterpret_cast<QRgb *>(recoloured.scanLine(y));
+                for (int x = 0; x < recoloured.width(); ++x)
+                    line[x] = qRgba(qRed(ink), qGreen(ink), qBlue(ink), qAlpha(line[x]));
+            }
+            out.addPixmap(QPixmap::fromImage(recoloured), group == QPalette::Active ? QIcon::Normal : QIcon::Disabled);
+        }
+    }
+    return out;
+}
+
+// Fusion on the explicit dark palette: its radio outline is the window colour
+// darkened, almost invisible on the dark window, so a ring in a muted text
+// colour is drawn over it; the dialog buttons' dark monochrome icons are
+// recoloured (see inkedIfDarkMonochrome).
+class DarkFusionStyle : public QProxyStyle {
+public:
+    DarkFusionStyle() : QProxyStyle(QStringLiteral("Fusion")) {}
+
+    QIcon standardIcon(StandardPixmap sp, const QStyleOption *opt, const QWidget *widget) const override {
+        const QIcon base = QProxyStyle::standardIcon(sp, opt, widget);
+        switch (sp) {
+            case SP_DialogOkButton: case SP_DialogCancelButton: case SP_DialogHelpButton: case SP_DialogOpenButton:
+            case SP_DialogSaveButton: case SP_DialogCloseButton: case SP_DialogApplyButton: case SP_DialogResetButton:
+            case SP_DialogDiscardButton: case SP_DialogYesButton: case SP_DialogNoButton: case SP_DialogAbortButton:
+            case SP_DialogRetryButton: case SP_DialogIgnoreButton: case SP_DialogSaveAllButton:
+            case SP_DialogYesToAllButton: case SP_DialogNoToAllButton: case SP_RestoreDefaultsButton:
+                return inkedIfDarkMonochrome(base);
+            default:
+                return base;
+        }
+    }
+
+    void drawPrimitive(PrimitiveElement pe, const QStyleOption *opt, QPainter *p, const QWidget *widget) const override {
+        QProxyStyle::drawPrimitive(pe, opt, p, widget);
+        if (pe != PE_IndicatorRadioButton)
+            return;
+        // Fusion's own circle geometry, so the ring lies on its outline.
+        const QPointF center = opt->rect.center() + QPoint(1, 1);
+        const qreal radius = (opt->rect.width() + (opt->rect.width() + 1) % 2) / 2.0 - 1;
+        QColor ring = opt->palette.color(QPalette::Text);
+        ring.setAlpha(opt->state & State_Enabled ? 150 : 70);
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing, true);
+        p->setPen(QPen(ring, 1));
+        p->setBrush(Qt::NoBrush);
+        p->drawEllipse(center, radius - 0.5, radius - 0.5);
+        p->restore();
+    }
+};
+}  // namespace
+
 void applyVariation(int variation) {
     if (variation != 1 && variation != 2)
         return;  // AUTO keeps the platform scheme
@@ -227,7 +307,8 @@ void applyVariation(int variation) {
         return;
     // The platform theme ignored the request (e.g. KDE, whose style reads the
     // desktop colour scheme itself): Fusion with an explicit palette.
-    QApplication::setStyle(QStringLiteral("Fusion"));
+    if (dark) QApplication::setStyle(new DarkFusionStyle());
+    else QApplication::setStyle(QStringLiteral("Fusion"));
     QApplication::setPalette(dark ? darkPalette() : QApplication::style()->standardPalette());
 }
 
