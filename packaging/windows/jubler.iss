@@ -37,7 +37,10 @@ DisableReadyPage=yes
 DisableWelcomePage=no
 UninstallDisplayIcon={app}\jubler.exe
 CreateAppDir=yes
-UsePreviousAppDir=no
+; An upgrade installs into the folder of the installed version, without the
+; folder page and its "folder exists" question (DisableDirPage=auto).
+UsePreviousAppDir=yes
+DisableDirPage=auto
 WizardResizable=no
 ShowLanguageDialog=no
 ArchitecturesInstallIn64BitMode=x64compatible
