@@ -48,6 +48,9 @@ SubPreview::SubPreview(MainWindow *parent, QWidget *widget) : QWidget(widget), p
     refreshTimer_->setSingleShot(true);
     refreshTimer_->setInterval(REFRESH_DEBOUNCE_MS);
     connect(refreshTimer_, &QTimer::timeout, this, &SubPreview::doRefreshSubtitles);
+    // Quitting ends the event loop with the windows still alive (they are
+    // never destroyed then): the player and the temporary file go now.
+    connect(qApp, &QCoreApplication::aboutToQuit, this, &SubPreview::release);
 }
 
 SubPreview::~SubPreview() {

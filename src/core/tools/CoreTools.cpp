@@ -505,8 +505,11 @@ QList<ReplacementPiece> parseReplacement(const QRegularExpression &re, const QSt
 // copied from a group; literal replacement text takes the formatting of the
 // matched text it stands for (between the group copied before it and the one
 // after it, in whichever order they were in the text), or, when there is none,
-// of the character before it, as typing there would. `positions` maps every position of `text` (0..length) to the
-// result: inside a match to where the replacement starts.
+// of the matched character next to it: the one before it, or at the start of
+// the match the first one ("x $1" and "$1 x" alike take the group's). Only an
+// empty match gives it the character before, as typing there would.
+// `positions` maps every position of `text` (0..length) to the result: inside
+// a match to where the replacement starts.
 QString RegExpReplace::replaceAll(const QString &text, const QRegularExpression &re, const QString &replacement, QList<int> *source, QList<int> *positions) {
     const QList<ReplacementPiece> pieces = parseReplacement(re, replacement);
     QString out;
@@ -551,9 +554,12 @@ QString RegExpReplace::replaceAll(const QString &text, const QRegularExpression 
                     break;
                 }
             // The matched text between the two groups, also when they are swapped.
-            int from = previousEnd - 1;
+            int from;
             if (previousEnd < nextStart) from = previousEnd;
             else if (nextEnd < previousStart) from = nextEnd;
+            else if (previousEnd > matchStart) from = previousEnd - 1;
+            else if (matchEnd > matchStart) from = matchStart;
+            else from = matchStart - 1;
             if (from < 0) from = 0;
             if (from >= text.length()) from = text.length() - 1;   // -1 for an empty text
             for (int k = 0; k < p.literal.length(); ++k) source->append(from);
