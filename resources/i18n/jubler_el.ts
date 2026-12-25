@@ -835,11 +835,11 @@ All subtitles having this style will fall back to default</source>
     </message>
     <message>
         <source>Cpm</source>
-        <translation>Cpm</translation>
+        <translation>Χ/λ</translation>
     </message>
     <message>
         <source>Cps</source>
-        <translation>Χαδ</translation>
+        <translation>Χ/δ</translation>
     </message>
     <message>
         <source>Create a new style based on the current one</source>
@@ -1376,6 +1376,10 @@ Start from the beginnning.</source>
         <translation>Το αρχείο υπάρχει ήδη. Θέλεις να το αντικαταστήσεις;</translation>
     </message>
     <message>
+        <source>File changed on disk</source>
+        <translation>Το αρχείο άλλαξε στον δίσκο</translation>
+    </message>
+    <message>
         <source>File not found: {0}</source>
         <translation>Δεν βρέθηκε το αρχείο: {0}</translation>
     </message>
@@ -1394,6 +1398,10 @@ Start from the beginnning.</source>
     <message>
         <source>File {0} is unwritable</source>
         <translation>Δεν είναι δυνατή η εγγραφή στο αρχείο {0}</translation>
+    </message>
+    <message>
+        <source>File {0} was changed by another program after it was opened or saved here. Do you want to overwrite it?</source>
+        <translation>Το αρχείο {0} άλλαξε από άλλο πρόγραμμα αφού ανοίχτηκε ή αποθηκεύτηκε εδώ. Θέλεις να το αντικαταστήσεις;</translation>
     </message>
     <message>
         <source>Filename of the audio/video file. Use the "Browse" button to change it.</source>

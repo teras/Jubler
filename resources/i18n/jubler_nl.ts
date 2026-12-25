@@ -1375,6 +1375,10 @@ Start zoeken vanaf begin?</translation>
         <translation>Het bestand bestaat al. Wilt u het overschrijven?</translation>
     </message>
     <message>
+        <source>File changed on disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>File not found: {0}</source>
         <translation>Bestand niet gevonden: {0}</translation>
     </message>
@@ -1393,6 +1397,10 @@ Start zoeken vanaf begin?</translation>
     <message>
         <source>File {0} is unwritable</source>
         <translation>Bestand {0} is niet schrijfbaar</translation>
+    </message>
+    <message>
+        <source>File {0} was changed by another program after it was opened or saved here. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Filename of the audio/video file. Use the "Browse" button to change it.</source>

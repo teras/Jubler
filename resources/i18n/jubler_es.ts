@@ -1375,6 +1375,10 @@ Comienzo desde el principio.</translation>
         <translation>El archivo ya existe. ¿Desea sobrescribirlo?</translation>
     </message>
     <message>
+        <source>File changed on disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>File not found: {0}</source>
         <translation>Fichero no encontrado: {0}</translation>
     </message>
@@ -1393,6 +1397,10 @@ Comienzo desde el principio.</translation>
     <message>
         <source>File {0} is unwritable</source>
         <translation>El fichero {0} no puede ser escrito</translation>
+    </message>
+    <message>
+        <source>File {0} was changed by another program after it was opened or saved here. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Filename of the audio/video file. Use the "Browse" button to change it.</source>

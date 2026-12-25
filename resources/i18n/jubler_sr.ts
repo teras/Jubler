@@ -1376,6 +1376,10 @@ Startuj od pocetka.</translation>
         <translation>Датотека већ постоји. Да ли желите да је препишете?</translation>
     </message>
     <message>
+        <source>File changed on disk</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>File not found: {0}</source>
         <translation>Fajl nije pronađen: {0}</translation>
     </message>
@@ -1394,6 +1398,10 @@ Startuj od pocetka.</translation>
     <message>
         <source>File {0} is unwritable</source>
         <translation>Nije moguce pisati preko {0} fajla</translation>
+    </message>
+    <message>
+        <source>File {0} was changed by another program after it was opened or saved here. Do you want to overwrite it?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Filename of the audio/video file. Use the "Browse" button to change it.</source>
