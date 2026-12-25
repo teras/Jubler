@@ -324,7 +324,7 @@ int main(int argc, char *argv[]) {
     }
     Theme::applyVariation(int(Options::getThemeVariation()));
     installTranslations(app);
-    app.setWindowIcon(Theme::logo());
+    app.setWindowIcon(Theme::windowIcon());
     RecipeUi::installSecretPrompts();
     RecipeResolver::startLoginShellProbe();
     PluginRegistry::discover();

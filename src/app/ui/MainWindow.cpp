@@ -96,7 +96,7 @@ void MainWindow::init() {
     setAttribute(Qt::WA_DeleteOnClose, false);
     AppContext::setCurrentWindow(this);
     mfile_ = std::make_unique<AppMediaFile>();
-    setWindowIcon(Theme::logo());
+    setWindowIcon(Theme::windowIcon());
     setWindowTitle(QStringLiteral("Jubler"));
     setUnifiedTitleAndToolBarOnMac(true);
     model_ = new SubtitleTableModel(this);

@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QImage>
 #include <QPainter>
 #include <QProcess>
@@ -25,8 +26,12 @@ namespace DesktopIntegration {
 
 namespace {
 
-// The name the Java release registered under: this entry replaces its entry.
-const QString BASENAME = QStringLiteral("jubler");
+// The menu entry and the icon carry the desktop file name the windows give as their
+// Wayland app_id: KWin then takes the icon from the theme, not from the window's pixels
+// (KDE bug 506543: scaled window pixmaps get a dark rim in the title bar).
+QString baseName() { return QGuiApplication::desktopFileName(); }
+// The name the Java release and Jubler 11.0.0 registered under, replaced by baseName().
+const QString LEGACY_NAME = QStringLiteral("jubler");
 
 QImage logo(int size) {
     QImage img(size, size, QImage::Format_ARGB32);
@@ -60,11 +65,23 @@ void registerNow(const QString &appImage) {
     const QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation);
     if (data.isEmpty()) return;
 
-    // The icons, in the user's hicolor theme.
+    const QString base = baseName();
+    // The icons, in the user's hicolor theme: the logo itself, and pixels for what cannot scale it.
+    {
+        const QString dir = data + QStringLiteral("/icons/hicolor/scalable/apps");
+        const QString file = dir + QLatin1Char('/') + base + QStringLiteral(".svg");
+        QFile::remove(file);
+        if (!QDir().mkpath(dir) || !QFile::copy(QStringLiteral(":/logo/logo.svg"), file)) {
+            Debug::debug(QStringLiteral("Desktop integration: cannot write the icon ") + file);
+            return;
+        }
+        QFile(file).setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther);
+    }
     QString icon128;
     for (int size : {32, 64, 128}) {
         const QString dir = QStringLiteral("%1/icons/hicolor/%2x%2/apps").arg(data).arg(size);
-        const QString file = dir + QLatin1Char('/') + BASENAME + QStringLiteral(".png");
+        QFile::remove(dir + QLatin1Char('/') + LEGACY_NAME + QStringLiteral(".png"));
+        const QString file = dir + QLatin1Char('/') + base + QStringLiteral(".png");
         if (!QDir().mkpath(dir) || !logo(size).save(file, "PNG")) {
             Debug::debug(QStringLiteral("Desktop integration: cannot write the icon ") + file);
             return;
@@ -85,9 +102,10 @@ void registerNow(const QString &appImage) {
                                          "Comment=Jubler is a tool to edit text-based subtitles\n"
                                          "Icon=%3\n"
                                          "StartupWMClass=Jubler\n")
-                              .arg(execArgument(appImage), tryExec, BASENAME);
+                              .arg(execArgument(appImage), tryExec, base);
     const QString dir = data + QStringLiteral("/applications");
-    const QString path = dir + QLatin1Char('/') + BASENAME + QStringLiteral(".desktop");
+    const QString path = dir + QLatin1Char('/') + base + QStringLiteral(".desktop");
+    QFile::remove(dir + QLatin1Char('/') + LEGACY_NAME + QStringLiteral(".desktop"));
     QFile old(path);
     const bool same = old.open(QIODevice::ReadOnly) && QString::fromUtf8(old.readAll()) == entry;
     old.close();
