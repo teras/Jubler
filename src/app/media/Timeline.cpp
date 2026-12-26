@@ -112,7 +112,19 @@ Timeline::Hit Timeline::findAnyAction(int x, bool mouseDown) {
     return h;
 }
 
+// A press whose release never came (it went elsewhere: seen once on macOS,
+// after a click on the waveform) would turn the hover into a drag of the
+// selection and the next click into its drop. It is finished where the
+// button was last down; this move has none.
+void Timeline::finishLostPress(QMouseEvent *e) {
+    if ((!panning_ && !mouseDown_) || (e->buttons() & Qt::LeftButton)) return;
+    QMouseEvent release(QEvent::MouseButtonRelease, e->position(), e->scenePosition(), e->globalPosition(), Qt::LeftButton, Qt::NoButton,
+                        e->modifiers());
+    mouseReleaseEvent(&release);
+}
+
 void Timeline::mouseMoveEvent(QMouseEvent *e) {
+    finishLostPress(e);
     if (panning_) {
         ruler_->forwardMouseMove(e);
         return;
@@ -121,7 +133,8 @@ void Timeline::mouseMoveEvent(QMouseEvent *e) {
         findAnyAction(int(e->position().x()), false);
         return;
     }
-    // Drag.
+    // Drag, from a few pixels on: the jitter of a click moves nothing.
+    if (!dataHasChanged_ && std::abs(int(e->position().x()) - mouseDownPixels_) < QApplication::startDragDistance()) return;
     dataHasChanged_ = true;
     double dt = double(int(e->position().x()) - mouseDownPixels_) / width();
     const bool noSnap = e->modifiers() & Qt::AltModifier;
@@ -186,6 +199,11 @@ void Timeline::mouseMoveEvent(QMouseEvent *e) {
 
 void Timeline::mousePressEvent(QMouseEvent *e) {
     if (e->button() != Qt::LeftButton) return;
+    if (panning_ || mouseDown_) {
+        QMouseEvent lost(QEvent::MouseMove, e->position(), e->scenePosition(), e->globalPosition(), Qt::NoButton, Qt::NoButton, e->modifiers());
+        finishLostPress(&lost);
+    }
+    dataHasChanged_ = false;
     current_ = findAnyAction(int(e->position().x()), true);
     if (current_.location == MouseLocation::OUT && ruler_) {
         panning_ = true;

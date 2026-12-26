@@ -115,6 +115,7 @@ private:
     Hit findAnyAction(int x, bool mouseDown);
     Hit findAction(const QList<SubInfoPtr> &list, bool selected, int x);
     void updateCursor(const Hit &h, bool mouseDown);
+    void finishLostPress(QMouseEvent *e);
     void calcOverlaps();
     double getOffsetTime() const;
     // Key frames of the window as fractions of it.
