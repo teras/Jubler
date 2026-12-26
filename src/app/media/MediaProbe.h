@@ -25,6 +25,10 @@ struct MediaInfo {
     int width = 0, height = 0;
     double duration = 0;   // seconds
     double fps = 0;
+    // MPEG-TS only (it has no index, so mpv cannot tell): the start of the
+    // last video frame and of the last key frame, in seconds on mpv's clock
+    // (from the start of the file); negative when unknown.
+    double lastFrame = -1, lastKeyFrame = -1;
     QList<SubtitleStreamInfo> subtitleStreams;
     QList<AudioStreamInfo> audioStreams;
 };

@@ -23,6 +23,7 @@
 #include <mpv/client.h>
 #include <mpv/render_gl.h>
 
+#include "app/media/MediaProbe.h"
 #include "core/options/Options.h"
 #include "core/os/Debug.h"
 
@@ -610,6 +611,16 @@ void MpvPlayer::loadMedia(const QString &path, qint64 startMs, const QString &au
         demuxerOffsetS_ = 0;   // learned per file
         setOption("hr-seek-demuxer-offset", QStringLiteral("0"));
     }
+    if (!sameFile) {
+        lastFrameMs_ = lastKeyFrameMs_ = -1;
+        // Known before the load (the media file probed it already): the
+        // opening position gets its offset too.
+        if (const std::optional<MediaInfo> info = path.isEmpty() ? std::nullopt : MediaProbe::known(path))
+            setVideoEnd(path, info->lastFrame, info->lastKeyFrame);
+        else if (!path.isEmpty())
+            MediaProbe::info(path, this, [this, path](const MediaInfo &i) { setVideoEnd(path, i.lastFrame, i.lastKeyFrame); });
+    }
+    reachLastKeyFrame(timeMs_);
     // The video output needs the GL render context, created on first show.
     if (!renderCtx_ && !renderImpossible_) {
         loadDeferred_ = true;
@@ -756,6 +767,30 @@ void MpvPlayer::seek(qint64 ms) {
     applySeek(ms);
 }
 
+qint64 MpvPlayer::lastFrameMs() const {
+    if (lastFrameMs_ >= 0) return lastFrameMs_;
+    if (frameMs_ <= 0) return durationMs_;
+    return std::max<qint64>(0, durationMs_ - qint64(std::ceil(frameMs_)));
+}
+
+void MpvPlayer::setVideoEnd(const QString &path, double lastFrameS, double lastKeyFrameS) {
+    if (path != path_) return;
+    // Rounded down: hr-seek lands on the first frame at or after its target.
+    lastFrameMs_ = lastFrameS >= 0 ? qint64(std::floor(lastFrameS * 1000)) : -1;
+    lastKeyFrameMs_ = lastKeyFrameS >= 0 ? qint64(std::floor(lastKeyFrameS * 1000)) : -1;
+    // Opened (or gone) in the last group of pictures before this was known:
+    // shown again from its key frame.
+    if (loaded_ && !seeking_ && lastKeyFrameMs_ >= 0 && timeMs_ > lastKeyFrameMs_ - 1000) applySeek(timeMs_);
+}
+
+void MpvPlayer::reachLastKeyFrame(qint64 ms) {
+    if (lastKeyFrameMs_ < 0 || ms <= lastKeyFrameMs_ - 1000) return;
+    const double need = (ms - lastKeyFrameMs_) / 1000.0 + 1.0;
+    if (need <= demuxerOffsetS_) return;
+    demuxerOffsetS_ = need;
+    setOption("hr-seek-demuxer-offset", QString::number(demuxerOffsetS_, 'f', 3));
+}
+
 bool MpvPlayer::standsAt(qint64 ms) const {
     const qint64 frame = frameMs_ > 0 ? qint64(std::ceil(frameMs_)) : 1;
     return timeMs_ >= ms && timeMs_ < ms + frame;
@@ -772,7 +807,8 @@ void MpvPlayer::applySeek(qint64 ms, bool exact) {
     // Past the end the player does not move and reports nothing, so the
     // position we keep would stay in a place the media never had — and the
     // skip buttons would need as many presses back to return from it.
-    if (durationMs_ > 0) ms = std::min(ms, durationMs_);
+    if (durationMs_ > 0 || lastFrameMs_ >= 0) ms = std::min(ms, lastFrameMs());
+    reachLastKeyFrame(ms);
     timeMs_ = ms;
     if (!loaded_) {
         // The file is not open yet, so it is opened at this position: "start"
@@ -810,7 +846,7 @@ bool MpvPlayer::retryOvershoot(qint64 landedMs) {
     // A frame or two late is the frame `target` falls in (or playback that
     // went on before the reply); a key frame further on is a miss.
     const qint64 slack = std::max<qint64>(150, qint64(std::ceil(2 * frameMs_)));
-    const bool missed = landingLimitMs_ >= 0 ? landedMs >= landingLimitMs_ : landedMs > target + slack;
+    const bool missed = landingLimitMs_ >= 0 ? landedMs >= landingLimitMs_ : std::abs(landedMs - target) > slack;
     // A target just before a key frame (a step back above all) misses by a
     // frame or so, which says little of how far the key frame before it is:
     // the offset doubles on, which covers key frames up to about 30 s apart.
@@ -823,7 +859,7 @@ bool MpvPlayer::retryOvershoot(qint64 landedMs) {
     ++overshootRetries_;
     // The key frame it reached says there is none in between: the next try
     // starts at least that far, and a second before, back.
-    demuxerOffsetS_ = std::min(120.0, std::max(demuxerOffsetS_ * 2, (landedMs - target) / 1000.0 + 1.0));
+    demuxerOffsetS_ = std::min(120.0, std::max(demuxerOffsetS_ * 2, std::abs(landedMs - target) / 1000.0 + 1.0));
     Debug::debug(QStringLiteral("mpv: a seek to %1 ms landed at %2 ms, seeking again with a demuxer offset of %3 s").arg(target).arg(landedMs).arg(demuxerOffsetS_));
     setOption("hr-seek-demuxer-offset", QString::number(demuxerOffsetS_, 'f', 3));
     retryingSeek_ = true;
@@ -857,10 +893,14 @@ void MpvPlayer::skip(qint64 deltaMs) {
         seek(std::max<qint64>(0, timeMs_ + deltaMs));   // nothing to be relative to yet
         return;
     }
+    // Past the last frame: an exact seek to it (mpv would go past it).
+    if ((durationMs_ > 0 || lastFrameMs_ >= 0) && timeMs_ + deltaMs >= lastFrameMs()) {
+        applySeek(timeMs_ + deltaMs);
+        return;
+    }
     // Where it is going, as applySeek keeps it: the view is placed there at
     // once, and the report of the landing corrects it.
     timeMs_ = std::max<qint64>(0, timeMs_ + deltaMs);
-    if (durationMs_ > 0) timeMs_ = std::min(timeMs_, durationMs_);
     coarseSeek_ = false;
     overshootRetries_ = 0;
     exactTargetMs_ = timeMs_;

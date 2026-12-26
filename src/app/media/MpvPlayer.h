@@ -124,12 +124,24 @@ private:
     // The player already shows the frame `ms` falls in (so seeking there would
     // only step the picture back to the frame before it).
     bool standsAt(qint64 ms) const;
+    // The furthest an exact seek may go: the start of the last frame (the
+    // probe's, else the one within the duration). Past it hr-seek finds no
+    // frame to stop on and ends at EOF.
+    qint64 lastFrameMs() const;
+    // The end of the media as the probe of `path` read it.
+    void setVideoEnd(const QString &path, double lastFrameS, double lastKeyFrameS);
+    // Within the last group of pictures a demuxer seek that falls a little
+    // after the last key frame finds no other one before the end: hr-seek
+    // then shows nothing (the old picture stays, black after a load, and mpv
+    // makes up a position). The offset takes it back to that key frame.
+    void reachLastKeyFrame(qint64 ms);
     // Forget a played range (any navigation of the user's own does).
     void dropRange();
     // A landing of an exact seek that overshot its target means the demuxer
     // went to the key frame after the point hr-seek gave it (MPEG-TS and other
-    // files without an index): the seek goes again from further back. True
-    // when it does, so the landing is not reported.
+    // files without an index): the seek goes again from further back. So does
+    // a landing well before its target: the demuxer went past the last key
+    // frame and hit the end. True when it does, so the landing is not reported.
     bool retryOvershoot(qint64 landedMs);
     // mpv's frame-back-step fails where the demuxer cannot reach the key frame
     // before the one shown (MPEG-TS at a key frame: "Backstep failed.") and the
@@ -198,6 +210,9 @@ private:
     // hr-seek-demuxer-offset learned for the open file: how far before the
     // target the demuxer is sent so that it lands on a key frame at or before it.
     double demuxerOffsetS_ = 0;
+    // The last frame and the last key frame of the open file, read by the
+    // media probe (MPEG-TS only); -1 while unknown.
+    qint64 lastFrameMs_ = -1, lastKeyFrameMs_ = -1;
     bool rangeActive_ = false;    // an A-B loop of ours is set on mpv
     qint64 rangeStartMs_ = 0;     // where it stands again once the range is over
     qint64 rangeEndMs_ = 0;

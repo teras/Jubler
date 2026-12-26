@@ -51,6 +51,35 @@ const AVStream *videoStream(AVFormatContext *ctx) {
     return nullptr;
 }
 
+// Reads the packets of the last seconds of `st` (5, else 30 when no key
+// frame is among them) for its last frame and last key frame.
+void readVideoEnd(AVFormatContext *ctx, const AVStream *st, MediaInfo &info) {
+    if (ctx->duration <= 0) return;
+    const int64_t start = ctx->start_time != AV_NOPTS_VALUE ? ctx->start_time : 0;
+    const double tb = av_q2d(st->time_base), startS = double(start) / AV_TIME_BASE;
+    AVPacket *pkt = av_packet_alloc();
+    if (!pkt) return;
+    for (const int64_t windowS : {int64_t(5), int64_t(30)}) {
+        const int64_t from = start + std::max<int64_t>(0, ctx->duration - windowS * AV_TIME_BASE);
+        if (av_seek_frame(ctx, -1, from, AVSEEK_FLAG_BACKWARD) < 0) break;
+        int64_t last = AV_NOPTS_VALUE, key = AV_NOPTS_VALUE;
+        while (av_read_frame(ctx, pkt) >= 0) {
+            const int64_t ts = pkt->pts != AV_NOPTS_VALUE ? pkt->pts : pkt->dts;
+            if (pkt->stream_index == st->index && ts != AV_NOPTS_VALUE) {
+                if (last == AV_NOPTS_VALUE || ts > last) last = ts;
+                if ((pkt->flags & AV_PKT_FLAG_KEY) && (key == AV_NOPTS_VALUE || ts > key)) key = ts;
+            }
+            av_packet_unref(pkt);
+        }
+        if (last != AV_NOPTS_VALUE) info.lastFrame = std::max(0.0, last * tb - startS);
+        if (key != AV_NOPTS_VALUE) {
+            info.lastKeyFrame = std::max(0.0, key * tb - startS);
+            break;
+        }
+    }
+    av_packet_free(&pkt);
+}
+
 }  // namespace
 
 namespace MediaProbe {
@@ -108,6 +137,8 @@ MediaInfo probe(const QString &path, int timeoutMs) {
         a.isDefault = st->disposition & AV_DISPOSITION_DEFAULT;
         info.audioStreams.append(a);
     }
+    if (ctx->iformat && qstrcmp(ctx->iformat->name, "mpegts") == 0)
+        if (const AVStream *st = videoStream(ctx)) readVideoEnd(ctx, st, info);
     return info;
 }
 
