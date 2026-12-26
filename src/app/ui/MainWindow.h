@@ -128,7 +128,7 @@ public:
     void setDoText(const QString &text, bool isUndo) override;
     void resetUndoMark() override { lastChangedSub_.reset(); }
     void setUnsaved(bool unsaved) override;
-    void autoHideEncodingBar() override;
+    void releaseLoadedBytes() override;
     void showInfo() override;
     std::unique_ptr<Subtitles> swapSubtitles(std::unique_ptr<Subtitles> subs) override;
     void setSelectedRows(const QList<int> &rows, bool updateVisuals) override { setSelectedSub(rows, updateVisuals); }

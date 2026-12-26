@@ -1071,7 +1071,6 @@ void MainWindow::fileNew() {
     work->setUnsaved(true);
     auto s = std::make_unique<Subtitles>();
     s->add(std::make_shared<SubEntry>(Time(0.0), Time(5.0), QString(QLatin1String(""))));
-    s->setLoadedBytes(QByteArray(""));  // "armed": the bar shows now and auto-hides on the first edit
     const QString enc = s->getSubFile().getEncoding();
     work->setSubs(std::move(s));
     work->recentOverride_.reset();
@@ -1088,7 +1087,6 @@ void MainWindow::fileNewChild() {
     w->show();
     auto s = std::make_unique<Subtitles>(*subs_);
     for (const SubEntryPtr &e : s->entries()) e->setText(QString(QLatin1String("")));
-    s->setLoadedBytes(QByteArray(""));
     s->getSubFile().appendToFilename(__("_child"));
     const QString enc = s->getSubFile().getEncoding();
     w->setSubs(std::move(s));
@@ -1161,7 +1159,6 @@ bool MainWindow::importEmbedded(const SubtitleStreamInfo &chosen) {
         QMessageBox::critical(this, title, __("File not recognized!"));
         return false;
     }
-    s->setLoadedBytes(QByteArray(""));
     const QString enc = s->getSubFile().getEncoding();
     // Undo returns to the empty document, for another choice.
     undo_.addUndo(*subs_, title);
@@ -1261,7 +1258,6 @@ MainWindow *MainWindow::newFromVideo(const QString &video, bool attach) {
     const int dot = QFileInfo(video).fileName().lastIndexOf(QLatin1Char('.'));
     if (dot > 0) base = QFileInfo(video).path() + QLatin1Char('/') + QFileInfo(video).fileName().left(dot);
     s->setSubFile(SubFile(base, SubFile::EXTENSION_OMMITED));
-    s->setLoadedBytes(QByteArray(""));
     const QString enc = s->getSubFile().getEncoding();
     work->setSubs(std::move(s));
     work->mfile_->setNewVideoFile(video);
@@ -1653,10 +1649,7 @@ void MainWindow::undoRedo(bool isUndo) {
     if (const SubEntryPtr shown = subeditor_->entry(); shown && getSelectedRows().isEmpty() && subs_->indexOf(shown) < 0)
         subeditor_->clearData();
     // Back to the empty document: the subtitles of its video are offered again.
-    if (encodingBar_->offersImport()) {
-        if (!subs_->hasLoadedBytes()) subs_->setLoadedBytes(QByteArray(""));   // hides on the next edit
-        showEncodingBar();
-    }
+    if (encodingBar_->offersImport()) showEncodingBar();
 }
 
 void MainWindow::sortAll() {
@@ -1726,8 +1719,10 @@ void MainWindow::closeEncodingBar() {
     tbEncoding_->setChecked(false);
 }
 
-void MainWindow::autoHideEncodingBar() {
-    if (subs_ && subs_->hasLoadedBytes()) closeEncodingBar();
+// The bar stays (hiding it would shift the whole window): its encoding, FPS
+// and format now say how the document is saved, as the file is not read again.
+void MainWindow::releaseLoadedBytes() {
+    if (subs_) subs_->releaseLoadedBytes();
 }
 
 void MainWindow::showEncodingBar() {

@@ -55,7 +55,8 @@ public:
     virtual void setDoText(const QString &text, bool isUndo) = 0;
     virtual void resetUndoMark() = 0;
     virtual void setUnsaved(bool unsaved) = 0;
-    virtual void autoHideEncodingBar() = 0;
+    // The first edit: the bytes the document was read from are no longer its content.
+    virtual void releaseLoadedBytes() = 0;
     virtual void showInfo() = 0;
     // Install `subs` as the window's document, returning the previous one.
     virtual std::unique_ptr<Subtitles> swapSubtitles(std::unique_ptr<Subtitles> subs) = 0;

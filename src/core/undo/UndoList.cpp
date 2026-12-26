@@ -79,7 +79,7 @@ void UndoList::addUndo(std::unique_ptr<UndoEntry> entry) {
     host_->setDoText(QString(), false);
     host_->resetUndoMark();
     host_->setUnsaved(true);
-    host_->autoHideEncodingBar();  // first edit: drop the transient encoding bar and its byte buffer
+    host_->releaseLoadedBytes();
     host_->showInfo();
 }
 
