@@ -158,6 +158,10 @@ private:
     // output device) goes on without sound: the null output gives the clock.
     void checkStall();
     void useNullAudio(const char *why);
+    // `playing_` from the state it depends on, emitting playingStateChanged
+    // when it changes. Called after any of them changes, so that the button
+    // follows mpv whatever order the reports come in.
+    void updatePlaying();
 
     mpv_handle *mpv_ = nullptr;
     mpv_render_context *renderCtx_ = nullptr;
@@ -165,11 +169,15 @@ private:
     QImage frame_;
     QString path_, subPath_;
     QString audioFile_, audioTrack_ = QStringLiteral("auto");
-    bool playing_ = false;
+    bool playing_ = false;      // what updatePlaying() last derived
     // The pause flag we last set: our intention only. mpv's reports of the flag
-    // drive `playing_`, never this — a report of an older setting arriving
+    // go to `mpvPaused_`, never here: a report of an older setting arriving
     // after a newer one would otherwise undo it.
     bool pauseRequested_ = true;
+    // The pause flag mpv last reported. mpv reports a property only when it
+    // differs from the last report, so this is always where it ends up, even
+    // when the changes in between are never reported.
+    bool mpvPaused_ = true;
     bool atEof_ = false;        // paused on the last frame (keep-open)
     bool released_ = false;
     bool loaded_ = false;

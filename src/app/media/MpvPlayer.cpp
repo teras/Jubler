@@ -372,18 +372,8 @@ void MpvPlayer::handleEvent(void *ev) {
                     emit durationAvailable(durationMs_);
                 }
             } else if (qstrcmp(prop->name, "pause") == 0 && prop->format == MPV_FORMAT_FLAG) {
-                // Not while a pause is what we asked for: a frame step takes the
-                // flag off for the one frame.
-                const bool playing = *static_cast<int *>(prop->data) == 0 && loaded_ && !pauseRequested_;
-                if (playing != playing_) {
-                    playing_ = playing;
-                    if (playing_) {
-                        sinceAdvance_.restart();
-                        stallTimer_->start();
-                    } else
-                        stallTimer_->stop();
-                    emit playingStateChanged(playing_);
-                }
+                mpvPaused_ = *static_cast<int *>(prop->data) != 0;
+                updatePlaying();
             } else if (qstrcmp(prop->name, "container-fps") == 0 && prop->format == MPV_FORMAT_DOUBLE) {
                 const double fps = *static_cast<double *>(prop->data);
                 frameMs_ = fps > 0 ? 1000.0 / fps : 0;
@@ -397,11 +387,6 @@ void MpvPlayer::handleEvent(void *ev) {
                     // apply the volume again (the same value would be ignored).
                     setOption("mute", QStringLiteral("yes"));
                     setOption("mute", QStringLiteral("no"));
-                    // keep-open: the player pauses on the last frame.
-                    if (playing_) {
-                        playing_ = false;
-                        emit playingStateChanged(false);
-                    }
                     // The end of a played subtitle (mpv stopped the file there),
                     // or the end of the media for one that reaches past it. The
                     // pause flag of keep-open stays off, so it is set here.
@@ -413,6 +398,7 @@ void MpvPlayer::handleEvent(void *ev) {
                         emit rangeEnded(back);
                     }
                 }
+                updatePlaying();
             }
             break;
         }
@@ -430,12 +416,7 @@ void MpvPlayer::handleEvent(void *ev) {
             }
             emit timeChanged(timeMs_);
             if (durationMs_ > 0) emit durationAvailable(durationMs_);
-            // A play() issued while loading: the pause flag is already off
-            // (never read synchronously: the core may be waiting on the GUI thread).
-            if (!pauseRequested_ && !playing_) {
-                playing_ = true;
-                emit playingStateChanged(true);
-            }
+            updatePlaying();   // a play() issued while loading
             break;
         }
         case MPV_EVENT_COMMAND_REPLY:
@@ -508,10 +489,7 @@ void MpvPlayer::handleEvent(void *ev) {
             dragMs_ = -1;
             checkingLanding_ = false;
             backStepFromMs_ = -1;
-            if (playing_) {
-                playing_ = false;
-                emit playingStateChanged(false);
-            }
+            updatePlaying();
             break;
         }
         default:
@@ -654,6 +632,7 @@ void MpvPlayer::play() {
     }
     pauseRequested_ = false;
     setOption("pause", QStringLiteral("no"));
+    updatePlaying();
 }
 
 // mpv ends the range itself: "end" stops the file at that time, frame exactly
@@ -682,6 +661,24 @@ void MpvPlayer::pause() {
     dropRange();
     pauseRequested_ = true;
     setOption("pause", QStringLiteral("yes"));
+    updatePlaying();
+}
+
+// Playing is mpv's pause flag off, as last reported, and not at the end. A Play
+// clicked at the end can unpause before mpv reports the pause keep-open made
+// there; neither change is then reported, so playing starts when the end is
+// left (eof-reached), not on a pause report that never comes. A pause we
+// asked for is one already (a frame step takes the flag off for one frame).
+void MpvPlayer::updatePlaying() {
+    const bool playing = loaded_ && !pauseRequested_ && !mpvPaused_ && !atEof_;
+    if (playing == playing_) return;
+    playing_ = playing;
+    if (playing_) {
+        sinceAdvance_.restart();
+        if (stallTimer_) stallTimer_->start();
+    } else if (stallTimer_)
+        stallTimer_->stop();
+    emit playingStateChanged(playing_);
 }
 
 void MpvPlayer::togglePlayPause() {
