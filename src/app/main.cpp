@@ -7,6 +7,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QDir>
+#include <QEventLoop>
 #include <QFileInfo>
 #include <QFileOpenEvent>
 #include <QScreen>
@@ -136,6 +137,10 @@ public:
             // video and its subtitles pair as on the command line. Out of the
             // event handler: opening a video runs an event loop.
             fileOpenBatch_.append(static_cast<QFileOpenEvent *>(e)->file());
+            if (forwardWait_) {   // a second instance: they are forwarded, not opened
+                forwardWait_->start(FORWARD_QUIET_MS);
+                return true;
+            }
             if (!fileOpenTimer_) {
                 fileOpenTimer_ = new QTimer(this);
                 fileOpenTimer_->setSingleShot(true);
@@ -148,9 +153,29 @@ public:
         return QApplication::event(e);
     }
 
+    // A second instance started by LaunchServices ("open -n", the Finder when
+    // another copy is the default handler) gets its documents as file-open
+    // events once its event loop runs, never in argv. They are collected here
+    // for the running instance: up to FORWARD_WAIT_MS for the first one, then
+    // until none came for FORWARD_QUIET_MS (one event per file).
+    QStringList collectFileOpenEvents() {
+        QEventLoop loop;
+        QTimer wait;
+        wait.setSingleShot(true);
+        connect(&wait, &QTimer::timeout, &loop, &QEventLoop::quit);
+        forwardWait_ = &wait;
+        wait.start(FORWARD_WAIT_MS);
+        loop.exec();
+        forwardWait_ = nullptr;
+        return std::exchange(fileOpenBatch_, {});
+    }
+
 private:
+    static constexpr int FORWARD_WAIT_MS = 1000;
+    static constexpr int FORWARD_QUIET_MS = 300;
     QStringList fileOpenBatch_;
     QTimer *fileOpenTimer_ = nullptr;
+    QTimer *forwardWait_ = nullptr;
 };
 
 // The standard dialog buttons (QPlatformTheme) through Jubler's own catalog:
@@ -352,8 +377,13 @@ int main(int argc, char *argv[]) {
         QLocalSocket probe;
         probe.connectToServer(instanceName());
         if (probe.waitForConnected(500)) {
+            QStringList files = CommandLine::guiFiles(args);
+#ifdef Q_OS_MACOS
+            // A launch with files in argv is a command line, not LaunchServices.
+            if (files.isEmpty()) files = app.collectFileOpenEvents();
+#endif
             QStringList absolute;
-            for (const QString &a : CommandLine::guiFiles(args)) absolute.append(QFileInfo(a).absoluteFilePath());
+            for (const QString &a : std::as_const(files)) absolute.append(QFileInfo(a).absoluteFilePath());
             probe.write((absolute.join(QLatin1Char('\n')) + QLatin1Char('\n')).toUtf8());
             probe.flush();
             probe.waitForBytesWritten(1000);
