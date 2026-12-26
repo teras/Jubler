@@ -628,7 +628,12 @@ std::unique_ptr<Subtitles> MainWindow::swapSubtitles(std::unique_ptr<Subtitles> 
         table_->applyColumnWidths();
         showInfo();
         updateStyleMenu();
-        if (preview_->isPreviewEnabled()) preview_->refreshSubtitles();
+        if (preview_->isPreviewEnabled()) {
+            preview_->refreshSubtitles();
+            // A selection set afterwards moves the view to it; none leaves the
+            // bar showing the old document (an undo of a drag of an unselected row).
+            preview_->documentChanged(getSelectedRows());
+        }
     }
     return old;
 }
@@ -1631,6 +1636,10 @@ void MainWindow::focusToggle() {
 void MainWindow::undoRedo(bool isUndo) {
     if (!subs_) return;
     undo_.applyDoCommand(isUndo, getSelectedRows());
+    // Nothing selected after it: the editor must not go on showing (and taking
+    // the typing for) a subtitle of the document that was replaced.
+    if (const SubEntryPtr shown = subeditor_->entry(); shown && getSelectedRows().isEmpty() && subs_->indexOf(shown) < 0)
+        subeditor_->clearData();
     // Back to the empty document: the subtitles of its video are offered again.
     if (encodingBar_->offersImport()) {
         if (!subs_->hasLoadedBytes()) subs_->setLoadedBytes(QByteArray(""));   // hides on the next edit

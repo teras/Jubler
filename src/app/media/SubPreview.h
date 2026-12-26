@@ -50,6 +50,10 @@ public:
     // does a waiting pipette take its point.
     void subsHaveChanged(const QList<int> &rows, bool userPicked = false);
     void windowHasChanged(const QList<int> *rows);
+    // The window holds another document (an undo, a redo, a reload): the
+    // subtitle bar, its highlight and the time label show it with the table's
+    // selection `rows`, which may be empty. The view and the player stay put.
+    void documentChanged(const QList<int> &rows);
     void updateSelectedTime();
     // Debounced re-export of the document to the player.
     void refreshSubtitles();

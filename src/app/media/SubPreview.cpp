@@ -349,6 +349,15 @@ void SubPreview::mediaDurationChanged() {
     if (view_.setWindow(view_.getStart(), view_.getStart() + view_.getDuration(), false)) windowHasChanged(nullptr);
 }
 
+void SubPreview::documentChanged(const QList<int> &rows) {
+    view_.setVideoDuration(videoDuration());
+    view_.setWindow(view_.getStart(), view_.getStart() + view_.getDuration(), false);
+    timeline_->windowHasChanged(&rows);
+    wave_->setTime(view_.getStart(), view_.getStart() + view_.getDuration());
+    ruler_->update();
+    updateSelectedTime();
+}
+
 void SubPreview::updateSelectedTime() {
     if (!timeline_->hasSelection()) {
         timePos_->clear();
