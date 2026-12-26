@@ -115,6 +115,11 @@ protected:
     QString applyToolSpecificArguments(const QMap<QString, QString> &args) override;
 
 private:
+    // The minimum duration the settings ask of `sub`, 0 when none.
+    double explicitMinDuration(const SubEntry &sub) const;
+    // Make the affected subtitles up to list[last] end before `wall`, the
+    // start of the subtitle after it that is not affected.
+    void fitBeforeWall(QList<SubEntryPtr> &list, int last, double wall);
     bool fix_ = false, sortFirst_ = false;
     int pushmodel_ = DISTRIBUTE;
     double minAbs_ = -1, fastCps_ = -1, maxAbs_ = -1, slowCps_ = -1, gap_ = 0;
@@ -123,6 +128,7 @@ private:
     // not affected itself (the end of a selection): it does not move, so it
     // limits the affected one before it.
     QHash<const SubEntry *, double> walls_;
+    QHash<const SubEntry *, double> origStart_;   // of the affected ones, before the tool
 };
 
 // Round times to a number of decimals.

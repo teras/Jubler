@@ -399,6 +399,52 @@ static void testFixerShiftChain() {
         CHECK(e->getFinishTime().getMillis() - e->getStartTime().getMillis() == (e->getText() == QLatin1String("d") ? 1000 : 4000), "durations kept");
 }
 
+// A subtitle after the affected ones that is not affected itself is a wall: no
+// affected subtitle ends after it or loses its duration, whatever the overlap
+// model, and a pushed chain that does not fit before it is compressed in order.
+static void testFixerWall() {
+    for (const char *model : {"shift", "distribute", "divide"}) {
+        for (const char *extra : {"", ":mintime=1", ":mintime=0.5"}) {
+            CommandLineContext::clear();
+            CommandLineContext::addSubtitles(QString(), std::make_unique<Subtitles>());
+            subs().add(std::make_shared<SubEntry>(1.0, 2.0, QStringLiteral("a")));
+            subs().add(std::make_shared<SubEntry>(5.35, 7.5, QStringLiteral("b")));
+            subs().add(std::make_shared<SubEntry>(6.8, 8.9, QStringLiteral("c")));
+            subs().add(std::make_shared<SubEntry>(8.25, 10.3, QStringLiteral("d")));
+            subs().add(std::make_shared<SubEntry>(9.7, 10.9, QStringLiteral("e")));
+            subs().add(std::make_shared<SubEntry>(11.15, 12.0, QStringLiteral("wall")));
+            const QString rule = QStringLiteral("fix:start=5.3:end=11.0:gap=0:overlap=") + QLatin1String(model) + QLatin1String(extra);
+            CHECK(run(rule).isNull(), "fix with a wall runs");
+            long long previousStart = -1, previousFinish = -1;
+            for (const SubEntryPtr &e : subs().entries()) {
+                const long long st = e->getStartTime().getMillis(), fi = e->getFinishTime().getMillis();
+                if (e->getText() == QLatin1String("wall")) {
+                    CHECK(st == 11150 && fi == 12000, "the wall does not move");
+                    continue;
+                }
+                CHECK(fi > st, "every subtitle keeps a duration");
+                CHECK(fi <= 11150, "nothing ends after the wall");
+                CHECK(st >= previousStart && st >= previousFinish, "order kept, no overlap");
+                previousStart = st;
+                previousFinish = fi;
+            }
+        }
+    }
+    // shift: the pushed chain is fitted between its start and the wall, the
+    // durations shrunk in proportion (7.5 s of them into 5.8 s).
+    CommandLineContext::clear();
+    CommandLineContext::addSubtitles(QString(), std::make_unique<Subtitles>());
+    subs().add(std::make_shared<SubEntry>(5.35, 7.5, QStringLiteral("b")));
+    subs().add(std::make_shared<SubEntry>(6.8, 8.9, QStringLiteral("c")));
+    subs().add(std::make_shared<SubEntry>(8.25, 10.3, QStringLiteral("d")));
+    subs().add(std::make_shared<SubEntry>(9.7, 10.9, QStringLiteral("e")));
+    subs().add(std::make_shared<SubEntry>(11.15, 12.0, QStringLiteral("wall")));
+    CHECK(run(QStringLiteral("fix:start=5.3:end=11.0:gap=0:overlap=shift")).isNull(), "fix shift into a wall");
+    QStringList got;
+    for (const SubEntryPtr &e : subs().entries()) got.append(QStringLiteral("%1-%2").arg(e->getStartTime().getMillis()).arg(e->getFinishTime().getMillis()));
+    CHECK_EQ(got.join(QLatin1Char(' ')), QStringLiteral("5350-7013 7013-8637 8637-10222 10222-11150 11150-12000"), "chain compressed before the wall");
+}
+
 // Replacing text keeps the inline formatting on the characters it belongs
 // to. Text copied from a group keeps its own; literal replacement text takes
 // the formatting of the matched text it stands for (between the groups around
@@ -556,6 +602,7 @@ int main(int argc, char **argv) {
     testParameterVariations();
     testWorkflow();
     testFixerShiftChain();
+    testFixerWall();
     testRegexKeepsFormatting();
     testSyncTextKeepsFormatting();
     testOptionalRangeAndHelp();

@@ -7,6 +7,7 @@
 #include "core/tools/CoreTools.h"
 
 #include <QFileInfo>
+#include <algorithm>
 #include <cmath>
 
 #include "core/i18n/I18N.h"
@@ -139,6 +140,8 @@ QString Fixer::getCommandLineHelp() const { return QString::fromUtf8(ToolHelp::f
 bool Fixer::affect(QList<SubEntryPtr> &list) {
     pushTime_ = 0;
     walls_.clear();
+    origStart_.clear();
+    for (const SubEntryPtr &e : std::as_const(list)) origStart_.insert(e.get(), e->getStartTime().toSeconds());
     if (subtitles_) {
         QSet<const SubEntry *> affected;
         for (const SubEntryPtr &e : std::as_const(list)) affected.insert(e.get());
@@ -149,8 +152,115 @@ bool Fixer::affect(QList<SubEntryPtr> &list) {
         }
     }
     const bool done = OneByOneTool::affect(list);
+    if (fix_)
+        for (int i = 0; i < list.size(); ++i)
+            if (const auto wall = walls_.constFind(list.at(i).get()); wall != walls_.cend())
+                fitBeforeWall(list, i, *wall);
     walls_.clear();
+    origStart_.clear();
     return done;
+}
+
+double Fixer::explicitMinDuration(const SubEntry &sub) const {
+    if (minAbs_ >= 0) return minAbs_;
+    if (fastCps_ > 0) return sub.getMetrics().length / fastCps_;
+    return 0;
+}
+
+// A wall is the start of a subtitle that is not affected, right after an
+// affected one: it does not move, so no affected subtitle may end after it
+// (less the gap). When one does, the block of affected subtitles before the
+// wall that holds it is fitted between the block's start and the wall. The
+// block reaches back over every subtitle that overlaps or touches it (a pushed
+// chain shrinks as a whole), and over more of them while their minimum
+// durations do not fit. Durations shrink toward their minimum first, in
+// proportion to what each has above it; below that every duration shrinks in
+// proportion, and when even the gaps do not fit, they go too. Every subtitle
+// keeps at least a millisecond (times are kept in milliseconds) and its place
+// in the order.
+void Fixer::fitBeforeWall(QList<SubEntryPtr> &list, int last, double wall) {
+    constexpr double EPS = 0.0005, LEAST = 0.001;
+    auto start = [&](int i) { return list.at(i)->getStartTime().toSeconds(); };
+    auto finish = [&](int i) { return list.at(i)->getFinishTime().toSeconds(); };
+    // The run of affected subtitles this wall closes: back to the previous wall.
+    int runStart = last;
+    while (runStart > 0 && !walls_.contains(list.at(runStart - 1).get())) --runStart;
+    double hi = wall - gap_;
+    int needed = -1;   // the earliest subtitle that ends after the wall or has no duration
+    for (int i = runStart; i <= last; ++i)
+        if (finish(i) > hi + EPS || finish(i) - start(i) < LEAST - EPS) { needed = i; break; }
+    if (needed < 0) return;
+
+    QList<double> dur, mins;   // of the block, first to last
+    double sumDur = 0, sumMin = 0, lo = 0;
+    int first = last + 1;
+    auto include = [&]() {
+        --first;
+        const double d = std::max(LEAST, finish(first) - start(first));
+        const double m = std::clamp(explicitMinDuration(*list.at(first)), LEAST, d);
+        dur.prepend(d);
+        mins.prepend(m);
+        sumDur += d;
+        sumMin += m;
+        lo = first == last ? start(first) : std::min(lo, start(first));
+    };
+    include();
+    while (first > runStart) {
+        const int n = last - first + 1;
+        const double before = finish(first - 1) + gap_;
+        // Taken in: what ends after the wall, what overlaps or touches the
+        // block, and what stands where the block needs room for its minimums.
+        if (first > needed || before > lo - EPS || hi - before - (n - 1) * gap_ < sumMin)
+            include();
+        else
+            break;
+    }
+    const int n = last - first + 1;
+    // The end of the subtitle before the block, wherever it is in the file.
+    double floor = 0;
+    bool hasBefore = false;
+    if (subtitles_) {
+        for (int i = 1; i < subtitles_->size(); ++i)
+            if (subtitles_->get(i).get() == list.at(first).get()) {
+                floor = subtitles_->get(i - 1)->getFinishTime().toSeconds();
+                hasBefore = true;
+                break;
+            }
+    }
+    // Like the first subtitle of the tool, the first of the file never moves
+    // toward the empty time before it.
+    const double lowest = hasBefore ? floor + gap_ : lo;
+    // The block goes back toward where its first subtitle started before a
+    // push, as far as its durations need; further, down to the subtitle
+    // before it, only as far as its minimums need.
+    const double wanted = hi - (n - 1) * gap_ - sumDur, required = hi - (n - 1) * gap_ - sumMin;
+    if (wanted < lo) lo = std::min(lo, std::max({wanted, lowest, origStart_.value(list.at(first).get(), lo)}));
+    if (required < lo) lo = std::min(lo, std::max(required, lowest));
+    double gap = gap_;
+    constexpr double TINY = 1e-9;   // rounding of the sums above
+    if (hi - lo < n * LEAST - TINY) {
+        // No room even without the subtitles: the gaps give way, the one at
+        // the wall and the one before the block included.
+        hi = wall;
+        lo = std::min(lo, std::max(hasBefore ? floor : lo, hi - n * LEAST));
+    }
+    double room = hi - lo - (n - 1) * gap;
+    if (room < n * LEAST - TINY) {
+        gap = 0;
+        room = hi - lo;
+    }
+    if (room < n * LEAST - TINY) return;   // the wall stands before the end of the subtitle before the block
+    if (room < sumDur)
+        for (int i = 0; i < n; ++i)
+            dur[i] = room >= sumMin ? mins[i] + (dur[i] - mins[i]) * (room - sumMin) / (sumDur - sumMin)
+                                    : LEAST + dur[i] * (room - n * LEAST) / sumDur;
+    double t = lo;
+    for (int i = 0; i < n; ++i) {
+        const SubEntryPtr &sub = list.at(first + i);
+        sub->getStartTime().setTime(t);
+        sub->getFinishTime().setTime(t + dur[i]);
+        t += dur[i] + gap;
+    }
 }
 
 void Fixer::affect(SubEntry &sub) {
@@ -187,22 +297,13 @@ void Fixer::affect(SubEntry &sub) {
     const double lowerlimit = prev ? prev->getFinishTime().toSeconds() : std::min(curstart, upperlimit);
     switch (pushmodel_) {
         case SHIFT: {
+            sub.getFinishTime().setTime(curstart + curdur);
             if (wall != walls_.cend()) {
-                // The push stops at a subtitle that is not affected: this one
-                // ends before it, shortened (to its minimum, then below it, so
-                // that it starts no earlier than the one before it ends).
-                const double limit = *wall - gap_;
-                double finish = curstart + curdur;
-                if (finish > limit) {
-                    const double floor = prev ? prev->getFinishTime().toSeconds() : 0;
-                    finish = std::max(limit, floor);
-                    sub.getStartTime().setTime(std::min(curstart, std::max(floor, finish - std::min(mindur, curdur))));
-                }
-                sub.getFinishTime().setTime(finish);
+                // The push stops at a subtitle that is not affected: the block
+                // pushed into it is fitted before it afterwards (fitBeforeWall).
                 pushTime_ = 0;
                 break;
             }
-            sub.getFinishTime().setTime(curstart + curdur);
             // The next entry is still at its original start: it receives the
             // push accumulated so far only on its own turn.
             const double dt = curstart + curdur + gap_ - (upperlimit + pushTime_);
@@ -214,8 +315,24 @@ void Fixer::affect(SubEntry &sub) {
             if (prev) {
                 const double timesplit = (lowerlimit - curstart + gap_) / 2.0;
                 if (timesplit > 0) {
-                    sub.getStartTime().setTime(curstart + timesplit);
-                    prev->getFinishTime().setTime(lowerlimit - timesplit);
+                    constexpr double LEAST = 0.001;   // times are kept in milliseconds
+                    const double prevstart = prev->getStartTime().toSeconds();
+                    const double curfinish = sub.getFinishTime().toSeconds();
+                    if (curstart + timesplit <= curfinish - LEAST && lowerlimit - timesplit >= prevstart + LEAST) {
+                        sub.getStartTime().setTime(curstart + timesplit);
+                        prev->getFinishTime().setTime(lowerlimit - timesplit);
+                    } else if (curfinish - prevstart >= 2 * LEAST) {
+                        // The overlap is longer than one of them (one inside the
+                        // other): halving it would leave no duration, so the time
+                        // both span is shared in proportion to their durations.
+                        const double prevdur = std::max(LEAST, lowerlimit - prevstart);
+                        const double curlen = std::max(LEAST, curfinish - curstart);
+                        const double gap = curfinish - prevstart - gap_ >= 2 * LEAST ? gap_ : 0;
+                        const double avail = curfinish - prevstart - gap;
+                        const double split = std::clamp(avail * prevdur / (prevdur + curlen), LEAST, avail - LEAST);
+                        prev->getFinishTime().setTime(prevstart + split);
+                        sub.getStartTime().setTime(prevstart + split + gap);
+                    }
                 }
             }
             break;
