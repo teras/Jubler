@@ -661,7 +661,10 @@ void MainWindow::setToolsLockMenu(bool locked) {
     actToolsLock_->setChecked(locked);
 }
 
+// The room the editor leaves or takes goes to the subtitle table alone: the
+// splitter would share it between both panes and move the split the user set.
 void MainWindow::editorAttached(bool attached) {
+    const QList<int> before = splitter_->sizes();
     if (attached) {
         subEditP_->layout()->addWidget(subeditor_);
         subeditor_->setParent(subEditP_);
@@ -669,6 +672,15 @@ void MainWindow::editorAttached(bool attached) {
         subEditP_->show();
     } else
         subEditP_->hide();
+    if (before.size() != 2 || !splitter_->isVisible() || !table_->isVisible()) return;
+    // The splitter gets its new size now, the editor's box first: its size
+    // still counts the editor until its own layout runs.
+    subEditBox_->layout()->activate();
+    basicPanel_->layout()->activate();
+    const QList<int> after = splitter_->sizes();
+    const int total = after.value(0) + after.value(1);
+    if (total != before.value(0) + before.value(1) && before.value(0) < total)
+        splitter_->setSizes({before.value(0), total - before.value(0)});
 }
 
 void MainWindow::previewRepaint() {
