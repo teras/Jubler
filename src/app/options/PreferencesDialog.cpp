@@ -809,6 +809,11 @@ void applyMenuShortcuts(const QMap<QString, QAction *> &actions) {
         // Return also answers to the keypad Enter (Java VK_ENTER is both keys).
         QList<QKeySequence> keys{seq};
         if (seq.count() == 1 && seq[0].key() == Qt::Key_Return) keys.append(QKeySequence(QKeyCombination(seq[0].keyboardModifiers(), Qt::Key_Enter)));
+        // Alternate keys declared by the window (Redo's Ctrl+Shift+Z) stay
+        // while the command keeps its default key; a user key replaces both.
+        if (!overrides.contains(it.key()))
+            for (const QString &alt : a->property(ALTERNATE_SHORTCUTS_PROP).toStringList())
+                keys.append(QKeySequence::fromString(alt, QKeySequence::PortableText));
         a->setShortcuts(keys);
     }
 }

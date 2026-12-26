@@ -35,6 +35,9 @@ void showPreferencesDialog(MainWindow *window);
 // (Re)apply the user shortcuts to a window's named actions; the declared
 // shortcut of an action is remembered as its default the first time.
 void applyMenuShortcuts(const QMap<QString, QAction *> &actions);
+// QStringList property (PortableText keys) of an action: extra keys it answers
+// to while its command keeps the default shortcut.
+inline constexpr const char *ALTERNATE_SHORTCUTS_PROP = "jublerAlternateShortcuts";
 // Persisted override of a command (empty = cleared, null = default).
 QMap<QString, QString> loadShortcutOverrides();
 void saveShortcutOverrides(const QMap<QString, QString> &overrides);

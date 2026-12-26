@@ -466,6 +466,9 @@ void MainWindow::buildMenus() {
     edit->addSeparator();
     actUndo_ = ed(edit, __("Undo"), QStringLiteral("EUN"), QKeySequence(Qt::CTRL | Qt::Key_Z), [this]() { undoRedo(true); });
     actRedo_ = ed(edit, __("Redo"), QStringLiteral("ERE"), QKeySequence(Qt::CTRL | Qt::Key_Y), [this]() { undoRedo(false); });
+    // Cmd+Shift+Z is the standard redo on macOS (Ctrl+Shift+Z elsewhere);
+    // applyMenuShortcuts adds it next to the configurable Ctrl+Y.
+    actRedo_->setProperty(PreferencesDialog::ALTERNATE_SHORTCUTS_PROP, QStringList{QStringLiteral("Ctrl+Shift+Z")});
 
     toolsMenu_ = menus_->addMenu(__("&Tools"));
     previewMenu_ = new QMenu(__("Preview"), this);
