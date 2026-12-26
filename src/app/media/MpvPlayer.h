@@ -131,6 +131,12 @@ private:
     // files without an index): the seek goes again from further back. True
     // when it does, so the landing is not reported.
     bool retryOvershoot(qint64 landedMs);
+    // mpv's frame-back-step fails where the demuxer cannot reach the key frame
+    // before the one shown (MPEG-TS at a key frame: "Backstep failed.") and the
+    // picture stays. Such a step, and every step back in MPEG-TS, is an exact
+    // seek one frame back, whose landing must be before `fromMs`. False when
+    // there is no frame before it.
+    bool stepBackBySeek(qint64 fromMs);
     // Set the end of a played range on mpv (playRange, after its play()).
     void armRange(qint64 startMs, qint64 endMs);
     static void onUpdate(void *ctx);
@@ -179,6 +185,16 @@ private:
     bool checkingLanding_ = false;   // its position is asked for: the reply decides
     bool retryingSeek_ = false;      // the seek being sent repeats one that overshot
     int overshootRetries_ = 0;
+    // A landing at or after this is a miss of the newest exact seek, whatever
+    // its target (a step back must leave the frame it starts from); -1 when the
+    // target with some slack decides.
+    qint64 landingLimitMs_ = -1;
+    qint64 backStepFromMs_ = -1;   // a frame-back-step on its way, from this position
+    // MPEG-TS has no index: mpv's frame-back-step fails at its key frames and,
+    // in a file opened with "start" in its last group of pictures, crashes
+    // mpv 0.42 (segfault in the core thread). There a step back is always an
+    // exact seek.
+    bool seekBackStep_ = false;
     // hr-seek-demuxer-offset learned for the open file: how far before the
     // target the demuxer is sent so that it lands on a key frame at or before it.
     double demuxerOffsetS_ = 0;
