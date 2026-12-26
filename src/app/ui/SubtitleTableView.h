@@ -39,6 +39,8 @@ signals:
     void selectedRowClicked(int row);
 
 protected:
+    void keyPressEvent(QKeyEvent *e) override;
+    QModelIndex moveCursor(CursorAction action, Qt::KeyboardModifiers modifiers) override;
     void mousePressEvent(QMouseEvent *e) override;
     void dragEnterEvent(QDragEnterEvent *e) override;
     void dragMoveEvent(QDragMoveEvent *e) override;

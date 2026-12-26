@@ -6,6 +6,7 @@
 
 #include "app/ui/SubtitleTableView.h"
 
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -17,10 +18,13 @@
 #include <QStyle>
 #include <QStyledItemDelegate>
 
+#include <algorithm>
+
 #include "app/DroppedFiles.h"
 #include "app/Theme.h"
 #include "app/ui/SubtitleTableModel.h"
 #include "core/options/AutoSaveOptions.h"
+#include "core/os/SystemDependent.h"
 #include "core/subs/Subtitles.h"
 
 namespace {
@@ -308,6 +312,34 @@ void SubtitleTableView::dropEvent(QDropEvent *e) {
 }
 
 // A right press keeps the selection (the popup acts on it), as the Java table.
+// Home/End and Ctrl+Home/Ctrl+End (also Cmd+Up/Cmd+Down on macOS) go to the
+// first/last row, as in other tables. QTableView takes Home/End to the first or
+// last column of the row, which with whole-row selection does nothing visible,
+// and with Ctrl it moves only the current cell, leaving the selection behind.
+// So all of them go on as a plain Home/End (Shift kept, to extend the
+// selection), which moveCursor takes to the first/last row.
+void SubtitleTableView::keyPressEvent(QKeyEvent *e) {
+    const Qt::KeyboardModifiers mods = e->modifiers() & ~(Qt::ShiftModifier | Qt::KeypadModifier);
+    int key = e->key();
+    if (SystemDependent::isMacOS() && mods == Qt::ControlModifier && (key == Qt::Key_Up || key == Qt::Key_Down))
+        key = key == Qt::Key_Up ? Qt::Key_Home : Qt::Key_End;
+    else if (!((key == Qt::Key_Home || key == Qt::Key_End) && (mods == Qt::NoModifier || mods == Qt::ControlModifier))) {
+        QTableView::keyPressEvent(e);
+        return;
+    }
+    QKeyEvent plain(QEvent::KeyPress, key, e->modifiers() & Qt::ShiftModifier);
+    QTableView::keyPressEvent(&plain);
+    e->setAccepted(plain.isAccepted());
+}
+
+QModelIndex SubtitleTableView::moveCursor(CursorAction action, Qt::KeyboardModifiers modifiers) {
+    if ((action == MoveHome || action == MoveEnd) && model() && model()->rowCount() > 0) {
+        const int column = std::max(0, currentIndex().column());
+        return model()->index(action == MoveHome ? 0 : model()->rowCount() - 1, column);
+    }
+    return QTableView::moveCursor(action, modifiers);
+}
+
 void SubtitleTableView::mousePressEvent(QMouseEvent *e) {
     if (e->button() == Qt::RightButton) {
         e->accept();
